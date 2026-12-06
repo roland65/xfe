@@ -32,6 +32,9 @@ protected:
     FXLabel* domainlabel = NULL;
 
 private:
+    bool discovered = false;
+    void rememberManualConnection(const char* scheme);
+
     ConnectDialog()
     {
     }
@@ -54,10 +57,21 @@ public:
     };
     ConnectDialog(FXWindow*, FXString, FilePanel*, DirPanel*);
     virtual void create();
+    void restoreLastConnection();
+    static void rememberDiscoveredConnection(FXApp* app, const FXString& scheme, const FXString& host,
+                                             FXint servicePort, const FXString& shareName,
+                                             const FXString& login, const FXString& domainName);
+    void setDiscoveredServer(const FXString& scheme, const FXString& host, FXint servicePort,
+                             const FXString& shareName);
+    FXString getLogin() const { return user->getText(); }
+    FXString getPassword() const { return passwd->getText(); }
+    bool shouldSavePassword() const { return savepasswd->getCheck(); }
+    FXString getDomain() const { return domain->shown() ? domain->getText() : FXString::null; }
 
     virtual ~ConnectDialog();
     FXuint execute(FXuint);
     long onCmdAccept(FXObject*, FXSelector, void*);
+    long onPasswordEnter(FXObject*, FXSelector, void*);
     long onCmdCancel(FXObject*, FXSelector, void*);
     long onCmdServerType(FXObject*, FXSelector, void*);
     long onUpdSavePasswd(FXObject*, FXSelector, void*);

@@ -1,8 +1,14 @@
+xfe (2.3.0-1jammy) jammy; urgency=medium
+
+  * New release
+
+ -- Roland Baudin <roland65@free.fr>  Sun, 29 Nov 2026 17:19:44 +0100
+
 xfe (2.2.0-1jammy) jammy; urgency=medium
 
   * New release
 
- -- Roland Baudin <roland65@free.fr>  Sun, 25 Oct 2026 10:46:49 +0100
+ -- Roland Baudin <roland65@free.fr>  Sat, 28 Nov 2026 10:50:16 +0100
 
 xfe (2.1.13-1jammy) jammy; urgency=medium
 

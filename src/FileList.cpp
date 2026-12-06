@@ -6,7 +6,15 @@
 #include "config.h"
 #include "i18n.h"
 
+#include <algorithm>
+#include <atomic>
+#include <condition_variable>
+#include <climits>
+#include <deque>
 #include <fcntl.h>
+#include <sys/file.h>
+#include <list>
+#include <mutex>
 #include <vector>
 #include <memory>
 
@@ -38,23 +46,978 @@
 // Time interval before opening a folder
 #define OPEN_INTERVAL        1000
 
-// Counter limit for image refreshing
-#define REFRESH_COUNT        100
-
 #define HASH1(x, n)    (((FXuint)(x) * 13) % (n))               // Probe Position [0..n-1]
 #define HASH2(x, n)    (1 | (((FXuint)(x) * 17) % ((n) - 1)))   // Probe Distance [1..n-1]
 
 
-// Include subsecond timestamps so consecutive changes also refresh folder counts.
-static FXTime folderTime(const struct stat& info)
+// Decode through an owned descriptor. A file replaced by a FIFO must not block
+// the thumbnail thread, and the opened file must still match the requested version.
+class ThumbnailStream : public FXFileStream
 {
-#if defined(linux) || defined(__FreeBSD__)
-    FXTime mtime = (FXTime)info.st_mtim.tv_sec * 1000000000LL + info.st_mtim.tv_nsec;
-    FXTime ctime = (FXTime)info.st_ctim.tv_sec * 1000000000LL + info.st_ctim.tv_nsec;
-    return FXMAX(mtime, ctime);
-#else
-    return FXMAX(info.st_mtime, info.st_ctime);
-#endif
+public:
+    bool openImage(const FXString& path)
+    {
+        const int fd = ::open(path.text(), O_RDONLY | O_NONBLOCK | O_CLOEXEC);
+        if (fd < 0)
+        {
+            return false;
+        }
+        return openDescriptor(fd, FXStreamLoad);
+    }
+
+    bool openDescriptor(int fd, FXStreamDirection direction)
+    {
+        file.attach(fd, direction == FXStreamLoad ? FXIO::Reading : FXIO::Writing);
+        return FXStream::open(direction);
+    }
+
+    bool info(struct stat& value) const
+    {
+        return fstat(file.handle(), &value) == 0 && S_ISREG(value.st_mode);
+    }
+};
+
+
+// Files in this directory contain a versioned identity record followed by PNG pixels.
+class ThumbnailDiskCache
+{
+    static constexpr FXulong byteLimit = THUMBNAIL_CACHE_MAX_BYTES;
+    static constexpr size_t entryLimit = THUMBNAIL_CACHE_MAX_ENTRIES;
+    static constexpr FXulong pixelLimit = 4 * 1024 * 1024;
+
+    struct Usage
+    {
+        std::mutex mutex;
+        dev_t device = 0;
+        ino_t inode = 0;
+        FXTime stamp = 0;
+        FXulong bytes = 0;
+        size_t entries = 0;
+        bool known = false;
+    };
+
+    struct CacheFile
+    {
+        FXString name;
+        FXulong bytes;
+        FXTime lastUsed;
+    };
+
+    FXString directory;
+    std::shared_ptr<Usage> accounting;
+
+    static bool cacheFileName(const char* name)
+    {
+        return strlen(name) == 22 && strcmp(name + 16, ".thumb") == 0 &&
+               strspn(name, "0123456789abcdef") == 16;
+    }
+
+    static FXString cacheName(const FXString& identity)
+    {
+        // The full identity is also stored in the entry and checked on reads.
+        FXulong hash = 14695981039346656037ULL;
+        for (FXint i = 0; i < identity.length(); ++i)
+        {
+            hash = (hash ^ (FXuchar)identity[i]) * 1099511628211ULL;
+        }
+        FXString name;
+        name.format("%016llx.thumb", (unsigned long long)hash);
+        return name;
+    }
+
+    int openDirectory(bool create) const
+    {
+        if (directory.empty())
+        {
+            return -1;
+        }
+
+        const int flags = O_RDONLY | O_DIRECTORY | O_CLOEXEC | O_NOFOLLOW;
+        int fd = ::open(directory.text(), flags);
+        if (fd < 0 && errno == ENOENT && create && xf_mkpath(directory.text(), 0700) == 0)
+        {
+            fd = ::open(directory.text(), flags);
+        }
+        struct stat info;
+        if (fd >= 0 && (fstat(fd, &info) != 0 || info.st_uid != geteuid() || (info.st_mode & 0022)))
+        {
+            ::close(fd);
+            return -1;
+        }
+        return fd;
+    }
+
+    static bool scanUsage(int fd, Usage& usage, bool evict)
+    {
+        const int scanFd = openat(fd, ".", O_RDONLY | O_DIRECTORY | O_CLOEXEC);
+        if (scanFd < 0)
+        {
+            return false;
+        }
+        DIR* stream = fdopendir(scanFd);
+        if (!stream)
+        {
+            ::close(scanFd);
+            return false;
+        }
+
+        usage.bytes = 0;
+        usage.entries = 0;
+        std::vector<CacheFile> files;
+        for (struct dirent* entry; (entry = readdir(stream)) != NULL; )
+        {
+            const char* name = entry->d_name;
+            if (!cacheFileName(name))
+            {
+                if (strncmp(name, ".tmp-", 5) == 0 && strlen(name) == 11)
+                {
+                    // Writers hold the cache lock, so these are abandoned temporary files.
+                    unlinkat(fd, name, 0);
+                }
+                continue;
+            }
+
+            struct stat info;
+            if (fstatat(fd, name, &info, AT_SYMLINK_NOFOLLOW) == 0 && S_ISREG(info.st_mode) &&
+                info.st_uid == geteuid())
+            {
+                usage.bytes += info.st_size;
+                ++usage.entries;
+                if (evict)
+                {
+                    files.push_back(CacheFile{name, (FXulong)info.st_size, xf_stat_time(info)});
+                }
+            }
+        }
+        closedir(stream);
+
+        if (evict)
+        {
+            std::sort(files.begin(), files.end(), [](const CacheFile& left, const CacheFile& right) {
+                return left.lastUsed < right.lastUsed;
+            });
+            for (const CacheFile& old : files)
+            {
+                if (usage.bytes <= byteLimit * 7 / 8 && usage.entries <= entryLimit * 7 / 8)
+                {
+                    break;
+                }
+                if (unlinkat(fd, old.name.text(), 0) == 0)
+                {
+                    usage.bytes -= old.bytes;
+                    --usage.entries;
+                }
+            }
+        }
+
+        struct stat info;
+        usage.known = fstat(fd, &info) == 0;
+        if (usage.known)
+        {
+            usage.device = info.st_dev;
+            usage.inode = info.st_ino;
+            usage.stamp = xf_stat_time(info);
+        }
+        return usage.known;
+    }
+
+    static FXuint pngDimension(const FXuchar* bytes)
+    {
+        return ((FXuint)bytes[0] << 24) | ((FXuint)bytes[1] << 16) | ((FXuint)bytes[2] << 8) | bytes[3];
+    }
+
+public:
+    ThumbnailDiskCache()
+    {
+        FXString base = getenv("XDG_CACHE_HOME");
+        if (base.empty() || base[0] != PATHSEP)
+        {
+            const FXString home = FXSystem::getHomeDirectory();
+            if (home.empty() || home[0] != PATHSEP)
+            {
+                return;
+            }
+            base = home + PATHSEPSTRING ".cache";
+        }
+        directory = base + PATHSEPSTRING XFECONFIGPATH PATHSEPSTRING "thumbnails";
+
+        // Loader construction takes place on the GUI thread. Workers retain
+        // their own references to the accounting for this cache directory.
+        static std::map<FXString, std::weak_ptr<Usage>> budgets;
+        auto& shared = budgets[directory];
+        accounting = shared.lock();
+        if (!accounting)
+        {
+            accounting = std::make_shared<Usage>();
+            shared = accounting;
+        }
+    }
+
+    std::unique_ptr<FXIcon> load(FXApp* app, const FXString& identity, FXint maxSize) const
+    {
+        const int dir = openDirectory(false);
+        if (dir < 0)
+        {
+            return nullptr;
+        }
+        const int fd = openat(dir, cacheName(identity).text(), O_RDONLY | O_NONBLOCK | O_CLOEXEC | O_NOFOLLOW);
+        ::close(dir);
+        if (fd < 0)
+        {
+            return nullptr;
+        }
+
+        ThumbnailStream stream;
+        struct stat info;
+        if (!stream.openDescriptor(fd, FXStreamLoad) || !stream.info(info) || info.st_uid != geteuid() ||
+            (FXulong)info.st_size > byteLimit)
+        {
+            return nullptr;
+        }
+
+        std::vector<FXchar> stored(identity.length());
+        stream.load(stored.data(), stored.size());
+        FXuint transparent = 0;
+        FXuint options = 0;
+        stream >> transparent >> options;
+        const FXlong pngStart = stream.position();
+        FXuchar header[24] = {};
+        stream.load(header, sizeof(header));
+        if (stream.status() != FXStreamOK || memcmp(stored.data(), identity.text(), stored.size()) != 0 ||
+            memcmp(header, "\211PNG\r\n\032\n\0\0\0\rIHDR", 16) != 0)
+        {
+            return nullptr;
+        }
+        const FXuint width = pngDimension(header + 16);
+        const FXuint height = pngDimension(header + 20);
+        if (!width || !height || width > (FXuint)maxSize || height > (FXuint)maxSize ||
+            (FXulong)width * height > pixelLimit || !stream.position(pngStart))
+        {
+            return nullptr;
+        }
+
+        const FXuint alphaOptions = IMAGE_ALPHACOLOR | IMAGE_ALPHAGUESS | IMAGE_OPAQUE;
+        std::unique_ptr<FXIcon> icon(new FXPNGIcon(app, NULL, transparent, options & alphaOptions));
+        if (!icon->loadPixels(stream) || !icon->getData())
+        {
+            return nullptr;
+        }
+
+        futimens(fd, NULL);
+        return icon;
+    }
+
+    void store(const FXString& identity, const FXIcon& icon) const
+    {
+        if ((FXulong)icon.getWidth() * icon.getHeight() > pixelLimit)
+        {
+            return;
+        }
+
+        FXFile dir;
+        const int fd = openDirectory(true);
+        if (fd < 0)
+        {
+            return;
+        }
+        dir.attach(fd, FXIO::Reading);
+
+        // The file lock coordinates independent Xfe instances. The mutex also
+        // protects the directory accounting shared by this process's workers.
+        FXFile lock;
+        const int lockFd = openat(fd, ".lock", O_CREAT | O_RDWR | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK, 0600);
+        if (lockFd < 0)
+        {
+            return;
+        }
+        lock.attach(lockFd, FXIO::ReadWrite);
+        struct stat lockInfo;
+        if (fstat(lockFd, &lockInfo) != 0 || !S_ISREG(lockInfo.st_mode) || lockInfo.st_uid != geteuid() ||
+            flock(lockFd, LOCK_EX) != 0)
+        {
+            return;
+        }
+
+        Usage& usage = *accounting;
+        std::lock_guard<std::mutex> guard(usage.mutex);
+        struct stat dirInfo;
+        if (fstat(fd, &dirInfo) != 0)
+        {
+            return;
+        }
+        if (!usage.known || usage.device != dirInfo.st_dev || usage.inode != dirInfo.st_ino ||
+            usage.stamp != xf_stat_time(dirInfo))
+        {
+            if (!scanUsage(fd, usage, false))
+            {
+                return;
+            }
+        }
+
+        const FXString name = cacheName(identity);
+        FXString temporary = directory + PATHSEPSTRING ".tmp-XXXXXX";
+        const int tempFd = mkstemp(&temporary[0]);
+        if (tempFd < 0)
+        {
+            return;
+        }
+        fcntl(tempFd, F_SETFD, FD_CLOEXEC);
+
+        ThumbnailStream stream;
+        struct stat generated;
+        bool written = false;
+        if (stream.openDescriptor(tempFd, FXStreamSave))
+        {
+            stream.save(identity.text(), identity.length());
+            stream << (FXuint)icon.getTransparentColor() << icon.getOptions();
+            written = fxsavePNG(stream, icon.getData(), icon.getWidth(), icon.getHeight()) &&
+                      stream.flush() && stream.status() == FXStreamOK && stream.info(generated);
+        }
+        stream.close();
+
+        struct stat previous;
+        const bool replacing = fstatat(fd, name.text(), &previous, AT_SYMLINK_NOFOLLOW) == 0 &&
+                               S_ISREG(previous.st_mode) && previous.st_uid == geteuid();
+        if (written && (FXulong)generated.st_size <= byteLimit &&
+            renameat(fd, FXPath::name(temporary).text(), fd, name.text()) == 0)
+        {
+            if (replacing)
+            {
+                usage.bytes -= FXMIN(usage.bytes, (FXulong)previous.st_size);
+            }
+            else
+            {
+                ++usage.entries;
+            }
+            usage.bytes += generated.st_size;
+        }
+        else
+        {
+            ::unlink(temporary.text());
+        }
+
+        if (usage.bytes > byteLimit || usage.entries > entryLimit)
+        {
+            scanUsage(fd, usage, true);
+        }
+        else if (fstat(fd, &dirInfo) == 0)
+        {
+            usage.stamp = xf_stat_time(dirInfo);
+        }
+        else
+        {
+            usage.known = false;
+        }
+    }
+};
+
+
+class ThumbnailLoader : public FXThread
+{
+    static constexpr size_t cacheBudget = 32 * 1024 * 1024;
+
+public:
+    struct Key
+    {
+        dev_t device;
+        ino_t inode;
+        off_t size;
+        FXTime stamp;
+        FXint bigSize;
+        FXint miniSize;
+
+        bool operator==(const Key& other) const
+        {
+            return device == other.device && inode == other.inode && size == other.size &&
+                   stamp == other.stamp && bigSize == other.bigSize && miniSize == other.miniSize;
+        }
+
+        bool matches(const struct stat& info) const
+        {
+            return S_ISREG(info.st_mode) && device == info.st_dev && inode == info.st_ino &&
+                   size == info.st_size && stamp == xf_stat_time(info);
+        }
+    };
+
+    struct Images
+    {
+        std::unique_ptr<FXIcon> big;
+        std::unique_ptr<FXIcon> mini;
+
+        size_t bytes() const
+        {
+            return big ? sizeof(FXColor) * ((size_t)big->getWidth() * big->getHeight() +
+                                            (size_t)mini->getWidth() * mini->getHeight()) : 0;
+        }
+    };
+
+    struct Job
+    {
+        FXString path;
+        Key key;
+        FXulong version;
+    };
+
+    struct Result
+    {
+        Job job;
+        Images images;
+    };
+
+    explicit ThumbnailLoader(FXApp* app) : iconSource(app), application(app) {}
+
+    ~ThumbnailLoader() override
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            stopping = true;
+            wake.notify_one();
+        }
+        if (id())
+        {
+            join();
+        }
+    }
+
+    void beginListing()
+    {
+        batch.clear();
+        ++listing;
+    }
+
+    FXulong request(const FXString& path, const struct stat& info, FXint bigSize, FXint miniSize)
+    {
+        const Key key{info.st_dev, info.st_ino, info.st_size, xf_stat_time(info), bigSize, miniSize};
+        auto entry = cache.find(path);
+        if (entry != cache.end() && !(entry->second.key == key))
+        {
+            erase(entry);
+            entry = cache.end();
+        }
+        if (entry == cache.end())
+        {
+            entry = cache.emplace(path, Entry(key, ++version)).first;
+        }
+        Entry& cached = entry->second;
+        if (cached.ready)
+        {
+            recent.splice(recent.begin(), recent, cached.position);
+        }
+        else if (cached.listing != listing)
+        {
+            batch.push_back(Job{path, key, cached.version});
+        }
+        cached.listing = listing;
+        return cached.version;
+    }
+
+    const Images* lookup(const FXString& path, FXulong requestedVersion) const
+    {
+        const auto entry = cache.find(path);
+        if (entry != cache.end() && entry->second.ready && entry->second.version == requestedVersion)
+        {
+            return &entry->second.images;
+        }
+        return NULL;
+    }
+
+    bool submitListing()
+    {
+        for (auto entry = cache.begin(); entry != cache.end(); )
+        {
+            if (!entry->second.ready && entry->second.listing != listing)
+            {
+                entry = cache.erase(entry);
+            }
+            else
+            {
+                ++entry;
+            }
+        }
+
+        std::lock_guard<std::mutex> lock(mutex);
+        std::set<FXulong> completed;
+        for (const Result& result : results)
+        {
+            completed.insert(result.job.version);
+        }
+        queue.clear();
+        for (const Job& job : batch)
+        {
+            if (job.version != decoding && !completed.count(job.version))
+            {
+                queue.push_back(job);
+            }
+        }
+        batch.clear();
+        wake.notify_one();
+        return decoding || !queue.empty() || !results.empty();
+    }
+
+    bool takeResults(std::deque<Result>& out)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        out.swap(results);
+        resultBytes = 0;
+        wake.notify_one();
+        return decoding || !queue.empty();
+    }
+
+    void remember(Result&& result)
+    {
+        auto entry = cache.find(result.job.path);
+        if (entry == cache.end() || entry->second.version != result.job.version || entry->second.ready)
+        {
+            return;
+        }
+        Entry& cached = entry->second;
+        recent.push_front(result.job.path);
+        cached.position = recent.begin();
+        cached.images = std::move(result.images);
+        cached.ready = true;
+        cacheBytes += cached.images.bytes();
+    }
+
+    void trim()
+    {
+        while (recent.size() > 4096 || cacheBytes > cacheBudget)
+        {
+            erase(cache.find(recent.back()));
+        }
+    }
+
+protected:
+    FXint run() override
+    {
+        std::unique_lock<std::mutex> lock(mutex);
+        for (;;)
+        {
+            wake.wait(lock, [this] {
+                return stopping || (!queue.empty() && results.size() < 32 && resultBytes < cacheBudget);
+            });
+            if (stopping)
+            {
+                return 0;
+            }
+            Job job = std::move(queue.front());
+            queue.pop_front();
+            decoding = job.version;
+            lock.unlock();
+
+            Images images;
+            try
+            {
+                images = decode(job);
+            }
+            catch (const FXException&)
+            {
+                // A malformed image keeps the ordinary file icon.
+            }
+
+            lock.lock();
+            resultBytes += images.bytes();
+            results.push_back(Result{std::move(job), std::move(images)});
+            decoding = 0;
+        }
+    }
+
+private:
+    struct Entry
+    {
+        Key key;
+        FXulong version;
+        FXulong listing = 0;
+        bool ready = false;
+        Images images;
+        std::list<FXString>::iterator position;
+
+        Entry(const Key& value, FXulong number) : key(value), version(number) {}
+    };
+
+    void erase(std::map<FXString, Entry>::iterator entry)
+    {
+        if (entry->second.ready)
+        {
+            cacheBytes -= entry->second.images.bytes();
+            recent.erase(entry->second.position);
+        }
+        cache.erase(entry);
+    }
+
+    static void scaleThumbnail(FXIcon& icon, FXint maximum)
+    {
+        const FXint width = icon.getWidth();
+        const FXint height = icon.getHeight();
+        const FXint largest = FXMAX(width, height);
+        if (largest > maximum)
+        {
+            icon.scale(FXMAX(1, (FXlong)maximum * width / largest),
+                       FXMAX(1, (FXlong)maximum * height / largest), 1);
+        }
+    }
+
+    Images decode(const Job& job)
+    {
+        const Key& key = job.key;
+        struct stat info;
+        if (::stat(job.path.text(), &info) != 0 || !key.matches(info))
+        {
+            return Images();
+        }
+
+        FXString identity;
+        identity.format("XfeThumbnail1\n%llu %llu %lld %lld %d\n",
+                        (unsigned long long)key.device, (unsigned long long)key.inode, (long long)key.size,
+                        (long long)key.stamp, key.bigSize);
+        identity += job.path;
+
+        Images images;
+        try
+        {
+            images.big = diskCache.load(application, identity, key.bigSize);
+        }
+        catch (const FXException&)
+        {
+            // Fall back to the source if a cache entry cannot be read.
+        }
+
+        if (!images.big)
+        {
+            ThumbnailStream stream;
+            if (!stream.openImage(job.path) || !stream.info(info) || !key.matches(info))
+            {
+                return Images();
+            }
+
+            // FOX decoding and scaling operate on CPU-side pixels. Server resources
+            // are allocated only when FileList installs a copy on its GUI thread.
+            images.big.reset(iconSource.loadIconStream(stream, FXPath::extension(job.path).lower()));
+            if (!images.big || !images.big->getData())
+            {
+                return Images();
+            }
+            scaleThumbnail(*images.big, key.bigSize);
+            if (!stream.info(info) || !key.matches(info) ||
+                ::stat(job.path.text(), &info) != 0 || !key.matches(info))
+            {
+                return Images();
+            }
+
+            try
+            {
+                diskCache.store(identity, *images.big);
+            }
+            catch (const FXException&)
+            {
+                // A failed cache write must not discard the in-memory thumbnail.
+            }
+        }
+
+        if (::stat(job.path.text(), &info) != 0 || !key.matches(info))
+        {
+            return Images();
+        }
+        images.mini = cloneIcon(application, *images.big);
+        scaleThumbnail(*images.mini, key.miniSize);
+        return images;
+    }
+
+public:
+    static std::unique_ptr<FXIcon> cloneIcon(FXApp* app, const FXIcon& original)
+    {
+        const FXuint alpha = original.getOptions() & (IMAGE_ALPHACOLOR | IMAGE_ALPHAGUESS | IMAGE_OPAQUE);
+        std::unique_ptr<FXIcon> icon(new FXIcon(app, NULL, original.getTransparentColor(), alpha));
+        FXColor* pixels;
+        const FXint width = original.getWidth();
+        const FXint height = original.getHeight();
+        if (!FXMEMDUP(&pixels, original.getData(), FXColor, (size_t)width * height))
+        {
+            throw FXMemoryException(_("Unable to load image"));
+        }
+        icon->setData(pixels, IMAGE_OWNED | IMAGE_KEEP, width, height);
+        return icon;
+    }
+
+private:
+    ThumbnailDiskCache diskCache;
+    FXIconSource iconSource;
+    FXApp* application;
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::deque<Job> queue;
+    std::deque<Result> results;
+    size_t resultBytes = 0;
+    bool stopping = false;
+    FXulong decoding = 0;
+
+    // Cache metadata is used only by the GUI thread.
+    std::map<FXString, Entry> cache;
+    std::list<FXString> recent;
+    size_t cacheBytes = 0;
+    FXulong version = 0;
+    FXulong listing = 0;
+    std::vector<Job> batch;
+};
+
+
+// Keep the worker out of directories, devices, and unsupported file types.
+// Owns directory I/O and cached counts. The GUI only submits paths and takes results.
+class FolderCounter : public FXThread
+{
+public:
+    using Counts = std::map<FXString, FXlong>;
+
+    ~FolderCounter() override
+    {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            stopping = true;
+            ++generation;
+            wake.notify_one();
+        }
+        if (id())
+        {
+            join();
+        }
+    }
+
+    bool submit(const FXString& directory, bool showHidden, std::set<FXString> paths, bool refresh)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        if (directory != listedDirectory || showHidden != includeHidden || paths.empty())
+        {
+            ++generation;
+            listedDirectory = directory;
+            includeHidden = showHidden;
+            queue.clear();
+            results.clear();
+            lastPaths.clear();
+        }
+
+        if (refresh || paths != lastPaths)
+        {
+            lastPaths = paths;
+            // Keep pending work in order so repeated refreshes cannot starve the end of the queue.
+            for (auto job = queue.begin(); job != queue.end(); )
+            {
+                if (paths.erase(*job))
+                {
+                    ++job;
+                }
+                else
+                {
+                    job = queue.erase(job);
+                }
+            }
+            if (activeGeneration == generation)
+            {
+                paths.erase(activePath);
+            }
+            for (const auto& result : results)
+            {
+                paths.erase(result.first);
+            }
+            queue.insert(queue.end(), paths.begin(), paths.end());
+            wake.notify_one();
+        }
+        return !queue.empty() || (activeGeneration == generation && !activePath.empty()) || !results.empty();
+    }
+
+    bool takeResults(Counts& out)
+    {
+        std::lock_guard<std::mutex> lock(mutex);
+        out.swap(results);
+        return (activeGeneration == generation && !activePath.empty()) || !queue.empty();
+    }
+
+protected:
+    FXint run() override
+    {
+        xf_native_stat = true;
+        std::unique_lock<std::mutex> lock(mutex);
+        while (true)
+        {
+            wake.wait(lock, [this] { return stopping || !queue.empty(); });
+            if (stopping)
+            {
+                return 0;
+            }
+
+            const FXString path = queue.front();
+            queue.pop_front();
+            const bool showHidden = includeHidden;
+            const FXulong version = generation;
+            activePath = path;
+            activeGeneration = version;
+            lock.unlock();
+
+            const FXlong count = countEntries(path, showHidden, version);
+
+            lock.lock();
+            activePath.clear();
+            if (version == generation && lastPaths.count(path))
+            {
+                results[path] = count;
+            }
+        }
+    }
+
+private:
+    struct Stamp
+    {
+        dev_t device = 0;
+        ino_t inode = 0;
+        FXTime time = 0;
+
+        bool operator==(const Stamp& other) const
+        {
+            return device == other.device && inode == other.inode && time == other.time;
+        }
+    };
+
+    static Stamp stamp(const struct stat& info)
+    {
+        return {info.st_dev, info.st_ino, xf_stat_time(info)};
+    }
+
+    static bool hiddenStamp(const FXString& path, Stamp& result)
+    {
+        result = Stamp{};
+        if (path.empty())
+        {
+            return true;
+        }
+        struct stat info;
+        if (stat(path.text(), &info) == 0)
+        {
+            result = stamp(info);
+            return true;
+        }
+        return errno == ENOENT;
+    }
+
+    using CacheKey = std::pair<FXString, bool>;
+    struct CachedCount
+    {
+        Stamp directory;
+        Stamp hidden;
+        FXlong count;
+        std::list<CacheKey>::iterator position;
+    };
+
+    FXlong countEntries(const FXString& path, bool showHidden, FXulong version)
+    {
+        struct stat info;
+        if (stat(path.text(), &info) != 0 || !S_ISDIR(info.st_mode) || version != generation)
+        {
+            return -1;
+        }
+        const Stamp directory = stamp(info);
+        const FXString hiddenPath = showHidden ? FXString::null : FXPath::absolute(path, ".hidden");
+        Stamp hidden;
+        const bool cacheable = hiddenStamp(hiddenPath, hidden);
+
+        const CacheKey key(path, showHidden);
+        const auto cached = cache.find(key);
+        if (cacheable && cached != cache.end() && cached->second.directory == directory &&
+            cached->second.hidden == hidden)
+        {
+            recent.splice(recent.begin(), recent, cached->second.position);
+            return cached->second.count;
+        }
+        if (version != generation)
+        {
+            return -1;
+        }
+
+        auto closeDirectory = [](DIR* handle) { closedir(handle); };
+        std::unique_ptr<DIR, decltype(closeDirectory)> dir(opendir(path.text()), closeDirectory);
+        if (!dir || fstat(dirfd(dir.get()), &info) != 0 || !(stamp(info) == directory))
+        {
+            return -1;
+        }
+
+        std::set<FXString> hiddenNames;
+        const FXTime hiddenTime = showHidden ? 0 : xf_read_hidden_names(hiddenPath, hiddenNames);
+        FXlong count = 0;
+        while (version == generation.load(std::memory_order_relaxed))
+        {
+            errno = 0;
+            const struct dirent* entry = readdir(dir.get());
+            if (!entry)
+            {
+                if (errno)
+                {
+                    return -1;
+                }
+                break;
+            }
+            const char* name = entry->d_name;
+            if (name[0] == '.' && (!showHidden || strcmp(name, ".") == 0 || strcmp(name, "..") == 0))
+            {
+                continue;
+            }
+            if (hiddenNames.empty() || !hiddenNames.count(name))
+            {
+                ++count;
+            }
+        }
+
+        Stamp currentHidden;
+        if (version != generation || stat(path.text(), &info) != 0 || !(stamp(info) == directory))
+        {
+            return -1;
+        }
+        if (cacheable && hiddenTime == hidden.time && hiddenStamp(hiddenPath, currentHidden) && currentHidden == hidden)
+        {
+            if (cached != cache.end())
+            {
+                recent.erase(cached->second.position);
+            }
+            recent.push_front(key);
+            cache[key] = CachedCount{directory, hidden, count, recent.begin()};
+            if (cache.size() > 4096)
+            {
+                cache.erase(recent.back());
+                recent.pop_back();
+            }
+        }
+        return count;
+    }
+
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::deque<FXString> queue;
+    std::set<FXString> lastPaths;
+    Counts results;
+    FXString listedDirectory;
+    FXString activePath;
+    bool stopping = false;
+    bool includeHidden = false;
+    std::atomic<FXulong> generation{0};
+    FXulong activeGeneration = 0;
+
+    // Only the worker accesses the cache and its least-recently-used order.
+    std::map<CacheKey, CachedCount> cache;
+    std::list<CacheKey> recent;
+};
+
+
+static bool thumbnailExtension(const FXString& path)
+{
+    static const char* const extensions[] = {
+        "bmp", "cur", "gif", "ico", "iff", "jpeg", "jpg", "lbm", "pbm", "pcx", "pgm",
+        "png", "pnm", "ppm", "ras", "rgb", "tga", "tif", "tiff", "xbm", "xpm"
+    };
+    const FXString ext = FXPath::extension(path).lower();
+    for (const char* type : extensions)
+    {
+        if (ext == type)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 
@@ -97,6 +1060,8 @@ FXDEFMAP(FileList) FileListMap[] =
     FXMAPFUNC(SEL_COMMAND, IconList::ID_SHOW_MINI_ICONS, FileList::onCmdView),
     FXMAPFUNC(SEL_DRAGGED, 0, FileList::onDragged),
     FXMAPFUNC(SEL_TIMEOUT, FileList::ID_REFRESH_TIMER, FileList::onCmdRefreshTimer),
+    FXMAPFUNC(SEL_TIMEOUT, FileList::ID_THUMBNAILS_READY, FileList::onThumbnailsReady),
+    FXMAPFUNC(SEL_TIMEOUT, FileList::ID_FOLDER_COUNTS_READY, FileList::onFolderCountsReady),
     FXMAPFUNC(SEL_TIMEOUT, FileList::ID_OPEN_TIMER, FileList::onOpenTimer),
     FXMAPFUNC(SEL_DND_ENTER, 0, FileList::onDNDEnter),
     FXMAPFUNC(SEL_DND_LEAVE, 0, FileList::onDNDLeave),
@@ -463,6 +1428,10 @@ void FileList::create()
 // Cleanup
 FileList::~FileList()
 {
+    getApp()->removeTimeout(this, ID_THUMBNAILS_READY);
+    delete thumbnailLoader;
+    getApp()->removeTimeout(this, ID_FOLDER_COUNTS_READY);
+    delete folderCounter;
     getApp()->removeTimeout(this, ID_REFRESH_TIMER);
     getApp()->removeTimeout(this, ID_OPEN_TIMER);
     delete associations;
@@ -638,6 +1607,13 @@ long FileList::onCmdDragReject(FXObject* sender, FXSelector sel, void* ptr)
 // Handle drag-and-drop drop
 long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (File::transferInProgress())
+    {
+        dropFinished(DRAG_REJECT);
+        File::warnTransferInProgress(this);
+        return 0;
+    }
+
     FXuchar* data;
     FXuint len;
     FXbool showdialog = true;
@@ -736,18 +1712,20 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             num = num - 1;
         }
 
+        const FXDragAction action = dropaction;
+        const FXString targetdir = dropdirectory;
         // File object
-        if (dropaction == DRAG_COPY)
+        if (action == DRAG_COPY)
         {
             f = new File(this, _("Copy Files"), COPY, num);
             f->create();
         }
-        else if (dropaction == DRAG_MOVE)
+        else if (action == DRAG_MOVE)
         {
             f = new File(this, _("Move Files"), MOVE, num);
             f->create();
         }
-        else if (dropaction == DRAG_LINK)
+        else if (action == DRAG_LINK)
         {
             f = new File(this, _("Symlink Files"), SYMLINK, num);
             f->create();
@@ -763,14 +1741,14 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             return 0;
         }
 
-        // Target directory
-        FXString targetdir = dropdirectory;
+        // Release the source's drag grab before dispatching normal UI events in the worker wait loop.
+        dropFinished(action);
 
         // Get total source size
         FXString hsourcesize;
         FXulong sourcesize = 0, tstart = 0;
 
-        if (dropaction == DRAG_COPY || dropaction == DRAG_MOVE)
+        if (action == DRAG_COPY || action == DRAG_MOVE)
         {
             hsourcesize = f->sourcesize(buf, &sourcesize, true, targetdir);
             tstart = xf_getcurrenttime();
@@ -779,13 +1757,13 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             if (f->isCancelled())
             {
                 f->hideProgressDialog();
-                if (dropaction == DRAG_COPY)
+                if (action == DRAG_COPY)
                 {
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                    f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 }
                 else
                 {
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                    f->warnTransferCancelled(_("Move file operation cancelled!"));
                 }
                 goto out;
             }
@@ -810,7 +1788,7 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 
                 FXIcon* icon = NULL;
                 FXString title, message;
-                if (dropaction == DRAG_COPY)
+                if (action == DRAG_COPY)
                 {
                     title = _("Copy");
                     icon = bigcopyicon;
@@ -824,7 +1802,7 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                                        sourcedir.text());
                     }
                 }
-                else if (dropaction == DRAG_MOVE)
+                else if (action == DRAG_MOVE)
                 {
                     title = _("Move");
                     icon = bigmoveicon;
@@ -838,7 +1816,7 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                                        sourcedir.text());
                     }
                 }
-                else if ((dropaction == DRAG_LINK) && (num == 1))
+                else if ((action == DRAG_LINK) && (num == 1))
                 {
                     title = _("Symlink");
                     icon = biglinktoicon;
@@ -865,10 +1843,9 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             }
 
             f->showProgressDialog();
-            getApp()->beginWaitCursor();
 
             // Move the source file
-            if (dropaction == DRAG_MOVE)
+            if (action == DRAG_MOVE)
             {
 
                 // If target file is located at trash location, also create the corresponding trashinfo file
@@ -916,13 +1893,12 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 // If action is cancelled in progress dialog
                 if (f->isCancelled())
                 {
-                    f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                    f->warnTransferCancelled(_("Move file operation cancelled!"));
                     break;
                 }
             }
             // Copy the source file
-            else if (dropaction == DRAG_COPY)
+            else if (action == DRAG_COPY)
             {
                 // If target file is located at trash location, also create the corresponding trashinfo file
                 // Do it silently and don't report any error if it fails
@@ -959,13 +1935,12 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 // If action is cancelled in progress dialog
                 if (f->isCancelled())
                 {
-                    f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                    f->warnTransferCancelled(_("Copy file operation cancelled!"));
                     break;
                 }
             }
             // Link the source file (no progress dialog in this case)
-            else if (dropaction == DRAG_LINK)
+            else if (action == DRAG_LINK)
             {
                 // Link file
                 f->symlink(source, target);
@@ -976,7 +1951,6 @@ long FileList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             }
             p = q;
 
-            getApp()->endWaitCursor();
         }
 out:
         delete f;
@@ -2400,266 +3374,9 @@ long FileList::onUpdSortReverse(FXObject* sender, FXSelector, void*)
 long FileList::onCmdSortNatural(FXObject*, FXSelector, void*)
 {
     naturalsort = !naturalsort;
-
-    if (sortfunc == ascending)
+    if (!applyNaturalSort())
     {
-        sortfunc = ascendingNatural;
-    }
-    else if (sortfunc == ascendingMix)
-    {
-        sortfunc = ascendingMixNatural;
-    }
-    else if (sortfunc == ascendingCase)
-    {
-        sortfunc = ascendingCaseNatural;
-    }
-    else if (sortfunc == ascendingCaseMix)
-    {
-        sortfunc = ascendingCaseMixNatural;
-    }
-    else if (sortfunc == descending)
-    {
-        sortfunc = descendingNatural;
-    }
-    else if (sortfunc == descendingMix)
-    {
-        sortfunc = descendingMixNatural;
-    }
-    else if (sortfunc == descendingCase)
-    {
-        sortfunc = descendingCaseNatural;
-    }
-    else if (sortfunc == descendingCaseMix)
-    {
-        sortfunc = descendingCaseMixNatural;
-    }
-    else if (sortfunc == ascendingNatural)
-    {
-        sortfunc = ascending;
-    }
-    else if (sortfunc == ascendingMixNatural)
-    {
-        sortfunc = ascendingMix;
-    }
-    else if (sortfunc == ascendingCaseNatural)
-    {
-        sortfunc = ascendingCase;
-    }
-    else if (sortfunc == ascendingCaseMixNatural)
-    {
-        sortfunc = ascendingCaseMix;
-    }
-    else if (sortfunc == descendingNatural)
-    {
-        sortfunc = descending;
-    }
-    else if (sortfunc == descendingMixNatural)
-    {
-        sortfunc = descendingMix;
-    }
-    else if (sortfunc == descendingCaseNatural)
-    {
-        sortfunc = descendingCase;
-    }
-    else if (sortfunc == descendingCaseMixNatural)
-    {
-        sortfunc = descendingCaseMix;
-    }
-    else if (sortfunc == ascendingLink)
-    {
-        sortfunc = ascendingLinkNatural;
-    }
-    else if (sortfunc == ascendingLinkMix)
-    {
-        sortfunc = ascendingLinkMixNatural;
-    }
-    else if (sortfunc == ascendingLinkCase)
-    {
-        sortfunc = ascendingLinkCaseNatural;
-    }
-    else if (sortfunc == ascendingLinkCaseMix)
-    {
-        sortfunc = ascendingLinkCaseMixNatural;
-    }
-    else if (sortfunc == descendingLink)
-    {
-        sortfunc = descendingLinkNatural;
-    }
-    else if (sortfunc == descendingLinkMix)
-    {
-        sortfunc = descendingLinkMixNatural;
-    }
-    else if (sortfunc == descendingLinkCase)
-    {
-        sortfunc = descendingLinkCaseNatural;
-    }
-    else if (sortfunc == descendingLinkCaseMix)
-    {
-        sortfunc = descendingLinkCaseMixNatural;
-    }
-    else if (sortfunc == ascendingLinkNatural)
-    {
-        sortfunc = ascendingLink;
-    }
-    else if (sortfunc == ascendingLinkMixNatural)
-    {
-        sortfunc = ascendingLinkMix;
-    }
-    else if (sortfunc == ascendingLinkCaseNatural)
-    {
-        sortfunc = ascendingLinkCase;
-    }
-    else if (sortfunc == ascendingLinkCaseMixNatural)
-    {
-        sortfunc = ascendingLinkCaseMix;
-    }
-    else if (sortfunc == descendingLinkNatural)
-    {
-        sortfunc = descendingLink;
-    }
-    else if (sortfunc == descendingLinkMixNatural)
-    {
-        sortfunc = descendingLinkMix;
-    }
-    else if (sortfunc == descendingLinkCaseNatural)
-    {
-        sortfunc = descendingLinkCase;
-    }
-    else if (sortfunc == descendingLinkCaseMixNatural)
-    {
-        sortfunc = descendingLinkCaseMix;
-    }
-    else if (sortfunc == ascendingDir)
-    {
-        sortfunc = ascendingDirNatural;
-    }
-    else if (sortfunc == ascendingDirMix)
-    {
-        sortfunc = ascendingDirMixNatural;
-    }
-    else if (sortfunc == ascendingDirCase)
-    {
-        sortfunc = ascendingDirCaseNatural;
-    }
-    else if (sortfunc == ascendingDirCaseMix)
-    {
-        sortfunc = ascendingDirCaseMixNatural;
-    }
-    else if (sortfunc == descendingDir)
-    {
-        sortfunc = descendingDirNatural;
-    }
-    else if (sortfunc == descendingDirMix)
-    {
-        sortfunc = descendingDirMixNatural;
-    }
-    else if (sortfunc == descendingDirCase)
-    {
-        sortfunc = descendingDirCaseNatural;
-    }
-    else if (sortfunc == descendingDirCaseMix)
-    {
-        sortfunc = descendingDirCaseMixNatural;
-    }
-    else if (sortfunc == ascendingDirNatural)
-    {
-        sortfunc = ascendingDir;
-    }
-    else if (sortfunc == ascendingDirMixNatural)
-    {
-        sortfunc = ascendingDirMix;
-    }
-    else if (sortfunc == ascendingDirCaseNatural)
-    {
-        sortfunc = ascendingDirCase;
-    }
-    else if (sortfunc == ascendingDirCaseMixNatural)
-    {
-        sortfunc = ascendingDirCaseMix;
-    }
-    else if (sortfunc == descendingDirNatural)
-    {
-        sortfunc = descendingDir;
-    }
-    else if (sortfunc == descendingDirMixNatural)
-    {
-        sortfunc = descendingDirMix;
-    }
-    else if (sortfunc == descendingDirCaseNatural)
-    {
-        sortfunc = descendingDirCase;
-    }
-    else if (sortfunc == descendingDirCaseMixNatural)
-    {
-        sortfunc = descendingDirCaseMix;
-    }
-    else if (sortfunc == ascendingOrigpath)
-    {
-        sortfunc = ascendingOrigpathNatural;
-    }
-    else if (sortfunc == ascendingOrigpathMix)
-    {
-        sortfunc = ascendingOrigpathMixNatural;
-    }
-    else if (sortfunc == ascendingOrigpathCase)
-    {
-        sortfunc = ascendingOrigpathCaseNatural;
-    }
-    else if (sortfunc == ascendingOrigpathCaseMix)
-    {
-        sortfunc = ascendingOrigpathCaseMixNatural;
-    }
-    else if (sortfunc == descendingOrigpath)
-    {
-        sortfunc = descendingOrigpathNatural;
-    }
-    else if (sortfunc == descendingOrigpathMix)
-    {
-        sortfunc = descendingOrigpathMixNatural;
-    }
-    else if (sortfunc == descendingOrigpathCase)
-    {
-        sortfunc = descendingOrigpathCaseNatural;
-    }
-    else if (sortfunc == descendingOrigpathCaseMix)
-    {
-        sortfunc = descendingOrigpathCaseMixNatural;
-    }
-    else if (sortfunc == ascendingOrigpathNatural)
-    {
-        sortfunc = ascendingOrigpath;
-    }
-    else if (sortfunc == ascendingOrigpathMixNatural)
-    {
-        sortfunc = ascendingOrigpathMix;
-    }
-    else if (sortfunc == ascendingOrigpathCaseNatural)
-    {
-        sortfunc = ascendingOrigpathCase;
-    }
-    else if (sortfunc == ascendingOrigpathCaseMixNatural)
-    {
-        sortfunc = ascendingOrigpathCaseMix;
-    }
-    else if (sortfunc == descendingOrigpathNatural)
-    {
-        sortfunc = descendingOrigpath;
-    }
-    else if (sortfunc == descendingOrigpathMixNatural)
-    {
-        sortfunc = descendingOrigpathMix;
-    }
-    else if (sortfunc == descendingOrigpathCaseNatural)
-    {
-        sortfunc = descendingOrigpathCase;
-    }
-    else if (sortfunc == descendingOrigpathCaseMixNatural)
-    {
-        sortfunc = descendingOrigpathCaseMix;
-    }
-    else
-    {
-        sortfunc = ascendingCaseNatural;
+        sortfunc = naturalsort ? ascendingCaseNatural : ascendingCase;
     }
 
     scan(true);
@@ -3759,7 +4476,7 @@ long FileList::onUpdHeader(FXObject*, FXSelector, void* ptr)
  * @return 0 if equal, negative if p<q, positive if p>q
  * If jmp has an invalid value returns 0 and errno will be EINVAL
  */
-static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool igncase, FXbool asc, FXuint jmp)
+static inline int compare_nolocale(char* p, char* q, FXbool igncase, FXbool asc, FXuint jmp)
 {
     int retnames, ret = 0, i;
 
@@ -3788,20 +4505,13 @@ static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool ignc
     *qq = '\0';
 
     // Compare strings
-    if (natsort)
+    if (igncase)
     {
-        retnames = xf_comparenat(p, q, igncase);
+        retnames = comparecase(p, q);
     }
     else
     {
-        if (igncase)
-        {
-            retnames = comparecase(p, q);
-        }
-        else
-        {
-            retnames = compare(p, q);
-        }
+        retnames = compare(p, q);
     }
 
     // Restore saved characters
@@ -3858,20 +4568,13 @@ static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool ignc
         *qq = '\0';
 
         // Compare strings
-        if (natsort)
+        if (igncase)
         {
-            ret = xf_comparenat(sp, sq, igncase);
+            ret = comparecase(sp, sq);
         }
         else
         {
-            if (igncase)
-            {
-                ret = comparecase(sp, sq);
-            }
-            else
-            {
-                ret = compare(sp, sq);
-            }
+            ret = compare(sp, sq);
         }
 
         // Restore saved characters
@@ -3906,7 +4609,7 @@ end:
  * @return 0 if equal, negative if p<q, positive if p>q
  * If jmp has an invalid value returns 0 and errno will be EINVAL
  */
-static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool natsort, FXbool igncase, FXbool asc, int jmp)
+static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool igncase, FXbool asc, int jmp)
 {
     int retnames, ret = 0, i;
 
@@ -3935,20 +4638,13 @@ static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool natsort, FXbool 
     *qq = '\0';
 
     // Compare wide strings
-    if (natsort)
+    if (igncase)
     {
-        retnames = xf_comparewnat(p, q, igncase);
+        retnames = comparecase(p, q);
     }
     else
     {
-        if (igncase)
-        {
-            retnames = comparecase(p, q);
-        }
-        else
-        {
-            retnames = compare(p, q);
-        }
+        retnames = compare(p, q);
     }
 
     // Restore saved characters
@@ -4006,20 +4702,13 @@ static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool natsort, FXbool 
         *qq = '\0';
 
         // Compare wide strings
-        if (natsort)
+        if (igncase)
         {
-            ret = xf_comparewnat(sp, sq, igncase);
+            ret = comparecase(sp, sq);
         }
         else
         {
-            if (igncase)
-            {
-                ret = comparecase(sp, sq);
-            }
-            else
-            {
-                ret = compare(sp, sq);
-            }
+            ret = compare(sp, sq);
         }
 
         // Restore saved characters
@@ -4118,6 +4807,30 @@ int FileList::compare(const IconItem* pa, const IconItem* pb,
         }
     }
 
+    if (natsort)
+    {
+        if (jmp >= NMAX_COLS + 2)
+        {
+            errno = EINVAL;
+            return 0;
+        }
+
+        int result = 0;
+        if (jmp != 0)
+        {
+            a->fieldSortKey.set(a->label.section('\t', jmp), igncase);
+            b->fieldSortKey.set(b->label.section('\t', jmp), igncase);
+            result = a->fieldSortKey.compare(b->fieldSortKey);
+        }
+        if (result == 0)
+        {
+            a->nameSortKey.set(a->label.section('\t', 0), igncase);
+            b->nameSortKey.set(b->label.section('\t', 0), igncase);
+            result = a->nameSortKey.compare(b->nameSortKey);
+        }
+        return asc ? result : -result;
+    }
+
     // Prepare wide char strings
     wchar_t* wa = NULL;
     wchar_t* wb = NULL;
@@ -4125,7 +4838,7 @@ int FileList::compare(const IconItem* pa, const IconItem* pb,
     an = mbstowcs(NULL, (const char*)p, 0);
     if (an == (size_t)-1)
     {
-        return compare_nolocale(p, q, natsort, igncase, asc, jmp); // If error, fall back to no locale comparison
+        return compare_nolocale(p, q, igncase, asc, jmp); // If error, fall back to no locale comparison
     }
     wa = (wchar_t*)calloc(an + 1, sizeof(wchar_t));
     if (wa == NULL)
@@ -4138,7 +4851,7 @@ int FileList::compare(const IconItem* pa, const IconItem* pb,
     if (bn == (size_t)-1)
     {
         free(wa);
-        return compare_nolocale(p, q, natsort, igncase, asc, jmp); // If error, fall back to no locale comparison
+        return compare_nolocale(p, q, igncase, asc, jmp); // If error, fall back to no locale comparison
     }
     wb = (wchar_t*)calloc(bn + 1, sizeof(wchar_t));
     if (wb == NULL)
@@ -4150,7 +4863,7 @@ int FileList::compare(const IconItem* pa, const IconItem* pb,
     mbstowcs(wb, q, bn + 1);
 
     // Perform comparison based on the current locale
-    int ret = compare_locale(wa, wb, natsort, igncase, asc, jmp);
+    int ret = compare_locale(wa, wb, igncase, asc, jmp);
 
     // Free memory
     if (wa != NULL)
@@ -5258,10 +5971,61 @@ long FileList::onCmdRefreshTimer(FXObject*, FXSelector, void*)
 }
 
 
-// Set natural sort flag
+// Match the comparator to the preference while preserving direction, case and grouping.
+bool FileList::applyNaturalSort()
+{
+    static const IconListSortFunc variants[][2] =
+    {
+        {ascending, ascendingNatural},
+        {ascendingMix, ascendingMixNatural},
+        {ascendingCase, ascendingCaseNatural},
+        {ascendingCaseMix, ascendingCaseMixNatural},
+        {descending, descendingNatural},
+        {descendingMix, descendingMixNatural},
+        {descendingCase, descendingCaseNatural},
+        {descendingCaseMix, descendingCaseMixNatural},
+        {ascendingLink, ascendingLinkNatural},
+        {ascendingLinkMix, ascendingLinkMixNatural},
+        {ascendingLinkCase, ascendingLinkCaseNatural},
+        {ascendingLinkCaseMix, ascendingLinkCaseMixNatural},
+        {descendingLink, descendingLinkNatural},
+        {descendingLinkMix, descendingLinkMixNatural},
+        {descendingLinkCase, descendingLinkCaseNatural},
+        {descendingLinkCaseMix, descendingLinkCaseMixNatural},
+        {ascendingDir, ascendingDirNatural},
+        {ascendingDirMix, ascendingDirMixNatural},
+        {ascendingDirCase, ascendingDirCaseNatural},
+        {ascendingDirCaseMix, ascendingDirCaseMixNatural},
+        {descendingDir, descendingDirNatural},
+        {descendingDirMix, descendingDirMixNatural},
+        {descendingDirCase, descendingDirCaseNatural},
+        {descendingDirCaseMix, descendingDirCaseMixNatural},
+        {ascendingOrigpath, ascendingOrigpathNatural},
+        {ascendingOrigpathMix, ascendingOrigpathMixNatural},
+        {ascendingOrigpathCase, ascendingOrigpathCaseNatural},
+        {ascendingOrigpathCaseMix, ascendingOrigpathCaseMixNatural},
+        {descendingOrigpath, descendingOrigpathNatural},
+        {descendingOrigpathMix, descendingOrigpathMixNatural},
+        {descendingOrigpathCase, descendingOrigpathCaseNatural},
+        {descendingOrigpathCaseMix, descendingOrigpathCaseMixNatural},
+    };
+
+    for (const auto& pair : variants)
+    {
+        if (sortfunc == pair[0] || sortfunc == pair[1])
+        {
+            sortfunc = pair[naturalsort ? 1 : 0];
+            return true;
+        }
+    }
+    return false;
+}
+
+
 void FileList::setNaturalSort(const FXbool natsort)
 {
-    naturalsort = natsort;    
+    naturalsort = natsort;
+    applyNaturalSort();
 }
 
 
@@ -5406,10 +6170,117 @@ void FileList::showHiddenFiles(FXbool shown)
 
     if (opts != options)
     {
+        for (FXint index = 0; index < items.no(); ++index)
+        {
+            static_cast<FileItem*>(items[index])->itemcount = -1;
+        }
         options = opts;
         scan(true);
     }
     setFocus();
+}
+
+
+void FileList::beginThumbnailListing()
+{
+    if (displaythumbnails && associations && !thumbnailLoader)
+    {
+        std::unique_ptr<ThumbnailLoader> loader(new ThumbnailLoader(getApp()));
+        if (loader->start())
+        {
+            thumbnailLoader = loader.release();
+        }
+    }
+    if (thumbnailLoader)
+    {
+        bigThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac *
+            getApp()->reg().readUnsignedEntry("SETTINGS", "bigthumb_size", 32), (double)INT_MAX);
+        miniThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac *
+            getApp()->reg().readUnsignedEntry("SETTINGS", "minithumb_size", 16), (double)INT_MAX);
+        thumbnailLoader->beginListing();
+    }
+}
+
+
+FXulong FileList::requestThumbnail(const FXString& path, const struct stat& info)
+{
+    if (!displaythumbnails || !associations || !thumbnailLoader || !S_ISREG(info.st_mode) ||
+        !thumbnailExtension(path))
+    {
+        return 0;
+    }
+    return thumbnailLoader->request(path, info, bigThumbnailSize, miniThumbnailSize);
+}
+
+
+bool FileList::installThumbnail(FileItem* item, const FXString& path)
+{
+    if (!displaythumbnails || !item->thumbnailVersion)
+    {
+        return false;
+    }
+    const ThumbnailLoader::Images* images = thumbnailLoader->lookup(path, item->thumbnailVersion);
+    if (!images || !images->big)
+    {
+        return false;
+    }
+
+    auto big = ThumbnailLoader::cloneIcon(getApp(), *images->big);
+    auto mini = ThumbnailLoader::cloneIcon(getApp(), *images->mini);
+    item->setBigIcon(big.release(), true, item->isSymlink() ? biglinkbadgeicon : NULL);
+    item->setMiniIcon(mini.release(), true, item->isSymlink() ? minilinkbadgeicon : NULL);
+    return true;
+}
+
+
+void FileList::submitThumbnailListing()
+{
+    if (thumbnailLoader && thumbnailLoader->submitListing() &&
+        !getApp()->hasTimeout(this, ID_THUMBNAILS_READY))
+    {
+        getApp()->addTimeout(this, ID_THUMBNAILS_READY, 40);
+    }
+}
+
+
+long FileList::onThumbnailsReady(FXObject*, FXSelector, void*)
+{
+    std::deque<ThumbnailLoader::Result> results;
+    const bool more = thumbnailLoader->takeResults(results);
+    std::set<FXulong> completed;
+    for (auto& result : results)
+    {
+        completed.insert(result.job.version);
+        thumbnailLoader->remember(std::move(result));
+    }
+
+    bool changed = false;
+    if (displaythumbnails && !completed.empty())
+    {
+        for (FXint index = 0; index < items.no(); ++index)
+        {
+            auto* item = static_cast<FileItem*>(items[index]);
+            if (completed.count(item->thumbnailVersion) && installThumbnail(item, getItemPathname(index)))
+            {
+                if (id())
+                {
+                    item->create();
+                }
+                changed = true;
+            }
+        }
+    }
+    thumbnailLoader->trim();
+    if (changed)
+    {
+        recalc();
+        update();
+    }
+    if (more)
+    {
+        getApp()->addTimeout(this, ID_THUMBNAILS_READY, 40);
+    }
+    return 1;
 }
 
 
@@ -5452,122 +6323,114 @@ void FileList::showOnlyDirectories(FXbool shown)
 }
 
 
-// Read literal basenames, one per line. Preserve spaces and accept CRLF endings.
 void FileList::readHiddenNames(const FXString& directory, std::set<FXString>& names)
 {
     FXString pathname = FXPath::absolute(directory, ".hidden");
-    hiddenfiledates[pathname] = 0;
-
-    // A special file named .hidden must not block the file list.
-    struct stat info;
-    int fd = open(pathname.text(), O_RDONLY | O_NONBLOCK);
-    if (fd < 0)
-    {
-        if (xf_stat(pathname.text(), &info) == 0)
-        {
-            hiddenfiledates[pathname] = folderTime(info);
-        }
-        return;
-    }
-    if (fstat(fd, &info) != 0)
-    {
-        close(fd);
-        return;
-    }
-    hiddenfiledates[pathname] = folderTime(info);
-    if (!S_ISREG(info.st_mode))
-    {
-        close(fd);
-        return;
-    }
-    FILE* fp = fdopen(fd, "r");
-    if (!fp)
-    {
-        close(fd);
-        return;
-    }
-    FXString name;
-    int ch;
-    while ((ch = fgetc(fp)) != EOF)
-    {
-        if (ch == '\n')
-        {
-            if (!name.empty() && name[name.length() - 1] == '\r')
-            {
-                name.trunc(name.length() - 1);
-            }
-            if (!name.empty())
-            {
-                names.insert(name);
-            }
-            name.clear();
-        }
-        else
-        {
-            name += (FXchar)ch;
-        }
-    }
-    // The final line need not end with a newline.
-    if (!name.empty() && name[name.length() - 1] == '\r')
-    {
-        name.trunc(name.length() - 1);
-    }
-    if (!name.empty())
-    {
-        names.insert(name);
-    }
-    if (ferror(fp))
-    {
-        names.clear();
-    }
-    fclose(fp);
+    hiddenfiledates[pathname] = xf_read_hidden_names(pathname, names);
 }
 
 
-// Count immediate contents using the current hidden files setting.
-FXString FileList::getFolderSize(FileItem* item, const FXString& pathname, const FXString& name)
+bool FileList::showsFolderCounts()
 {
-    item->itemcount = -1;
-    if (name == ".." || (options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS)) ||
-        getHeaderIndex(ID_COL_SIZE) < 0)
+    return !(options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS)) && getHeaderIndex(ID_COL_SIZE) >= 0;
+}
+
+
+static FXString folderCountLabel(FXlong count)
+{
+    FXString label;
+    if (count >= 0)
     {
-        return FXString::null;
+        label.format(count == 1 ? _("%s item") : _("%s items"), FXStringVal(count).text());
     }
-    DIR* dirp = opendir(pathname.text());
-    if (!dirp)
+    return label;
+}
+
+
+void FileList::submitFolderCounts(bool refresh)
+{
+    std::set<FXString> paths;
+    if (showsFolderCounts())
     {
-        return FXString::null;
+        for (FXint index = 0; index < items.no(); ++index)
+        {
+            if (isItemDirectory(index) && getItemFilename(index) != "..")
+            {
+                paths.insert(getItemPathname(index));
+            }
+        }
     }
-    std::set<FXString> hiddennames;
-    if (!(options & FILELIST_SHOWHIDDEN))
+    if (!paths.empty() && !folderCounter)
     {
-        readHiddenNames(pathname, hiddennames);
+        std::unique_ptr<FolderCounter> worker(new FolderCounter);
+        if (worker->start())
+        {
+            folderCounter = worker.release();
+        }
     }
-    FXlong count = 0;
-    struct dirent* dp;
-    errno = 0;
-    while ((dp = readdir(dirp)) != NULL)
+    if (folderCounter && folderCounter->submit(directory, shownHiddenFiles(), std::move(paths), refresh) &&
+        !getApp()->hasTimeout(this, ID_FOLDER_COUNTS_READY))
     {
-        if (!(options & FILELIST_SHOWHIDDEN) &&
-            (dp->d_name[0] == '.' || hiddennames.count(dp->d_name)))
+        getApp()->addTimeout(this, ID_FOLDER_COUNTS_READY, 100);
+    }
+}
+
+
+long FileList::onFolderCountsReady(FXObject*, FXSelector, void*)
+{
+    if (isEditingName() || !(flags & FLAG_UPDATE) || !allowrefresh)
+    {
+        getApp()->addTimeout(this, ID_FOLDER_COUNTS_READY, 100);
+        return 1;
+    }
+
+    FolderCounter::Counts results;
+    if (folderCounter->takeResults(results))
+    {
+        getApp()->addTimeout(this, ID_FOLDER_COUNTS_READY, 100);
+    }
+    if (results.empty() || !showsFolderCounts())
+    {
+        return 1;
+    }
+
+    const FXint sizeColumn = getHeaderIndex(ID_COL_SIZE);
+    bool changed = false;
+    for (FXint index = 0; index < items.no(); ++index)
+    {
+        if (!isItemDirectory(index))
         {
             continue;
         }
-        if (strcmp(dp->d_name, ".") != 0 && strcmp(dp->d_name, "..") != 0)
+        auto* item = static_cast<FileItem*>(items[index]);
+        const auto result = results.find(getItemPathname(index));
+        if (result == results.end() || item->itemcount == result->second)
         {
-            count++;
+            continue;
         }
+
+        FXint start = 0;
+        for (FXint column = 0; column < sizeColumn; ++column)
+        {
+            start = item->label.find('\t', start) + 1;
+        }
+        const FXint end = item->label.find('\t', start);
+        item->itemcount = result->second;
+        item->label.replace(start, end - start, folderCountLabel(item->itemcount));
+        changed = true;
     }
-    int errcode = errno;
-    closedir(dirp);
-    if (errcode)
+
+    if (changed)
     {
-        return FXString::null;
+        if (sortfunc == ascendingSize || sortfunc == descendingSize ||
+            sortfunc == ascendingSizeMix || sortfunc == descendingSizeMix)
+        {
+            sortItems();
+        }
+        recalc();
+        update();
     }
-    item->itemcount = count;
-    FXString label;
-    label.format(count == 1 ? _("%s item") : _("%s items"), FXStringVal(count).text());
-    return label;
+    return 1;
 }
 
 
@@ -5945,11 +6808,11 @@ void FileList::scan(FXbool force)
         }
         force = true;
     }
-    // Watch directories whose contents or item counts are displayed.
+    // Watch directories whose contents are displayed.
     for (std::map<FXString, FXTime>::const_iterator it = folderdates.begin(); it != folderdates.end(); ++it)
     {
         struct stat info;
-        if (!xf_info(it->first, info) || it->second != folderTime(info))
+        if (!xf_info(it->first, info) || it->second != xf_stat_time(info))
         {
             force = true;
             break;
@@ -5960,7 +6823,7 @@ void FileList::scan(FXbool force)
         for (std::map<FXString, FXTime>::const_iterator it = hiddenfiledates.begin(); it != hiddenfiledates.end(); ++it)
         {
             struct stat info;
-            FXTime date = xf_stat(it->first.text(), &info) == 0 ? folderTime(info) : 0;
+            FXTime date = xf_stat(it->first.text(), &info) == 0 ? xf_stat_time(info) : 0;
             if (date != it->second)
             {
                 force = true;
@@ -6163,23 +7026,19 @@ FXbool FileList::updateItems(FXbool force)
     FileAssoc* fileassoc;
     FXString filetype, lowext;
     FXIcon* big, * mini;
-    FXIcon* bigthumb = NULL, * minithumb = NULL;
-    FXIconSource* source;
     time_t filemtime, filectime;
     struct stat info, linfo;
     FXbool isLink, isBrokenLink, isLinkToDir;
     FXbool updated = false;
 
-    folderdates.clear();
-    std::map<FXString, FXTime> oldhiddenfiledates;
-    oldhiddenfiledates.swap(hiddenfiledates);
-
+    beginThumbnailListing();
     // Loop over the item list
     for (int u = 0; u < getNumItems(); u++)
     {
         // Current item
         item = (FileItem*)getItem(u);
         pathname = getItemFullPathname(u);
+        item->pathname = pathname;
         dirname = FXPath::directory(pathname);
         filename = FXPath::name(pathname);
 
@@ -6219,30 +7078,16 @@ FXbool FileList::updateItems(FXbool force)
             continue;
         }
 
-        // Directory counts also change when the target of a folder link changes.
-        if (!(options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS)) &&
-            (S_ISDIR(linfo.st_mode) || isLinkToDir) && filename != "..")
-        {
-            folderdates[pathname] = folderTime(isLinkToDir ? info : linfo);
-            if (!(options & FILELIST_SHOWHIDDEN))
-            {
-                FXString hiddenpath = FXPath::absolute(pathname, ".hidden");
-                std::map<FXString, FXTime>::const_iterator it = oldhiddenfiledates.find(hiddenpath);
-                if (it != oldhiddenfiledates.end())
-                {
-                    hiddenfiledates.insert(*it);
-                }
-            }
-        }
-
         // File times
         filemtime = linfo.st_mtime;
         filectime = linfo.st_ctime;
 
+        const FXulong thumbnailVersion = isBrokenLink ? 0 :
+            requestThumbnail(pathname, isLink ? info : linfo);
+
         // Update only if the item has changed (mtime or ctime)
-        if (force || (item->date != filemtime) || (item->cdate != filectime) ||
-            ((counter == 0 || item->itemcount < 0) && (S_ISDIR(linfo.st_mode) || isLinkToDir) &&
-             !(options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS)) && getHeaderIndex(ID_COL_SIZE) >= 0))
+        if (force || item->thumbnailVersion != thumbnailVersion || (item->date != filemtime) ||
+            (item->cdate != filectime))
         {
             // Indicate that the list was updated
             updated = true;
@@ -6515,13 +7360,13 @@ FXbool FileList::updateItems(FXbool force)
 
             // Directories display an item count instead of their size in bytes.
             FXString hsize;
-            item->itemcount = -1;
             if (S_ISDIR(linfo.st_mode) || isLinkToDir)
             {
-                hsize = getFolderSize(item, pathname, filename);
+                hsize = folderCountLabel(item->itemcount);
             }
             else
             {
+                item->itemcount = -1;
                 char size[64];
 #if __WORDSIZE == 64
                 snprintf(size, sizeof(size), "%lu", (FXulong)linfo.st_size);
@@ -6551,92 +7396,8 @@ FXbool FileList::updateItems(FXbool force)
                 item->setMiniIcon(mini);
             }
 
-            // Attempt to load thumbnails for image files
-            if (displaythumbnails)
-            {
-                // Scaled max sizes
-                FXuint bigthumb_size = getApp()->reg().readUnsignedEntry("SETTINGS", "bigthumb_size", 32);
-                FXuint minithumb_size = getApp()->reg().readUnsignedEntry("SETTINGS", "minithumb_size", 16);
-                FXuint max_bigthumb_size = scalefrac * bigthumb_size;
-                FXuint max_minithumb_size = scalefrac * minithumb_size;
-
-                // Load big icon from file
-                bigthumb = NULL;
-                minithumb = NULL;
-                if (associations)
-                {
-                    source = associations->getIconDict()->getIconSource();
-                    if (!(item->state & FileItem::FIFO)) // Avoid pipes
-                    {
-                        bigthumb = source->loadIconFile(pathname);
-                    }
-                }
-
-                if (bigthumb)
-                {
-                    std::unique_ptr<FXIcon> ownedBig(bigthumb);
-                    std::unique_ptr<FXIcon> ownedMini;
-                    FXuint w = bigthumb->getWidth();
-                    FXuint h = bigthumb->getHeight();
-
-                    // Possibly scale the big icon (best quality)
-                    if ((w > max_bigthumb_size) || (h > max_bigthumb_size))
-                    {
-                        if (w > h)
-                        {
-                            bigthumb->scale(max_bigthumb_size, (max_bigthumb_size * h) / w, 1);
-                        }
-                        else
-                        {
-                            bigthumb->scale((max_bigthumb_size * w) / h, max_bigthumb_size, 1);
-                        }
-
-                        // Size has changed
-                        w = bigthumb->getWidth();
-                        h = bigthumb->getHeight();
-                    }
-
-                    // Copy the big icon to the mini icon (faster than direct rescaling)
-                    ownedMini.reset(new FXIcon(getApp()));
-                    minithumb = ownedMini.get();
-                    FXColor* tmpdata;
-                    if (!FXMEMDUP(&tmpdata, bigthumb->getData(), FXColor, w * h))
-                    {
-                        throw FXMemoryException(_("Unable to load image"));
-                    }
-                    minithumb->setData(tmpdata, IMAGE_OWNED, w, h);
-
-                    // Possibly scale the mini icon (best quality)
-                    w = minithumb->getWidth();
-                    h = minithumb->getHeight();
-                    if ((w > max_minithumb_size) || (h > max_minithumb_size))
-                    {
-                        if (w > h)
-                        {
-                            minithumb->scale(max_minithumb_size, (max_minithumb_size * h) / w, 1);
-                        }
-                        else
-                        {
-                            minithumb->scale((max_minithumb_size * w) / h, max_minithumb_size, 1);
-                        }
-                    }
-
-                    // Set thumbnail icons as owned
-                    if (!isBrokenLink)
-                    {
-                        if (isLink)
-                        {
-                            item->setBigIcon(ownedBig.release(), true, biglinkbadgeicon);
-                            item->setMiniIcon(ownedMini.release(), true, minilinkbadgeicon);
-                        }
-                        else
-                        {
-                            item->setBigIcon(ownedBig.release(), true);
-                            item->setMiniIcon(ownedMini.release(), true);
-                        }
-                    }
-                }
-            }
+            item->thumbnailVersion = thumbnailVersion;
+            installThumbnail(item, pathname);
 
             // Set other item attributes
             item->size = (FXulong)linfo.st_size;
@@ -6706,19 +7467,6 @@ FXbool FileList::updateItems(FXbool force)
         // Finally don't forget to create the item!
         item->create();
 
-        // Refresh the GUI if an image has to be drawn and recompute the icon height
-        /*
-         * if (displaythumbnails)
-         * {
-         *  if (updated && bigthumb && minithumb && (u < REFRESH_COUNT))
-         *  {
-         *      update();
-         *      recompute();
-         *      makeItemVisible(0); // Fix some refresh problems
-         *      repaint();
-         *  }
-         * }
-         */
     }
 
     // Gotta recalc size of content
@@ -6727,6 +7475,8 @@ FXbool FileList::updateItems(FXbool force)
         recalc();
     }
 
+    submitThumbnailListing();
+    submitFolderCounts(force || counter == 0);
     return updated;
 }
 
@@ -6744,9 +7494,7 @@ void FileList::listItems(FXbool force)
     FileItem* item, * link;
     FileAssoc* fileassoc;
     FXString filetype, lowext, timeformat;
-    FXIconSource* source;
     FXIcon* big, * mini;
-    FXIcon* bigthumb = NULL, * minithumb = NULL;
     time_t filemtime, filectime;
     struct stat info, linfo;
     struct dirent* dp;
@@ -6757,9 +7505,9 @@ void FileList::listItems(FXbool force)
     FXbool tree = expandablefolders && !(options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS));
     std::vector<std::pair<FXString, FileItem*> > folders;
     folders.push_back(std::make_pair(directory, (FileItem*)NULL));
+    beginThumbnailListing();
     folderdates.clear();
-    std::map<FXString, FXTime> oldhiddenfiledates;
-    oldhiddenfiledates.swap(hiddenfiledates);
+    hiddenfiledates.clear();
 
     // Read time format
     timeformat = getApp()->reg().readStringEntry("SETTINGS", "time_format", DEFAULT_TIME_FORMAT);
@@ -6872,7 +7620,7 @@ void FileList::listItems(FXbool force)
             }
             if (parent && xf_stat(folderpath.text(), &info) == 0)
             {
-                folderdates[folderpath] = folderTime(info);
+                folderdates[folderpath] = xf_stat_time(info);
             }
 
             std::set<FXString> hiddennames;
@@ -6963,22 +7711,6 @@ void FileList::listItems(FXbool force)
                         continue;
                     }
 
-                    // Watch folder contents even when the folder is collapsed.
-                    if (!(options & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS)) &&
-                        (S_ISDIR(linfo.st_mode) || isLinkToDir) && name != "..")
-                    {
-                        folderdates[pathname] = folderTime(isLinkToDir ? info : linfo);
-                        if (!(options & FILELIST_SHOWHIDDEN))
-                        {
-                            FXString hiddenpath = FXPath::absolute(pathname, ".hidden");
-                            std::map<FXString, FXTime>::const_iterator it = oldhiddenfiledates.find(hiddenpath);
-                            if (it != oldhiddenfiledates.end())
-                            {
-                                hiddenfiledates.insert(*it);
-                            }
-                        }
-                    }
-
                     // File times
                     filemtime = linfo.st_mtime;
                     filectime = linfo.st_ctime;
@@ -7028,9 +7760,12 @@ void FileList::listItems(FXbool force)
                     }
                     items.append(item);
 
+                    const FXulong thumbnailVersion = isBrokenLink ? 0 :
+                        requestThumbnail(pathname, isLink ? info : linfo);
+
                     // Update only if forced, or if the item has changed (mtime or ctime)
-                    if (force || (item->date != filemtime) || (item->cdate != filectime) ||
-                        (counter == 0 && (S_ISDIR(linfo.st_mode) || isLinkToDir)))
+                    if (force || item->thumbnailVersion != thumbnailVersion || (item->date != filemtime) ||
+                        (item->cdate != filectime))
                     {
                         // Obtain user name
                         usrid = FXSystem::userName(linfo.st_uid);
@@ -7418,17 +8153,17 @@ void FileList::listItems(FXbool force)
 
                         // Directories display an item count instead of their size in bytes.
                         FXString hsize;
-                        item->itemcount = -1;
                         if (S_ISDIR(linfo.st_mode) || isLinkToDir)
                         {
-                            hsize = getFolderSize(item, pathname, name);
+                            hsize = folderCountLabel(item->itemcount);
                         }
                         else if (S_ISLNK(linfo.st_mode))
                         {
-                            hsize = "";
+                            item->itemcount = -1;
                         }
                         else
                         {
+                            item->itemcount = -1;
                             char size[64];
     #if __WORDSIZE == 64
                             snprintf(size, sizeof(size), "%lu", (FXulong)linfo.st_size);
@@ -7458,92 +8193,8 @@ void FileList::listItems(FXbool force)
                             item->setMiniIcon(mini);
                         }
 
-                        // Attempt to load thumbnails for image files
-                        if (displaythumbnails)
-                        {
-                            // Scaled max sizes
-                            FXuint bigthumb_size = getApp()->reg().readUnsignedEntry("SETTINGS", "bigthumb_size", 32);
-                            FXuint minithumb_size = getApp()->reg().readUnsignedEntry("SETTINGS", "minithumb_size", 16);
-                            FXuint max_bigthumb_size = scalefrac * bigthumb_size;
-                            FXuint max_minithumb_size = scalefrac * minithumb_size;
-
-                            // Load big icon from file
-                            bigthumb = NULL;
-                            minithumb = NULL;
-                            if (associations)
-                            {
-                                source = associations->getIconDict()->getIconSource();
-                                if (!(item->state & FileItem::FIFO)) // Avoid pipes
-                                {
-                                    bigthumb = source->loadIconFile(pathname);
-                                }
-                            }
-
-                            if (bigthumb)
-                            {
-                                std::unique_ptr<FXIcon> ownedBig(bigthumb);
-                                std::unique_ptr<FXIcon> ownedMini;
-                                FXuint w = bigthumb->getWidth();
-                                FXuint h = bigthumb->getHeight();
-
-                                // Possibly scale the big icon (best quality)
-                                if ((w > max_bigthumb_size) || (h > max_bigthumb_size))
-                                {
-                                    if (w > h)
-                                    {
-                                        bigthumb->scale(max_bigthumb_size, (max_bigthumb_size * h) / w, 1);
-                                    }
-                                    else
-                                    {
-                                        bigthumb->scale((max_bigthumb_size * w) / h, max_bigthumb_size, 1);
-                                    }
-
-                                    // Size has changed
-                                    w = bigthumb->getWidth();
-                                    h = bigthumb->getHeight();
-                                }
-
-                                // Copy the big icon to the mini icon (faster than direct rescaling)
-                                ownedMini.reset(new FXIcon(getApp()));
-                                minithumb = ownedMini.get();
-                                FXColor* tmpdata;
-                                if (!FXMEMDUP(&tmpdata, bigthumb->getData(), FXColor, w * h))
-                                {
-                                    throw FXMemoryException(_("Unable to load image"));
-                                }
-                                minithumb->setData(tmpdata, IMAGE_OWNED, w, h);
-
-                                // Possibly scale the mini icon (best quality)
-                                w = minithumb->getWidth();
-                                h = minithumb->getHeight();
-                                if ((w > max_minithumb_size) || (h > max_minithumb_size))
-                                {
-                                    if (w > h)
-                                    {
-                                        minithumb->scale(max_minithumb_size, (max_minithumb_size * h) / w, 1);
-                                    }
-                                    else
-                                    {
-                                        minithumb->scale((max_minithumb_size * w) / h, max_minithumb_size, 1);
-                                    }
-                                }
-
-                                // Set thumbnail icons as owned
-                                if (!isBrokenLink)
-                                {
-                                    if (isLink)
-                                    {
-                                        item->setBigIcon(ownedBig.release(), true, biglinkbadgeicon);
-                                        item->setMiniIcon(ownedMini.release(), true, minilinkbadgeicon);
-                                    }
-                                    else
-                                    {
-                                        item->setBigIcon(ownedBig.release(), true);
-                                        item->setMiniIcon(ownedMini.release(), true);
-                                    }
-                                }
-                            }
-                        }
+                        item->thumbnailVersion = thumbnailVersion;
+                        installThumbnail(item, pathname);
 
                         // Set other item attributes
                         item->size = (FXulong)linfo.st_size;
@@ -7635,18 +8286,6 @@ void FileList::listItems(FXbool force)
                         item->create();
                     }
 
-                    // Refresh the GUI if an image has to be drawn and recompute the icon height
-                    // Don't redraw if there are too many images
-                    if (displaythumbnails)
-                    {
-                        if (bigthumb && minithumb && (items.no() < REFRESH_COUNT))
-                        {
-                            update();
-                            recompute();
-                            makeItemVisible(0); // Fix some refresh problems
-                            repaint();
-                        }
-                    }
                 }
                 closedir(dirp);
             }
@@ -7679,4 +8318,6 @@ void FileList::listItems(FXbool force)
 
     // Gotta recalc size of content
     recalc();
+    submitThumbnailListing();
+    submitFolderCounts(true);
 }

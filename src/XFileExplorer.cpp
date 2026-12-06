@@ -182,6 +182,8 @@ FXDEFMAP(XFileExplorer) XFileExplorerMap[] =
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_XTERM, XFileExplorer::onCmdXTerm),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_CLEAR_ADDRESS, XFileExplorer::onCmdClearAddress),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_GOTO_ADDRESS, XFileExplorer::onCmdGotoAddress),
+    FXMAPFUNC(SEL_CHANGED, XFileExplorer::ID_GOTO_ADDRESS, XFileExplorer::onAddressChanged),
+    FXMAPFUNC(SEL_CLICKED, XFileExplorer::ID_ADDRESS_CHOICE, XFileExplorer::onAddressChoice),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_PREFS, XFileExplorer::onCmdPrefs),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_HORZ_PANELS, XFileExplorer::onCmdHorzVertPanels),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_VERT_PANELS, XFileExplorer::onCmdHorzVertPanels),
@@ -1480,7 +1482,11 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
 
     addressbox = new HistComboBox(addresstoolbar, ADDRESS_BAR_LENGTH, true, false, this, ID_GOTO_ADDRESS,
                                   COMBOBOX_INSERT_LAST | JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+    addressbox->getTextEntry()->setTextStyle(TEXTFIELD_ENTER_ONLY);
     addressbox->setNumVisible(5);
+    addressChoices = new FXPopup(addressbox, FRAME_LINE);
+    addressChoiceList = new FXList(addressChoices, this, ID_ADDRESS_CHOICE,
+                                   LIST_BROWSESELECT | LAYOUT_FILL_X | LAYOUT_FILL_Y | HSCROLLER_NEVER);
 
     // Menus
 
@@ -3485,6 +3491,8 @@ void XFileExplorer::create()
         break;
     }
 
+    updatePanelMenuTitles();
+
     if (!getApp()->reg().readUnsignedEntry("OPTIONS", "status", true))
     {
         handle(this, FXSEL(SEL_COMMAND, XFileExplorer::ID_TOGGLE_STATUS), NULL);
@@ -4032,6 +4040,7 @@ void XFileExplorer::create()
 // Destructor
 XFileExplorer::~XFileExplorer()
 {
+    delete addressChoices;
     delete addressbox;
     delete addresstoolbar;
     delete filemenu;
@@ -4081,9 +4090,42 @@ long XFileExplorer::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
     FXEvent* event = (FXEvent*)ptr;
     int current;
 
+    if (addressChoices->shown() && addressbox->getTextEntry()->hasFocus() &&
+        !(event->state & (SHIFTMASK | CONTROLMASK | ALTMASK | METAMASK)))
+    {
+        const FXint selection = addressChoiceList->getCurrentItem();
+        switch (event->code)
+        {
+        case KEY_Up:
+        case KEY_Down:
+            current = selection < 0 ? (event->code == KEY_Down ? 0 : addressChoiceList->getNumItems() - 1) :
+                      FXCLAMP(0, selection + (event->code == KEY_Down ? 1 : -1), addressChoiceList->getNumItems() - 1);
+            addressChoiceList->setCurrentItem(current);
+            addressChoiceList->makeItemVisible(current);
+            return 1;
+        case KEY_Return:
+        case KEY_KP_Enter:
+            if (selection >= 0)
+            {
+                return onAddressChoice(NULL, 0, reinterpret_cast<void*>(static_cast<FXival>(selection)));
+            }
+            break;
+        case KEY_Escape:
+            addressChoices->FXWindow::hide();
+            return 1;
+        }
+    }
+
     // Tab was pressed : cycle through the panels from left to right
     if (event->code == KEY_Tab)
     {
+        if (addressbox->getTextEntry()->hasFocus() &&
+            !(event->state & (SHIFTMASK | CONTROLMASK | ALTMASK | METAMASK)))
+        {
+            completeAddress();
+            return 1;
+        }
+
         if (dirpanel->shown())
         {
             if (dirpanel->isActive())
@@ -4259,6 +4301,11 @@ long XFileExplorer::onKeyRelease(FXObject* sender, FXSelector sel, void* ptr)
 // Harvest the zombies
 long XFileExplorer::onSigHarvest(FXObject*, FXSelector, void*)
 {
+    // Let GLib collect secret-tool's exit status before harvesting other children.
+    if (FilePanel::secretToolRunning())
+    {
+        return 1;
+    }
     while (waitpid(-1, NULL, WNOHANG) > 0)
     {
     }
@@ -4269,6 +4316,12 @@ long XFileExplorer::onSigHarvest(FXObject*, FXSelector, void*)
 // Handle quitting
 long XFileExplorer::onQuit(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        getApp()->beep();
+        return 1;
+    }
+
     saveConfig();
 
     getApp()->exit(EXIT_SUCCESS);
@@ -4823,10 +4876,164 @@ long XFileExplorer::onCmdGotoBookmark(FXObject* sender, FXSelector, void*)
 // Clear address bar
 long XFileExplorer::onCmdClearAddress(FXObject*, FXSelector, void*)
 {
+    addressChoices->FXWindow::hide();
     addressbox->setText(FXString::null);
     addressbox->CursorEnd();
 
     return(1);
+}
+
+
+// Complete the last path component without navigating or adding a history entry.
+void XFileExplorer::completeAddress(bool listOnly)
+{
+    addressChoices->FXWindow::hide();
+    const FXString address = addressbox->getText();
+    const FXString path = xf_filefromuri(address);
+    if (path == "~" || path == "..")
+    {
+        addressbox->setText(address + PATHSEPSTRING);
+        addressbox->CursorEnd();
+        return;
+    }
+
+    const FXint prefixStart = path.rfind(PATHSEPCHAR) + 1;
+    const FXString prefix = path.mid(prefixStart, path.length() - prefixStart);
+    const bool listDirectories = prefix.empty() && !path.empty();
+    FXString parent = path.left(prefixStart);
+    if (parent.find("~/") == 0)
+    {
+        parent.replace(0, 1, FXSystem::getHomeDirectory());
+    }
+    parent = FXPath::absolute(lpanel->getCurrent()->getDirectory(), parent);
+
+    DIR* dir = opendir(parent.text());
+    if (!dir)
+    {
+        return;
+    }
+
+    FXString completion;
+    bool multiple = false;
+    if (listDirectories)
+    {
+        addressChoiceList->clearItems();
+    }
+    while (const struct dirent* entry = readdir(dir))
+    {
+        const FXString name(entry->d_name);
+        if (name == "." || name == ".." || (name[0] == '.' && (prefix.empty() || prefix[0] != '.')) ||
+            name.left(prefix.length()) != prefix || !xf_isdirectory(FXPath::absolute(parent, name)))
+        {
+            continue;
+        }
+
+        if (listDirectories)
+        {
+            addressChoiceList->appendItem(name);
+        }
+        else if (completion.empty())
+        {
+            completion = name;
+        }
+        else
+        {
+            multiple = true;
+            FXint length = prefix.length();
+            while (length < completion.length() && length < name.length() && completion[length] == name[length])
+            {
+                ++length;
+            }
+            // A shared byte prefix can end inside a UTF-8 character.
+            if (length < completion.length())
+            {
+                length = completion.validate(length);
+            }
+            if (length <= prefix.length())
+            {
+                completion = prefix;
+                break;
+            }
+            completion.trunc(length);
+        }
+    }
+    closedir(dir);
+
+    if (listDirectories && addressChoiceList->getNumItems() > 1)
+    {
+        addressChoiceList->setSortFunc(FXList::ascending);
+        addressChoiceList->sortItems();
+        addressChoiceList->setCurrentItem(-1);
+        addressChoiceList->setPosition(0, 0);
+
+        FXint x, y;
+        FXTextField* field = addressbox->getTextEntry();
+        field->translateCoordinatesTo(x, y, getRoot(), 0, field->getHeight());
+        const FXint rows = FXMIN(addressChoiceList->getNumItems(), 8);
+        FXint height = 2 * addressChoices->getBorderWidth();
+        for (FXint i = 0; i < rows; ++i)
+        {
+            height += addressChoiceList->getItemHeight(i);
+        }
+        // Show without taking the keyboard focus or grabbing the pointer.
+        addressChoices->position(x, y, field->getWidth(), height);
+        addressChoices->FXWindow::show();
+        addressChoices->raise();
+    }
+    else if (!listOnly && listDirectories && addressChoiceList->getNumItems() == 1)
+    {
+        addressbox->setText(address + addressChoiceList->getItemText(0) + PATHSEPSTRING);
+        addressbox->CursorEnd();
+    }
+    else if (!completion.empty() && (!multiple || completion.length() > prefix.length()))
+    {
+        const FXString addressPrefix = address.left(address.length() - prefix.length());
+        addressbox->setText(addressPrefix + completion + (multiple ? "" : PATHSEPSTRING));
+        addressbox->CursorEnd();
+    }
+}
+
+
+long XFileExplorer::onAddressChanged(FXObject*, FXSelector, void*)
+{
+    const FXString address = addressbox->getText();
+    if (!address.empty() && address[address.length() - 1] == PATHSEPCHAR)
+    {
+        completeAddress(true);
+    }
+    else
+    {
+        addressChoices->FXWindow::hide();
+    }
+    return 1;
+}
+
+
+long XFileExplorer::onAddressChoice(FXObject*, FXSelector, void* ptr)
+{
+    const FXival index = reinterpret_cast<FXival>(ptr);
+    if (addressChoices->shown() && index >= 0 && index < addressChoiceList->getNumItems())
+    {
+        addressChoices->FXWindow::hide();
+        addressbox->setText(addressbox->getText() + addressChoiceList->getItemText(index) + PATHSEPSTRING);
+        addressbox->CursorEnd();
+    }
+    return 1;
+}
+
+
+// Leave the cursor ready for a subdirectory name without taking focus from a panel.
+void XFileExplorer::showAddressDirectory(const FXString& directory)
+{
+    addressChoices->FXWindow::hide();
+    FXString address = xf_cleanpath(directory);
+    if (!address.empty() && address[address.length() - 1] != PATHSEPCHAR)
+    {
+        address += PATHSEPCHAR;
+    }
+
+    addressbox->setText(address);
+    addressbox->getTextEntry()->onCmdCursorEnd(NULL, 0, NULL);
 }
 
 
@@ -4835,6 +5042,12 @@ long XFileExplorer::onCmdGotoAddress(FXObject*, FXSelector, void*)
 {
     // Address where we want to go
     FXString address = addressbox->getText();
+
+    if (address == "network:///")
+    {
+        getCurrentPanel()->showNetwork();
+        return 1;
+    }
 
     // In case address is given in URI form, convert it
     address = ::xf_filefromuri(address);
@@ -4859,7 +5072,7 @@ long XFileExplorer::onCmdGotoAddress(FXObject*, FXSelector, void*)
     lpanel->getCurrent()->setDirectory(dir);
     lpanel->getCurrent()->updatePath();
     dirpanel->setDirectory(dir, true);
-    addressbox->setText(dir);
+    showAddressDirectory(dir);
 
     return 1;
 }
@@ -4868,6 +5081,12 @@ long XFileExplorer::onCmdGotoAddress(FXObject*, FXSelector, void*)
 // Restart the application when required
 long XFileExplorer::onCmdRestart(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        getApp()->beep();
+        return 1;
+    }
+
     saveConfig();
 
     if (fork() == 0) // Child
@@ -5137,22 +5356,29 @@ long XFileExplorer::onCmdRefresh(FXObject*, FXSelector, void*)
 // Update address
 long XFileExplorer::onUpdAddress(FXObject* sender, FXSelector, void*)
 {
+    if (addressChoices->shown() && !addressbox->getTextEntry()->hasFocus() && !addressChoiceList->hasFocus())
+    {
+        addressChoices->FXWindow::hide();
+    }
+    if (getCurrentPanel()->browsingNetwork())
+    {
+        const FXString& location = getCurrentPanel()->getNetworkLocation();
+        if (location != prevdir)
+        {
+            addressChoices->FXWindow::hide();
+            addressbox->setText(location);
+            prevdir = location;
+        }
+        return 1;
+    }
     FXString currentdir = lpanel->getCurrent()->getDirectory();
 
     if (currentdir != prevdir)
     {
-        // Update address
-        addressbox->setText(xf_cleanpath(currentdir));
-
         // Update address list
         FXString item;
         int i = 0;
-        int count = addressbox->getNumItems();
-        if (!count)
-        {
-            count++;
-            addressbox->insertItem(0, addressbox->getText());
-        }
+        const int count = addressbox->getNumItems();
         while (i < count)
         {
             item = addressbox->getItem(i++);
@@ -5167,10 +5393,27 @@ long XFileExplorer::onUpdAddress(FXObject* sender, FXSelector, void*)
             addressbox->insertItem(0, currentdir);
         }
 
+        showAddressDirectory(currentdir);
         prevdir = currentdir;
     }
 
     return 1;
+}
+
+
+// Match the menu titles to the visible file panels.
+void XFileExplorer::updatePanelMenuTitles()
+{
+    if (!rpanel->shown())
+    {
+        lpanelmenutitle->setText(_("&Panel"));
+    }
+    else
+    {
+        // vertpanels describes the side-by-side arrangement with a vertical divider.
+        lpanelmenutitle->setText(vertpanels ? _("&Left Panel") : _("To&p Panel"));
+        rpanelmenutitle->setText(vertpanels ? _("&Right Panel") : _("B&ottom Panel"));
+    }
 }
 
 
@@ -5183,30 +5426,38 @@ long XFileExplorer::onCmdHorzVertPanels(FXObject* sender, FXSelector sel, void*)
     {
     case ID_VERT_PANELS:
 
-        width = lpanel->getWidth();
-        height = getHeight();
+        if (vertpanels == false)
+        {
+            width = lpanel->getWidth();
+            height = getHeight();
 
-        panelsplit->setSplitterStyle(panelsplit->getSplitterStyle() & ~SPLITTER_VERTICAL);
+            panelsplit->setSplitterStyle(panelsplit->getSplitterStyle() & ~SPLITTER_VERTICAL);
 
-        lpanel->setWidth(width / 2);
-        lpanel->setHeight(height);
+            lpanel->setWidth(width / 2);
+            lpanel->setHeight(height);
 
-        vertpanels = true;
+            vertpanels = true;
+        }
         break;
 
     case ID_HORZ_PANELS:
 
-        width = getWidth();
-        height = lpanel->getHeight();
+        if (vertpanels == true)
+        {
+            width = getWidth();
+            height = lpanel->getHeight();
 
-        panelsplit->setSplitterStyle(panelsplit->getSplitterStyle() | SPLITTER_VERTICAL);
+            panelsplit->setSplitterStyle(panelsplit->getSplitterStyle() | SPLITTER_VERTICAL);
 
-        lpanel->setHeight(height / 2);
-        lpanel->setWidth(width);
+            lpanel->setHeight(height / 2);
+            lpanel->setWidth(width);
 
-        vertpanels = false;
+            vertpanels = false;
+        }
         break;
     }
+
+    updatePanelMenuTitles();
 
     return 1;
 }
@@ -5316,6 +5567,8 @@ long XFileExplorer::onCmdShowPanels(FXObject* sender, FXSelector sel, void* ptr)
         lpanel->showActiveIcon(true);
         break;
     }
+
+    updatePanelMenuTitles();
 
     // Set focus on current panel
     lpanel->getCurrent()->setFocusOnList();
@@ -5441,7 +5694,6 @@ long XFileExplorer::onUpdShowPanels(FXObject* sender, FXSelector sel, void* ptr)
             {
                 rpanelmenutitle->hide();
                 rpanelmenutitle->disable();
-                lpanelmenutitle->setText(_("&Panel"));
                 lpanel->show();
                 //lpanel->repaint();
                 lpanel->setActive();
@@ -5473,8 +5725,6 @@ long XFileExplorer::onUpdShowPanels(FXObject* sender, FXSelector sel, void* ptr)
             {
                 rpanelmenutitle->enable();
                 rpanelmenutitle->show();
-                rpanelmenutitle->setText(_("&Right Panel"));
-                lpanelmenutitle->setText(_("&Left Panel"));
                 //lpanel->repaint();
                 lpanel->setActive();
             }
@@ -5495,7 +5745,6 @@ long XFileExplorer::onUpdShowPanels(FXObject* sender, FXSelector sel, void* ptr)
             {
                 rpanelmenutitle->hide();
                 rpanelmenutitle->disable();
-                lpanelmenutitle->setText(_("&Panel"));
                 //lpanel->repaint();
                 lpanel->setActive();
             }
@@ -5532,8 +5781,6 @@ long XFileExplorer::onUpdShowPanels(FXObject* sender, FXSelector sel, void* ptr)
             {
                 rpanelmenutitle->enable();
                 rpanelmenutitle->show();
-                rpanelmenutitle->setText(_("&Right Panel"));
-                lpanelmenutitle->setText(_("&Left Panel"));
                 //lpanel->repaint();
                 lpanel->setActive();
             }
@@ -5940,6 +6187,7 @@ long XFileExplorer::onCmdConnectToServer(FXObject*, FXSelector, void*)
         connectdialog = new ConnectDialog(this, _("Connect to Server"), lpanel, dirpanel);
     }
     
+    connectdialog->restoreLastConnection();
     connectdialog->execute(PLACEMENT_OWNER);
 
     return 1;

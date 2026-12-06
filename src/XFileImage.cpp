@@ -29,11 +29,49 @@
 #include "DirHistBox.h"
 #include "MessageBox.h"
 #include "FileList.h"
+#include "File.h"
 #include "XFileImage.h"
 
 // Add FOX hacks
 #include "foxhacks.cpp"
 #include "moderncontrols.cpp"
+
+// Handle zoom gestures in the image pane before FOX handles scrolling.
+class ZoomImageView : public FXImageView
+{
+    FXDECLARE(ZoomImageView)
+
+    XFileImage* viewer = NULL;
+
+protected:
+    ZoomImageView() {}
+
+public:
+    ZoomImageView(FXComposite* parent, XFileImage* owner) :
+        FXImageView(parent, NULL, NULL, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE),
+        viewer(owner)
+    {
+    }
+
+    long onMouseWheel(FXObject* sender, FXSelector sel, void* ptr)
+    {
+        const FXEvent* event = static_cast<const FXEvent*>(ptr);
+        if ((event->state & CONTROLMASK) && event->code)
+        {
+            const FXuint command = event->code > 0 ? XFileImage::ID_ZOOM_IN : XFileImage::ID_ZOOM_OUT;
+            return viewer->handle(this, FXSEL(SEL_COMMAND, command), NULL);
+        }
+        return FXImageView::handle(sender, sel, ptr);
+    }
+};
+
+
+FXDEFMAP(ZoomImageView) ZoomImageViewMap[] =
+{
+    FXMAPFUNC(SEL_MOUSEWHEEL, 0, ZoomImageView::onMouseWheel),
+};
+
+FXIMPLEMENT(ZoomImageView, FXImageView, ZoomImageViewMap, ARRAYNUMBER(ZoomImageViewMap))
 
 
 // Global variables
@@ -363,14 +401,14 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
                                   SPLITTER_VERTICAL);
         filebox = new FXVerticalFrame(splitter, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0,
                                       0);
-        imageview = new FXImageView(splitter, NULL, NULL, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE);
+        imageview = new ZoomImageView(splitter, this);
     }
     else
     {
         splitter = new FXSplitter(vframe,
                                   LAYOUT_SIDE_TOP | LAYOUT_FILL_X | LAYOUT_FILL_Y | SPLITTER_TRACKING |
                                   SPLITTER_VERTICAL | SPLITTER_REVERSED);
-        imageview = new FXImageView(splitter, NULL, NULL, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE);
+        imageview = new ZoomImageView(splitter, this);
         filebox = new FXVerticalFrame(splitter, LAYOUT_FILL_X | LAYOUT_FILL_Y | FRAME_NONE, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     }
 
@@ -2231,6 +2269,12 @@ long XFileImage::onSigHarvest(FXObject*, FXSelector, void*)
 // Quit
 long XFileImage::onCmdQuit(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        getApp()->beep();
+        return 1;
+    }
+
     // Save settings
     saveConfig();
 
@@ -2715,6 +2759,12 @@ long XFileImage::onCmdZoomWin(FXObject*, FXSelector, void*)
 // Restart the application when required
 long XFileImage::onCmdRestart(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        getApp()->beep();
+        return 1;
+    }
+
     saveConfig();
 
     if (fork() == 0) // Child

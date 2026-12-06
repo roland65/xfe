@@ -547,6 +547,193 @@ long Preferences::onUpdTextNumberColor(FXObject* sender, FXSelector, void*)
 }
 
 
+// FOX lays out visual rows. The gutter and status bar count newline-delimited lines.
+class WriteText : public FXText
+{
+    struct LinePosition
+    {
+        FXint offset = 0;
+        FXint number = 1;
+    };
+
+    mutable LinePosition gutterPosition;
+    mutable LinePosition cursorPosition;
+    FXint lines = 1;
+
+    FXint lineAt(FXint pos, LinePosition& cached) const
+    {
+        if (pos >= cached.offset)
+        {
+            cached.number += countLines(cached.offset, pos);
+        }
+        else
+        {
+            cached.number -= countLines(pos, cached.offset);
+        }
+        cached.offset = pos;
+        return cached.number;
+    }
+
+protected:
+    void drawNumbers(FXDCWindow& dc, FXint x, FXint y, FXint w, FXint h) const override
+    {
+        if (!(getTextStyle() & TEXT_WORDWRAP))
+        {
+            FXText::drawNumbers(dc, x, y, w, h);
+            return;
+        }
+
+        dc.setForeground(barColor);
+        dc.fillRectangle(x, y, w, h);
+        dc.setForeground(numberColor);
+        dc.setFont(font);
+
+        const FXint rowHeight = font->getFontHeight();
+        const FXint top = margintop + pos_y + toprow * rowHeight;
+        const FXint first = FXMAX(0, (y - top) / rowHeight);
+        const FXint end = FXMIN(FXMIN(nvisrows, nrows - toprow), (y + h - top) / rowHeight + 1);
+        if (first >= end)
+        {
+            return;
+        }
+
+        FXint pos = visrows[first];
+        FXint number = lineAt(pos, gutterPosition);
+        for (FXint row = first; row < end; ++row)
+        {
+            const FXint start = visrows[row];
+            number += countLines(pos, start);
+            pos = start;
+            if (start == 0 || getByte(start - 1) == '\n')
+            {
+                const FXString label = FXStringVal(number);
+                dc.drawText(barwidth - font->getTextWidth(label.text(), label.length()),
+                            top + row * rowHeight + font->getFontAscent(), label.text(), label.length());
+            }
+        }
+    }
+
+public:
+    WriteText(FXComposite* parent, FXObject* target, FXSelector selector) :
+        FXText(parent, target, selector, LAYOUT_FILL_X | LAYOUT_FILL_Y | TEXT_FIXEDWRAP)
+    {
+    }
+
+    void resetLineNumbers()
+    {
+        lines = countLines(0, getLength()) + 1;
+        gutterPosition = LinePosition();
+        cursorPosition = LinePosition();
+        update(0, 0, barwidth, getHeight());
+    }
+
+    void updateLineNumbers(FXint pos, const FXchar* inserted, FXint ins, const FXchar* deleted, FXint del)
+    {
+        for (FXint i = 0; i < ins; ++i)
+        {
+            lines += inserted[i] == '\n';
+        }
+        for (FXint i = 0; i < del; ++i)
+        {
+            lines -= deleted[i] == '\n';
+        }
+        if (pos < gutterPosition.offset)
+        {
+            gutterPosition = LinePosition();
+        }
+        if (pos < cursorPosition.offset)
+        {
+            cursorPosition = LinePosition();
+        }
+        if (barwidth)
+        {
+            update(0, 0, barwidth, getHeight());
+        }
+    }
+
+    FXint getNumLines() const { return lines; }
+    FXint getCursorLine() const { return lineAt(getCursorPos(), cursorPosition); }
+};
+
+
+// A document tab uses FOX's trailing icon as a separate mouse target.
+class DocumentTab : public FXTabItem
+{
+    FXDECLARE(DocumentTab)
+
+    WriteWindow* owner = NULL;
+    bool closePressed = false;
+
+    bool overCloseIcon(const FXEvent& event)
+    {
+        if (!icon)
+        {
+            return false;
+        }
+
+        FXint textX, textY, iconX, iconY;
+        const FXint iconWidth = icon->getWidth();
+        const FXint iconHeight = icon->getHeight();
+        just_x(textX, iconX, labelWidth(label), iconWidth);
+        just_y(textY, iconY, labelHeight(label), iconHeight);
+        return event.win_x >= iconX && event.win_x < iconX + iconWidth &&
+               event.win_y >= iconY && event.win_y < iconY + iconHeight;
+    }
+
+protected:
+    DocumentTab() {}
+
+public:
+    DocumentTab(FXTabBook* book, WriteWindow* window) :
+        FXTabItem(book, FXString::null, minicloseicon, (TAB_TOP_NORMAL & ~ICON_BEFORE_TEXT) | ICON_AFTER_TEXT),
+        owner(window)
+    {
+    }
+
+    long onLeftBtnPress(FXObject* sender, FXSelector sel, void* ptr)
+    {
+        if (isEnabled() && overCloseIcon(*static_cast<FXEvent*>(ptr)))
+        {
+            closePressed = true;
+            grab();
+            return 1;
+        }
+        return FXTabItem::onLeftBtnPress(sender, sel, ptr);
+    }
+
+    long onLeftBtnRelease(FXObject* sender, FXSelector sel, void* ptr)
+    {
+        if (closePressed)
+        {
+            closePressed = false;
+            ungrab();
+            if (overCloseIcon(*static_cast<FXEvent*>(ptr)))
+            {
+                owner->handle(this, FXSEL(SEL_COMMAND, WriteWindow::ID_CLOSE_TAB), NULL);
+            }
+            return 1;
+        }
+        return FXTabItem::onLeftBtnRelease(sender, sel, ptr);
+    }
+
+    long onUngrabbed(FXObject* sender, FXSelector sel, void* ptr)
+    {
+        closePressed = false;
+        return FXTabItem::onUngrabbed(sender, sel, ptr);
+    }
+};
+
+
+FXDEFMAP(DocumentTab) DocumentTabMap[] =
+{
+    FXMAPFUNC(SEL_LEFTBUTTONPRESS, 0, DocumentTab::onLeftBtnPress),
+    FXMAPFUNC(SEL_LEFTBUTTONRELEASE, 0, DocumentTab::onLeftBtnRelease),
+    FXMAPFUNC(SEL_UNGRABBED, 0, DocumentTab::onUngrabbed),
+};
+
+FXIMPLEMENT(DocumentTab, FXTabItem, DocumentTabMap, ARRAYNUMBER(DocumentTabMap))
+
+
 // WriteWindow class
 
 
@@ -558,6 +745,15 @@ FXDEFMAP(WriteWindow) WriteWindowMap[] =
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_ABOUT, WriteWindow::onCmdAbout),
     FXMAPFUNC(SEL_SIGNAL, WriteWindow::ID_HARVEST, WriteWindow::onSigHarvest),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_NEW, WriteWindow::onCmdNew),
+    FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_CLOSE, WriteWindow::onCmdCloseTab),
+    FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_CLOSE_TAB, WriteWindow::onCmdCloseTab),
+    FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SELECT_TAB, WriteWindow::onCmdSelectTab),
+    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_NEXT_TAB, WriteWindow::ID_PREVIOUS_TAB, WriteWindow::onCmdCycleTab),
+    FXMAPFUNC(SEL_KEYPRESS, WriteWindow::ID_TEXT, WriteWindow::onEditorKeyPress),
+    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_EDITOR_FIRST, WriteWindow::ID_EDITOR_LAST, WriteWindow::onEditorCommand),
+    FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_EDITOR_FIRST, WriteWindow::ID_EDITOR_LAST, WriteWindow::onEditorCommand),
+    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_UNDO_FIRST, WriteWindow::ID_UNDO_LAST, WriteWindow::onUndoCommand),
+    FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_UNDO_FIRST, WriteWindow::ID_UNDO_LAST, WriteWindow::onUndoCommand),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_OPEN, WriteWindow::onCmdOpen),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_OPEN_RECENT, WriteWindow::onCmdOpenRecent),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SAVE, WriteWindow::onCmdSave),
@@ -576,14 +772,24 @@ FXDEFMAP(WriteWindow) WriteWindowMap[] =
     FXMAPFUNC(SEL_DND_DROP, WriteWindow::ID_TEXT, WriteWindow::onEditDNDDrop),
     FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_OVERSTRIKE, WriteWindow::onUpdOverstrike),
     FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_NUM_ROWS, WriteWindow::onUpdNumRows),
+    FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_CURSOR_LINE, WriteWindow::onCmdCursorLine),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_CURSOR_LINE, WriteWindow::onUpdCursorLine),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_PREFERENCES, WriteWindow::onCmdMorePrefs),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SEARCH, WriteWindow::onCmdSearch),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_REPLACE, WriteWindow::onCmdReplace),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SEARCH_FORW_SEL, WriteWindow::onCmdSearchSel),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SEARCH_BACK_SEL, WriteWindow::onCmdSearchSel),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_GOTO_LINE, WriteWindow::onCmdGotoLine),
-    FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_WINDOW_1, WriteWindow::ID_WINDOW_50, WriteWindow::onUpdWindow),
-    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_WINDOW_1, WriteWindow::ID_WINDOW_50, WriteWindow::onCmdWindow),
+    FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_TAB_1, WriteWindow::ID_TAB_50, WriteWindow::onUpdTabMenu),
+    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_TAB_1, WriteWindow::ID_TAB_50, WriteWindow::onCmdTabMenu),
+    FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_TOGGLE_STATUS_BAR, WriteWindow::onCmdStatusBar),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_TOGGLE_STATUS_BAR, WriteWindow::onUpdStatusBar),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_CLOSE, WriteWindow::onUpdDocument),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_PRINT, WriteWindow::onUpdDocument),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_SEARCH, WriteWindow::onUpdDocument),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_SEARCH_FORW_SEL, WriteWindow::onUpdDocument),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_SEARCH_BACK_SEL, WriteWindow::onUpdDocument),
+    FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_GOTO_LINE, WriteWindow::onUpdDocument),
     FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_SAVE, WriteWindow::onUpdSave),
     FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_SAVEAS, WriteWindow::onUpdReadOnly),
     FXMAPFUNC(SEL_UPDATE, WriteWindow::ID_REPLACE, WriteWindow::onUpdReadOnly),
@@ -593,7 +799,7 @@ FXDEFMAP(WriteWindow) WriteWindowMap[] =
 // Object implementation
 FXIMPLEMENT(WriteWindow, FXMainWindow, WriteWindowMap, ARRAYNUMBER(WriteWindowMap))
 
-// Make some windows
+// Construct the editor window
 WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _readonly) :
     FXMainWindow(a, "XFileWrite", NULL, NULL, DECOR_TITLE | DECOR_MINIMIZE |
                  DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE), mrufiles(a)
@@ -601,8 +807,7 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     FXHotKey hotkey;
     FXString key;
 
-    // Add to list of windows
-    getApp()->windowlist.append(this);
+    getApp()->window = this;
 
     // Default font
     font = NULL;
@@ -648,31 +853,19 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     prefsmenu = new FXMenuPane(this);
     new FXMenuTitle(menubar, _("&Preferences"), NULL, prefsmenu);
 
-    // Window menu
-    windowmenu = new FXMenuPane(this);
-    new FXMenuTitle(menubar, _("&Window"), NULL, windowmenu);
+    // Tabs menu
+    tabsmenu = new FXMenuPane(this);
+    new FXMenuTitle(menubar, _("&Tabs"), NULL, tabsmenu);
 
     // Help menu
     helpmenu = new FXMenuPane(this);
     new FXMenuTitle(menubar, _("&Help"), NULL, helpmenu, LAYOUT_LEFT);
 
-    // Make editor window
-    FXHorizontalFrame* textbox = new FXHorizontalFrame(this, FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FILL_Y, 0, 0, 0, 0, 0,
-                                                       0, 0, 0);
-    editor = new FXText(textbox, this, ID_TEXT, LAYOUT_FILL_X | LAYOUT_FILL_Y | TEXT_SHOWACTIVE);
-    editor->setHiliteMatchTime(2000);
-    editor->setTextStyle(editor->getTextStyle() | TEXT_FIXEDWRAP);
-    editor->setTextStyle(editor->getTextStyle() & ~TEXT_NO_TABS);
-    editor->setScrollStyle(editor->getScrollStyle() & ~SCROLLERS_DONT_TRACK);
-    editor->setTextStyle(editor->getTextStyle() & ~TEXT_SHOWACTIVE);
-    editor->setMarginLeft(10);
+    tabbook = new FXTabBook(this, this, ID_SELECT_TAB, TABBOOK_NORMAL | LAYOUT_FILL_X | LAYOUT_FILL_Y);
+    addDocument(file, _readonly);
 
-    // Read only
-    readonly = _readonly;
-    if (readonly)
-    {
-        editor->setTextStyle(editor->getTextStyle() | TEXT_READONLY);
-    }
+    getAccelTable()->addAccel(xf_parseaccel("Ctrl-Tab"), this, FXSEL(SEL_COMMAND, ID_NEXT_TAB));
+    getAccelTable()->addAccel(xf_parseaccel("Ctrl-Shift-Tab"), this, FXSEL(SEL_COMMAND, ID_PREVIOUS_TAB));
 
     // Show insert mode in status bar
     FXLabel* overstrike = new FXLabel(statusbar, FXString::null, NULL, LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 2, 2,
@@ -690,16 +883,16 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     new FXLabel(statusbar, _("  Lines:"), NULL, LAYOUT_RIGHT | LAYOUT_CENTER_Y);
 
     // Show column number in status bar
-    FXTextField* columnno = new FXTextField(statusbar, 7, editor, FXText::ID_CURSOR_COLUMN, TEXTFIELD_NORMAL |
-                                            JUSTIFY_RIGHT | LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 2, 2, 1, 1);
+    FXTextField* columnno = new FXTextField(statusbar, 7, this, ID_EDITOR_FIRST + FXText::ID_CURSOR_COLUMN,
+                                            TEXTFIELD_NORMAL | JUSTIFY_RIGHT | LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 2, 2, 1, 1);
     columnno->setBackColor(statusbar->getBackColor());
 
     // Caption before number
     new FXLabel(statusbar, _("  Col:"), NULL, LAYOUT_RIGHT | LAYOUT_CENTER_Y);
 
     // Show line number in status bar
-    FXTextField* rowno = new FXTextField(statusbar, 7, editor, FXText::ID_CURSOR_ROW, TEXTFIELD_NORMAL |
-                                         JUSTIFY_RIGHT | LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 2, 2, 1, 1);
+    FXTextField* rowno = new FXTextField(statusbar, 7, this, ID_CURSOR_LINE,
+                                         TEXTFIELD_NORMAL | JUSTIFY_RIGHT | LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 2, 2, 1, 1);
     rowno->setBackColor(statusbar->getBackColor());
 
     // Caption before number
@@ -745,19 +938,17 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     // Toolbar buttons: Editing
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "copy", "Ctrl-C");
     new FXButton(toolbar, TAB + _("Copy") + PARS(key) + TAB + _("Copy selection to clipboard.") + PARS(key),
-                 minicopyicon, editor,
-                 FXText::ID_COPY_SEL, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
+                 minicopyicon, this, ID_EDITOR_FIRST + FXText::ID_COPY_SEL,
+                 ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "cut", "Ctrl-X");
     cut = new FXButton(toolbar, TAB + _("Cut") + PARS(key) + TAB + _("Cut selection to clipboard.") + PARS(key),
-                       minicuticon, editor,
-                       FXText::ID_CUT_SEL,
+                       minicuticon, this, ID_EDITOR_FIRST + FXText::ID_CUT_SEL,
                        ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "paste", "Ctrl-V");
     paste = new FXButton(toolbar, TAB + _("Paste") + PARS(key) + TAB + _("Paste clipboard.") + PARS(key), minipasteicon,
-                         editor,
-                         FXText::ID_PASTE_SEL,
+                         this, ID_EDITOR_FIRST + FXText::ID_PASTE_SEL,
                          ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
 
     // Spacer
@@ -775,12 +966,13 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     // Undo/redo
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "undo", "Ctrl-Z");
     new FXButton(toolbar, TAB + _("Undo") + PARS(key) + TAB + _("Undo last change.") + PARS(key), miniundoicon,
-                 &undolist,
-                 FXUndoList::ID_UNDO, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
+                 this, ID_UNDO_FIRST + FXUndoList::ID_UNDO,
+                 ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "redo", "Ctrl-Y");
-    new FXButton(toolbar, TAB + _("Redo") + PARS(key) + TAB + _("Redo last undo.") + PARS(key), miniredoicon, &undolist,
-                 FXUndoList::ID_REDO, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
+    new FXButton(toolbar, TAB + _("Redo") + PARS(key) + TAB + _("Redo last undo.") + PARS(key), miniredoicon,
+                 this, ID_UNDO_FIRST + FXUndoList::ID_REDO,
+                 ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
 
     // Spacer
     new FXSeparator(toolbar, SEPARATOR_GROOVE);
@@ -883,48 +1075,48 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     // Edit Menu entries
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "undo", "Ctrl-Z");
     text = _("&Undo") + TABS(key) + _("Undo last change.") + PARS(key);
-    mc = new FXMenuCommand(editmenu, text, miniundoicon, &undolist, FXUndoList::ID_UNDO);
+    mc = new FXMenuCommand(editmenu, text, miniundoicon, this, ID_UNDO_FIRST + FXUndoList::ID_UNDO);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "redo", "Ctrl-Y");
     text = _("&Redo") + TABS(key) + _("Redo last undo.") + PARS(key);
-    mc = new FXMenuCommand(editmenu, text, miniredoicon, &undolist, FXUndoList::ID_REDO);
+    mc = new FXMenuCommand(editmenu, text, miniredoicon, this, ID_UNDO_FIRST + FXUndoList::ID_REDO);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     new FXMenuCommand(editmenu, _("Revert to &saved") + TAB2 + _("Revert to saved document."),
-                      minireverticon, &undolist, FXUndoList::ID_REVERT);
+                      minireverticon, this, ID_UNDO_FIRST + FXUndoList::ID_REVERT);
 
     new FXMenuSeparator(editmenu);
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "copy", "Ctrl-C");
     text = _("&Copy") + TABS(key) + _("Copy selection to clipboard.") + PARS(key);
-    mc = new FXMenuCommand(editmenu, text, minicopyicon, editor, FXText::ID_COPY_SEL);
+    mc = new FXMenuCommand(editmenu, text, minicopyicon, this, ID_EDITOR_FIRST + FXText::ID_COPY_SEL);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "cut", "Ctrl-X");
     text = _("Cu&t") + TABS(key) + _("Cut selection to clipboard.") + PARS(key);
-    cutmc = new FXMenuCommand(editmenu, text, minicuticon, editor, FXText::ID_CUT_SEL);
+    cutmc = new FXMenuCommand(editmenu, text, minicuticon, this, ID_EDITOR_FIRST + FXText::ID_CUT_SEL);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "paste", "Ctrl-V");
     text = _("&Paste") + TABS(key) + _("Paste from clipboard.") + PARS(key);
-    pastemc = new FXMenuCommand(editmenu, text, minipasteicon, editor, FXText::ID_PASTE_SEL);
+    pastemc = new FXMenuCommand(editmenu, text, minipasteicon, this, ID_EDITOR_FIRST + FXText::ID_PASTE_SEL);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     new FXMenuSeparator(editmenu);
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "lower_case", "Ctrl-U");
     text = _("Lo&wercase") + TABS(key) + _("Change to lowercase.") + PARS(key);
-    mc = new FXMenuCommand(editmenu, text, minilowercaseicon, editor, FXText::ID_LOWER_CASE);
+    mc = new FXMenuCommand(editmenu, text, minilowercaseicon, this, ID_EDITOR_FIRST + FXText::ID_LOWER_CASE);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "upper_case", "Ctrl-Shift-U");
     text = _("Upp&ercase") + TABS(key) + _("Change to uppercase.") + PARS(key);
-    mc = new FXMenuCommand(editmenu, text, miniuppercaseicon, editor, FXText::ID_UPPER_CASE);
+    mc = new FXMenuCommand(editmenu, text, miniuppercaseicon, this, ID_EDITOR_FIRST + FXText::ID_UPPER_CASE);
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
@@ -936,18 +1128,17 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
 
     // Right mouse popup
     popupmenu = new FXMenuPane(this);
-    new FXMenuCommand(popupmenu, _("&Undo"), miniundoicon, &undolist, FXUndoList::ID_UNDO);
-    new FXMenuCommand(popupmenu, _("&Redo"), miniredoicon, &undolist, FXUndoList::ID_REDO);
+    new FXMenuCommand(popupmenu, _("&Undo"), miniundoicon, this, ID_UNDO_FIRST + FXUndoList::ID_UNDO);
+    new FXMenuCommand(popupmenu, _("&Redo"), miniredoicon, this, ID_UNDO_FIRST + FXUndoList::ID_REDO);
     new FXMenuSeparator(popupmenu);
-    new FXMenuCommand(popupmenu, _("&Copy"), minicopyicon, editor, FXText::ID_COPY_SEL);
-    new FXMenuCommand(popupmenu, _("Cu&t"), minicuticon, editor, FXText::ID_CUT_SEL);
-    new FXMenuCommand(popupmenu, _("&Paste"), minipasteicon, editor, FXText::ID_PASTE_SEL);
-    new FXMenuCommand(popupmenu, _("Select &All"), NULL, editor, FXText::ID_SELECT_ALL);
+    new FXMenuCommand(popupmenu, _("&Copy"), minicopyicon, this, ID_EDITOR_FIRST + FXText::ID_COPY_SEL);
+    new FXMenuCommand(popupmenu, _("Cu&t"), minicuticon, this, ID_EDITOR_FIRST + FXText::ID_CUT_SEL);
+    new FXMenuCommand(popupmenu, _("&Paste"), minipasteicon, this, ID_EDITOR_FIRST + FXText::ID_PASTE_SEL);
+    new FXMenuCommand(popupmenu, _("Select &All"), NULL, this, ID_EDITOR_FIRST + FXText::ID_SELECT_ALL);
 
     // View Menu entries
     new FXMenuCheck(viewmenu, _("&Toolbar") + TAB2 + _("Display toolbar."), toolbar, FXWindow::ID_TOGGLESHOWN);
-    new FXMenuCheck(viewmenu, _("&Status Line") + TAB2 + _("Display status line."), statusbar,
-                    FXWindow::ID_TOGGLESHOWN);
+    new FXMenuCheck(viewmenu, _("&Status Line") + TAB2 + _("Display status line."), this, ID_TOGGLE_STATUS_BAR);
 
     // Search Menu entries
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "search", "Ctrl-F");
@@ -988,64 +1179,17 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     hotkey = xf_parseaccel(key);
     getAccelTable()->addAccel(hotkey, mc, FXSEL(SEL_COMMAND, FXMenuCommand::ID_ACCEL));
 
-    new FXMenuCheck(prefsmenu, _("&Overstrike") + TAB2 + _("Toggle overstrike mode."), editor,
-                    FXText::ID_TOGGLE_OVERSTRIKE);
+    new FXMenuCheck(prefsmenu, _("&Overstrike") + TAB2 + _("Toggle overstrike mode."), this,
+                    ID_EDITOR_FIRST + FXText::ID_TOGGLE_OVERSTRIKE);
     new FXMenuSeparator(prefsmenu);
     new FXMenuCommand(prefsmenu, _("&Font...") + TAB2 + _("Change text font."), minifontsicon, this, ID_FONT);
     new FXMenuCommand(prefsmenu, _("&More Preferences...") + TAB2 + _("Change other options."), miniprefsicon, this,
                       ID_PREFERENCES);
 
-    // Window menu
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_1);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_2);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_3);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_4);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_5);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_6);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_7);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_8);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_9);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_10);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_11);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_12);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_13);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_14);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_15);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_16);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_17);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_18);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_19);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_20);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_21);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_22);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_23);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_24);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_25);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_26);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_27);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_28);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_29);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_30);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_31);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_32);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_33);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_34);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_35);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_36);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_37);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_38);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_39);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_40);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_41);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_42);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_43);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_44);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_45);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_46);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_47);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_48);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_49);
-    new FXMenuRadio(windowmenu, FXString::null, this, ID_WINDOW_50);
+    for (FXuint id = ID_TAB_1; id <= ID_TAB_50; ++id)
+    {
+        new FXMenuRadio(tabsmenu, FXString::null, this, id);
+    }
 
     // Help Menu entries
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "help", "F1");
@@ -1058,24 +1202,7 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     mrufiles.setTarget(this);
     mrufiles.setSelector(ID_OPEN_RECENT);
 
-    // Initialize file name
-    filename = file;
-    filenameset = false;
-    filetime = 0;
-
-    // Initialize other stuff
-    stripcr = false;
-    linesnum = false;
-    undolist.mark();
-    undoredoblock = NULL;
     smoothscroll = true;
-
-    // Initialize window position and size
-    fromreg = true;
-    ww = 0;
-    hh = 0;
-    xx = 0;
-    yy = 0;
 }
 
 
@@ -1117,7 +1244,7 @@ void WriteWindow::create()
     searchmenu->create();
     prefsmenu->create();
     viewmenu->create();
-    windowmenu->create();
+    tabsmenu->create();
     helpmenu->create();
     popupmenu->create();
     if (!urilistType)
@@ -1128,17 +1255,7 @@ void WriteWindow::create()
     editor->setFocus();
 
 
-    // Lines numbering
-    if (linesnum)
-    {
-        FXuint size = editor->getNumRows();
-        FXuint cols = FXMAX((FXuint)ceil(log10(size)), 2);
-        editor->setBarColumns(cols);
-    }
-    else
-    {
-        editor->setBarColumns(0);
-    }
+    updateTab(*document);
 
 #ifdef STARTUP_NOTIFICATION
     startup_completed();
@@ -1158,8 +1275,7 @@ void WriteWindow::detach()
 // Clean up
 WriteWindow::~WriteWindow()
 {
-    getApp()->windowlist.remove(this);
-    delete font;
+    getApp()->window = NULL;
     delete toolbar;
     delete menubar;
     delete dragshell;
@@ -1168,21 +1284,147 @@ WriteWindow::~WriteWindow()
     delete searchmenu;
     delete prefsmenu;
     delete viewmenu;
-    delete windowmenu;
+    delete tabsmenu;
     delete helpmenu;
     delete popupmenu;
-    delete editor;
+    documents.clear();
+    delete font;
     delete printdialog;
-    delete prefsdialog;
     delete searchdialog;
     delete replacedialog;
 }
 
 
-// Is it modified
+WriteWindow::Document::~Document()
+{
+    undo.clear();
+    delete text;
+    delete tab;
+}
+
+
+// Copy the editor preferences without changing its document state.
+static void copyEditorPreferences(FXText* target, const FXText* source)
+{
+    target->setFont(source->getFont());
+    target->setTextColor(source->getTextColor());
+    target->setBackColor(source->getBackColor());
+    target->setSelBackColor(source->getSelBackColor());
+    target->setSelTextColor(source->getSelTextColor());
+    target->setCursorColor(source->getCursorColor());
+    target->setHiliteBackColor(source->getHiliteBackColor());
+    target->setHiliteTextColor(source->getHiliteTextColor());
+    target->setBarColor(source->getBarColor());
+    target->setNumberColor(source->getNumberColor());
+    target->setWrapColumns(source->getWrapColumns());
+    target->setTabColumns(source->getTabColumns());
+    target->setHiliteMatchTime(source->getHiliteMatchTime());
+    target->setTextStyle((target->getTextStyle() & ~TEXT_WORDWRAP) | (source->getTextStyle() & TEXT_WORDWRAP));
+}
+
+
+void WriteWindow::applyEditorPreferences()
+{
+    for (const auto& doc : documents)
+    {
+        if (doc.get() != document)
+        {
+            copyEditorPreferences(doc->text, editor);
+        }
+    }
+}
+
+
+void WriteWindow::addDocument(const FXString& name, bool readOnly)
+{
+    std::unique_ptr<Document> doc(new Document);
+    doc->filename = name;
+    doc->tab = new DocumentTab(tabbook, this);
+    doc->text = new WriteText(tabbook, this, ID_TEXT);
+    doc->text->setMarginLeft(10);
+    doc->text->setEditable(!readOnly);
+    if (editor)
+    {
+        copyEditorPreferences(doc->text, editor);
+    }
+    doc->undo.mark();
+    updateTab(*doc);
+    if (id())
+    {
+        doc->tab->create();
+        doc->text->create();
+    }
+
+    documents.push_back(std::move(doc));
+    selectDocument(documents.size() - 1);
+}
+
+
+void WriteWindow::selectDocument(int index)
+{
+    tabbook->setCurrent(index);
+    document = documents[index].get();
+    editor = document->text;
+    if (id() && tabbook->shown())
+    {
+        // Make the new editor visible before moving keyboard focus into it.
+        tabbook->layout();
+        editor->setFocus();
+    }
+    getApp()->refresh();
+}
+
+
+void WriteWindow::removeDocument(int index)
+{
+    int current = tabbook->getCurrent();
+    if (current == index)
+    {
+        // Point the shared controls at a live document before destroying the editor.
+        current = index + 1 < (int)documents.size() ? index + 1 : index - 1;
+        selectDocument(current);
+    }
+    documents.erase(documents.begin() + index);
+    selectDocument(current > index ? current - 1 : current);
+}
+
+
+void WriteWindow::updateTab(Document& doc)
+{
+    FXString label = FXPath::name(doc.filename);
+    label.substitute('\n', ' ').substitute('\r', ' ').substitute('\t', ' ');
+    if (!doc.undo.marked())
+    {
+        label += " *";
+    }
+    if (doc.tab->getText() != label)
+    {
+        doc.tab->setText(label.substitute("&", "&&"));
+    }
+    doc.tab->setTipText(doc.filename);
+    doc.text->setBarColumns(linesnum ? FXMAX(2, FXStringVal(doc.text->getNumLines()).length()) : 0);
+}
+
+
+WriteWindow::Document& WriteWindow::documentForEditor(FXObject* sender) const
+{
+    if (sender != editor)
+    {
+        for (const auto& doc : documents)
+        {
+            if (doc->text == sender)
+            {
+                return *doc;
+            }
+        }
+    }
+    return *document;
+}
+
+
 FXbool WriteWindow::isModified() const
 {
-    return !undolist.marked();
+    return !document->undo.marked();
 }
 
 
@@ -1210,7 +1452,7 @@ FXbool WriteWindow::loadFile(const FXString& file)
     size = (int)filesize;
 
     // Make buffer to load file
-    if (!FXMALLOC(&text, char, size))
+    if (!FXMALLOC(&text, char, (size_t)size + 1))
     {
         MessageBox::error(this, BOX_OK, _("Error"), _("File is too big: %s (%d bytes)"), file.text(),
                           size);
@@ -1246,19 +1488,8 @@ FXbool WriteWindow::loadFile(const FXString& file)
 
     // Set text
     editor->setText(text, n);
+    document->text->resetLineNumbers();
     FXFREE(&text);
-
-    // Lines numbering
-    if (linesnum)
-    {
-        FXuint size = editor->getNumRows();
-        FXuint cols = FXMAX((FXuint)ceil(log10(size)), 2);
-        editor->setBarColumns(cols);
-    }
-    else
-    {
-        editor->setBarColumns(0);
-    }
 
     // Kill wait cursor
     getApp()->endWaitCursor();
@@ -1267,15 +1498,16 @@ FXbool WriteWindow::loadFile(const FXString& file)
     // Capture the timestamp only after the handle has been closed.
     textfile.close();
     mrufiles.appendFile(file);
-    filetime = FXStat::modified(file);
-    filenameset = true;
-    filename = file;
+    document->filetime = FXStat::modified(file);
+    document->named = true;
+    document->filename = file;
 
     // Clear undo records
-    undolist.clear();
+    document->undo.clear();
 
     // Mark undo state as clean (saved)
-    undolist.mark();
+    document->undo.mark();
+    updateTab(*document);
 
     return true;
 }
@@ -1284,6 +1516,13 @@ FXbool WriteWindow::loadFile(const FXString& file)
 // Save file
 FXbool WriteWindow::saveFile(const FXString& file)
 {
+    const int existing = findDocument(file);
+    if (existing >= 0 && documents[existing].get() != document)
+    {
+        MessageBox::warning(this, BOX_OK, _("Warning"), _("The file is already open in another tab: %s"), file.text());
+        return false;
+    }
+
     // Get current file size
     int size = editor->getLength();
 
@@ -1352,56 +1591,131 @@ FXbool WriteWindow::saveFile(const FXString& file)
         return false;
     }
     mrufiles.appendFile(file);
-    filetime = FXStat::modified(file);
-    filenameset = true;
-    filename = file;
-    undolist.mark();
+    document->filetime = FXStat::modified(file);
+    document->named = true;
+    document->filename = file;
+    document->undo.mark();
+    updateTab(*document);
     return true;
 }
 
 
-// Generate unique name for a new window
+// Generate a unique name for an untitled tab.
 FXString WriteWindow::unique() const
 {
     FXString name = _("untitled");
-
-    for (int i = 1; i < 2147483647; i++)
+    for (int suffix = 1; ; ++suffix)
     {
-        if (!findWindow(name))
+        bool available = true;
+        for (const auto& doc : documents)
         {
-            break;
+            if (!doc->named && doc->filename == name)
+            {
+                available = false;
+                break;
+            }
         }
-        name.format(_("untitled%d"), i);
+        if (available)
+        {
+            return name;
+        }
+        name.format(_("untitled%d"), suffix);
     }
-    return name;
 }
 
 
-// Find an as yet untitled, unedited window
-WriteWindow* WriteWindow::findUnused() const
+int WriteWindow::findDocument(const FXString& file) const
 {
-    for (int w = 0; w < getApp()->windowlist.no(); w++)
+    struct stat requestedInfo;
+    const bool exists = xf_stat(file.text(), &requestedInfo) == 0;
+    for (size_t i = 0; i < documents.size(); ++i)
     {
-        if (!getApp()->windowlist[w]->isFilenameSet() && !getApp()->windowlist[w]->isModified())
+        const Document& doc = *documents[i];
+        if (doc.named)
         {
-            return getApp()->windowlist[w];
+            struct stat openInfo;
+            if (doc.filename == file ||
+                (exists && xf_stat(doc.filename.text(), &openInfo) == 0 &&
+                 requestedInfo.st_dev == openInfo.st_dev && requestedInfo.st_ino == openInfo.st_ino))
+            {
+                return i;
+            }
         }
     }
-    return NULL;
+    return -1;
 }
 
 
-// Find window, if any, currently editing the given file
-WriteWindow* WriteWindow::findWindow(const FXString& file) const
+FXbool WriteWindow::openDocument(const FXString& file, bool readOnly)
 {
-    for (int w = 0; w < getApp()->windowlist.no(); w++)
+    if (file.empty())
     {
-        if (getApp()->windowlist[w]->getFilename() == file)
-        {
-            return getApp()->windowlist[w];
-        }
+        return false;
     }
-    return NULL;
+
+    const FXString path = FXPath::absolute(file);
+    const int existing = findDocument(path);
+    if (existing >= 0)
+    {
+        selectDocument(existing);
+        checkFileChanged();
+        return true;
+    }
+
+    // Reuse the initial blank tab. Keep other untitled documents as the user left them.
+    if (documents.size() == 1 && !document->named && !isModified() && editor->getLength() == 0)
+    {
+        if (loadFile(path))
+        {
+            editor->setEditable(!readOnly);
+            tabbook->show();
+            updateStatusBar();
+            selectDocument(0);
+            return true;
+        }
+        return false;
+    }
+
+    const int previous = tabbook->getCurrent();
+    addDocument(unique(), readOnly);
+    if (loadFile(path))
+    {
+        return true;
+    }
+    removeDocument(tabbook->getCurrent());
+    selectDocument(previous);
+    return false;
+}
+
+
+long WriteWindow::onEditorCommand(FXObject* sender, FXSelector sel, void* ptr)
+{
+    if (!tabbook->shown())
+    {
+        if (FXSELTYPE(sel) == SEL_UPDATE && FXSELID(sel) == ID_EDITOR_FIRST + FXText::ID_CURSOR_COLUMN)
+        {
+            FXString empty;
+            sender->handle(this, FXSEL(SEL_COMMAND, ID_SETSTRINGVALUE), &empty);
+            return 1;
+        }
+        return FXSELTYPE(sel) == SEL_UPDATE ? onUpdDocument(sender, sel, ptr) : 1;
+    }
+    return editor->handle(sender, FXSEL(FXSELTYPE(sel), FXSELID(sel) - ID_EDITOR_FIRST), ptr);
+}
+
+
+long WriteWindow::onUndoCommand(FXObject* sender, FXSelector sel, void* ptr)
+{
+    if (!tabbook->shown())
+    {
+        return FXSELTYPE(sel) == SEL_UPDATE ? onUpdDocument(sender, sel, ptr) : 1;
+    }
+    const long result = document->undo.handle(sender, FXSEL(FXSELTYPE(sel), FXSELID(sel) - ID_UNDO_FIRST), ptr);
+    if (FXSELTYPE(sel) == SEL_COMMAND)
+    {
+        updateTab(*document);
+    }
+    return result;
 }
 
 
@@ -1421,7 +1735,7 @@ void WriteWindow::loadConfig()
     FXColor textback, textfore, textselback, textselfore, textcursor, texthilitefore, texthiliteback;
     FXColor textbar, textnumber;
     int wrapping, wrapcols, tabcols;
-    int hidestatus, hidetoolbar, hilitematchtime;
+    int hidetoolbar, hilitematchtime;
     FXString fontspec;
 
     // Text colors
@@ -1454,14 +1768,11 @@ void WriteWindow::loadConfig()
     delete reg_xfe;
 
     // Get size and position from registry
-    if (fromreg)
-    {
-        ww = getApp()->reg().readUnsignedEntry("OPTIONS", "width", DEFAULT_WINDOW_WIDTH);
-        hh = getApp()->reg().readUnsignedEntry("OPTIONS", "height", DEFAULT_WINDOW_HEIGHT);
-    }
+    ww = getApp()->reg().readUnsignedEntry("OPTIONS", "width", DEFAULT_WINDOW_WIDTH);
+    hh = getApp()->reg().readUnsignedEntry("OPTIONS", "height", DEFAULT_WINDOW_HEIGHT);
 
     // Showing the status line?
-    hidestatus = getApp()->reg().readIntEntry("OPTIONS", "hidestatus", false);
+    showStatusBar = !getApp()->reg().readIntEntry("OPTIONS", "hidestatus", false);
 
     // Showing the tool bar?
     hidetoolbar = getApp()->reg().readIntEntry("OPTIONS", "hidetoolbar", false);
@@ -1492,11 +1803,7 @@ void WriteWindow::loadConfig()
     editor->setNumberColor(textnumber);
 
 
-    // Hide statusline
-    if (hidestatus)
-    {
-        statusbar->hide();
-    }
+    updateStatusBar();
 
     // Hide toolbar
     if (hidetoolbar)
@@ -1522,7 +1829,7 @@ void WriteWindow::loadConfig()
     editor->setHiliteMatchTime(hilitematchtime);
 
     // Get position and position window
-    if (save_win_pos && fromreg)
+    if (save_win_pos)
     {
         int xpos = getApp()->reg().readIntEntry("OPTIONS", "xpos", DEFAULT_WINDOW_XPOS);
         int ypos = getApp()->reg().readIntEntry("OPTIONS", "ypos", DEFAULT_WINDOW_YPOS);
@@ -1562,7 +1869,7 @@ void WriteWindow::saveConfig()
     }
 
     // Was status line shown
-    getApp()->reg().writeIntEntry("OPTIONS", "hidestatus", !statusbar->shown());
+    getApp()->reg().writeIntEntry("OPTIONS", "hidestatus", !showStatusBar);
 
     // Was toolbar shown
     getApp()->reg().writeIntEntry("OPTIONS", "hidetoolbar", !toolbar->shown());
@@ -1633,11 +1940,12 @@ long WriteWindow::onCmdAbout(FXObject*, FXSelector, void*)
 // Show preferences dialog
 long WriteWindow::onCmdMorePrefs(FXObject*, FXSelector, void*)
 {
-    if (prefsdialog == NULL)
+    Preferences preferences(this);
+    if (preferences.execute(PLACEMENT_OWNER))
     {
-        prefsdialog = new Preferences(this);
+        applyEditorPreferences();
+        saveConfig();
     }
-    prefsdialog->execute(PLACEMENT_OWNER);
     return 1;
 }
 
@@ -1657,6 +1965,7 @@ long WriteWindow::onCmdFont(FXObject*, FXSelector, void*)
         font = new FXFont(getApp(), fontdesc);
         font->create();
         editor->setFont(font);
+        applyEditorPreferences();
         delete oldfont;
     }
     saveConfig();
@@ -1667,15 +1976,16 @@ long WriteWindow::onCmdFont(FXObject*, FXSelector, void*)
 // New
 long WriteWindow::onCmdNew(FXObject*, FXSelector, void*)
 {
-    WriteWindow* window = new WriteWindow(getApp(), unique(), readonly);
-
-    // Smooth scrolling
-    window->setSmoothScroll(smoothscroll);
-
-    window->create();
-    window->raise();
-    window->setFocus();
-
+    if (!tabbook->shown())
+    {
+        tabbook->show();
+        updateStatusBar();
+        selectDocument(0);
+    }
+    else
+    {
+        addDocument(unique(), !editor->isEditable());
+    }
     return 1;
 }
 
@@ -1701,40 +2011,14 @@ long WriteWindow::onCmdOpen(FXObject*, FXSelector, void*)
 
     opendialog.setSelectMode(SELECTFILE_MULTIPLE);
     opendialog.setPatternList(patterns);
-    opendialog.setDirectory(FXPath::directory(filename));
+    opendialog.setDirectory(FXPath::directory(getFilename()));
     if (opendialog.execute(PLACEMENT_OWNER))
     {
         FXString* files = opendialog.getFilenames();
-        FXuint i = 0;
-        while (files[i] != FXString::null)
+        const bool readOnly = !editor->isEditable();
+        for (FXuint i = 0; files[i] != FXString::null; ++i)
         {
-            WriteWindow* window = findWindow(files[i]);
-            if (!window)
-            {
-                window = findUnused();
-                if (!window)
-                {
-                    // New window
-                    window = new WriteWindow(getApp(), unique(), readonly);
-
-                    // Smooth scrolling
-                    window->setSmoothScroll(smoothscroll);
-
-                    // Set the size and position of the new window
-                    window->fromreg = false;
-                    window->ww = getWidth();
-                    window->hh = getHeight();
-                    window->xx = getX();
-                    window->yy = getY();
-
-                    // Create window
-                    window->create();
-                }
-                window->loadFile(files[i]);
-            }
-            window->raise();
-            window->setFocus();
-            i++;
+            openDocument(files[i], readOnly);
         }
         delete[] files;
     }
@@ -1746,50 +2030,33 @@ long WriteWindow::onCmdOpen(FXObject*, FXSelector, void*)
 // Open recent file
 long WriteWindow::onCmdOpenRecent(FXObject*, FXSelector, void* ptr)
 {
-    FXString file = (const char*)ptr;
-    WriteWindow* window = findWindow(file);
-
-    if (!window)
-    {
-        window = findUnused();
-        if (!window)
-        {
-            window = new WriteWindow(getApp(), unique(), readonly);
-
-            // Smooth scrolling
-            window->setSmoothScroll(smoothscroll);
-
-            window->create();
-        }
-        window->loadFile(file);
-    }
-    window->raise();
-    window->setFocus();
-
+    openDocument((const char*)ptr, !editor->isEditable());
     return 1;
 }
 
 
 // See if we can get it as a filename
-long WriteWindow::onEditDNDDrop(FXObject*, FXSelector, void*)
+long WriteWindow::onEditDNDDrop(FXObject* sender, FXSelector, void*)
 {
     FXuchar* data;
     FXuint len;
 
-    if (getDNDData(FROM_DRAGNDROP, urilistType, data, len))
+    if (static_cast<FXText*>(sender)->getDNDData(FROM_DRAGNDROP, urilistType, data, len))
     {
         FXString urilist((FXchar*)data, len);
-        FXString file = FXURL::fileFromURL(urilist.before('\r'));
         FXFREE(&data);
-        if (file.empty())
+
+        const bool readOnly = !editor->isEditable();
+        urilist.substitute("\r", "");
+        const FXint lines = urilist.contains('\n') + 1;
+        for (FXint i = 0; i < lines; ++i)
         {
-            return 1;
+            FXString uri = urilist.section('\n', i);
+            if (uri.left(5) == "file:")
+            {
+                openDocument(FXURL::decode(FXURL::fileFromURL(uri)), readOnly);
+            }
         }
-        if (!saveChanges())
-        {
-            return 1;
-        }
-        loadFile(file);
         return 1;
     }
     return 0;
@@ -1797,11 +2064,12 @@ long WriteWindow::onEditDNDDrop(FXObject*, FXSelector, void*)
 
 
 // See if a filename is being dragged over the window
-long WriteWindow::onEditDNDMotion(FXObject*, FXSelector, void*)
+long WriteWindow::onEditDNDMotion(FXObject* sender, FXSelector, void*)
 {
-    if (offeredDNDType(FROM_DRAGNDROP, urilistType))
+    FXText* text = static_cast<FXText*>(sender);
+    if (text->offeredDNDType(FROM_DRAGNDROP, urilistType))
     {
-        acceptDrop(DRAG_COPY);
+        text->acceptDrop(DRAG_COPY);
         return 1;
     }
     return 0;
@@ -1817,15 +2085,15 @@ FXbool WriteWindow::saveChanges()
     if (isModified())
     {
         answer = MessageBox::question(this, BOX_YES_NO_CANCEL, _("Unsaved Document"),
-                                      _("Save %s to file?"), FXPath::name(filename).text());
+                                      _("Save %s to file?"), FXPath::name(getFilename()).text());
         if (answer == BOX_CLICKED_CANCEL)
         {
             return false;
         }
         if (answer == BOX_CLICKED_YES)
         {
-            file = filename;
-            if (!filenameset)
+            file = getFilename();
+            if (!document->named)
             {
                 FileDialog savedialog(this, _("Save Document"));
                 savedialog.setSelectMode(SELECTFILE_ANY);
@@ -1854,11 +2122,16 @@ FXbool WriteWindow::saveChanges()
 // Save
 long WriteWindow::onCmdSave(FXObject* sender, FXSelector sel, void* ptr)
 {
-    if (!filenameset)
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
+    if (!document->named)
     {
         return onCmdSaveAs(sender, sel, ptr);
     }
-    saveFile(filename);
+    saveFile(getFilename());
     return 1;
 }
 
@@ -1871,10 +2144,66 @@ long WriteWindow::onUpdSave(FXObject* sender, FXSelector, void*)
 }
 
 
+void WriteWindow::updateStatusBar()
+{
+    if (showStatusBar)
+    {
+        statusbar->show();
+    }
+    else
+    {
+        statusbar->hide();
+    }
+
+    const bool active = tabbook->shown();
+    if (active)
+    {
+        statusbar->enable();
+    }
+    else
+    {
+        statusbar->disable();
+    }
+    for (FXWindow* child = statusbar->getFirst(); child; child = child->getNext())
+    {
+        if (active)
+        {
+            child->enable();
+        }
+        else
+        {
+            child->disable();
+        }
+    }
+}
+
+
+long WriteWindow::onCmdStatusBar(FXObject*, FXSelector, void*)
+{
+    showStatusBar = !showStatusBar;
+    updateStatusBar();
+    return 1;
+}
+
+
+long WriteWindow::onUpdStatusBar(FXObject* sender, FXSelector, void*)
+{
+    sender->handle(this, FXSEL(SEL_COMMAND, statusbar->shown() ? ID_CHECK : ID_UNCHECK), NULL);
+    return 1;
+}
+
+
+long WriteWindow::onUpdDocument(FXObject* sender, FXSelector, void*)
+{
+    sender->handle(this, FXSEL(SEL_COMMAND, tabbook->shown() ? ID_ENABLE : ID_DISABLE), NULL);
+    return 1;
+}
+
+
 // Disable menus and buttons when read only
 long WriteWindow::onUpdReadOnly(FXObject* sender, FXSelector, void*)
 {
-    sender->handle(this, readonly ? FXSEL(SEL_COMMAND, ID_DISABLE) : FXSEL(SEL_COMMAND, ID_ENABLE), NULL);
+    sender->handle(this, editor->isEditable() ? FXSEL(SEL_COMMAND, ID_ENABLE) : FXSEL(SEL_COMMAND, ID_DISABLE), NULL);
 
     // Disable cut and paste commands
     // (note: it seems that the context menu commands can't be disabled)
@@ -1890,8 +2219,13 @@ long WriteWindow::onUpdReadOnly(FXObject* sender, FXSelector, void*)
 // Save As
 long WriteWindow::onCmdSaveAs(FXObject*, FXSelector, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     FileDialog savedialog(this, _("Save Document"));
-    FXString file = filename;
+    FXString file = getFilename();
 
     savedialog.setSelectMode(SELECTFILE_ANY);
     savedialog.setFilename(file);
@@ -1913,70 +2247,152 @@ long WriteWindow::onCmdSaveAs(FXObject*, FXSelector, void*)
 }
 
 
-// Close window
+// Close the editor after checking every document for unsaved changes.
 FXbool WriteWindow::close(FXbool notify)
 {
-    // Prompt to save changes
-    if (!saveChanges())
+    if (closing)
     {
         return false;
     }
 
-    // Save settings
-    saveConfig();
+    closing = true;
+    const int previous = tabbook->getCurrent();
+    for (size_t i = 0; i < documents.size(); ++i)
+    {
+        if (!documents[i]->undo.marked())
+        {
+            selectDocument(i);
+            if (!saveChanges())
+            {
+                closing = false;
+                return false;
+            }
+        }
+    }
 
-    // Perform normal close stuff
+    selectDocument(previous);
+    saveConfig();
+    closing = false;
     return FXMainWindow::close(notify);
 }
 
 
-// User clicks on one of the window menus
-long WriteWindow::onCmdWindow(FXObject*, FXSelector sel, void*)
+long WriteWindow::onCmdCloseTab(FXObject* sender, FXSelector sel, void*)
 {
-    int which = FXSELID(sel) - ID_WINDOW_1;
-
-    if (which < getApp()->windowlist.no())
+    if (closing || !tabbook->shown())
     {
-        getApp()->windowlist[which]->raise();
-        getApp()->windowlist[which]->setFocus();
+        return 1;
+    }
+    const int current = tabbook->getCurrent();
+    int index = current;
+    if (FXSELID(sel) == ID_CLOSE_TAB)
+    {
+        index = 0;
+        while (index < (int)documents.size() && documents[index]->tab != sender)
+        {
+            ++index;
+        }
+        if (index == (int)documents.size())
+        {
+            return 0;
+        }
+    }
+
+    if (!documents[index]->undo.marked())
+    {
+        selectDocument(index);
+        const bool confirmed = saveChanges();
+        if (index != current)
+        {
+            selectDocument(current);
+        }
+        if (!confirmed)
+        {
+            return 1;
+        }
+    }
+
+    if (documents.size() == 1)
+    {
+        // Retain a blank editor for preferences and reuse it on New or Open.
+        tabbook->hide();
+        updateStatusBar();
+        addDocument(_("untitled"), !editor->isEditable());
+        removeDocument(0);
+        return 1;
+    }
+
+    removeDocument(index);
+    if (index == current)
+    {
+        checkFileChanged();
     }
     return 1;
 }
 
 
-// Update handler for window menus
-long WriteWindow::onUpdWindow(FXObject* sender, FXSelector sel, void*)
+long WriteWindow::onCmdSelectTab(FXObject*, FXSelector, void* ptr)
 {
-    int which = FXSELID(sel) - ID_WINDOW_1;
+    selectDocument((FXival)ptr);
+    checkFileChanged();
+    return 1;
+}
 
-    if (which < getApp()->windowlist.no())
+
+long WriteWindow::onCmdCycleTab(FXObject*, FXSelector sel, void*)
+{
+    const int count = documents.size();
+    const int step = FXSELID(sel) == ID_NEXT_TAB ? 1 : -1;
+    selectDocument((tabbook->getCurrent() + step + count) % count);
+    checkFileChanged();
+    return 1;
+}
+
+
+long WriteWindow::onEditorKeyPress(FXObject* sender, FXSelector, void* ptr)
+{
+    const FXEvent* event = static_cast<const FXEvent*>(ptr);
+    const FXuint modifiers = event->state & (CONTROLMASK | ALTMASK | METAMASK);
+    if (modifiers == CONTROLMASK && (event->code == KEY_Tab || event->code == KEY_ISO_Left_Tab))
     {
-        WriteWindow* window = getApp()->windowlist[which];
-        FXString string;
-        if (which < 49)
-        {
-            string.format("&%d %s", which + 1, window->getTitle().text());
-        }
-        else
-        {
-            string.format("5&0 %s", window->getTitle().text());
-        }
+        const FXuint command = (event->state & SHIFTMASK) ? ID_PREVIOUS_TAB : ID_NEXT_TAB;
+        return onCmdCycleTab(sender, FXSEL(SEL_COMMAND, command), NULL);
+    }
+    return 0;
+}
 
-        sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_SETSTRINGVALUE), (void*)&string);
 
-        if (window == getApp()->getActiveWindow())
+long WriteWindow::onCmdTabMenu(FXObject*, FXSelector sel, void*)
+{
+    const size_t which = FXSELID(sel) - ID_TAB_1;
+    if (which < documents.size())
+    {
+        selectDocument(which);
+        checkFileChanged();
+    }
+    return 1;
+}
+
+
+long WriteWindow::onUpdTabMenu(FXObject* sender, FXSelector sel, void*)
+{
+    const size_t which = FXSELID(sel) - ID_TAB_1;
+    if (tabbook->shown() && which < documents.size())
+    {
+        const Document& doc = *documents[which];
+        FXString label = doc.filename;
+        label.substitute("&", "&&");
+        if (!doc.undo.marked())
         {
-            sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_CHECK), NULL);
+            label += " *";
         }
-        else
-        {
-            sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_UNCHECK), NULL);
-        }
-        sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_SHOW), NULL);
+        sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_SETSTRINGVALUE), &label);
+        sender->handle(this, FXSEL(SEL_COMMAND, doc.text == editor ? ID_CHECK : ID_UNCHECK), NULL);
+        sender->handle(this, FXSEL(SEL_COMMAND, ID_SHOW), NULL);
     }
     else
     {
-        sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_HIDE), NULL);
+        sender->handle(this, FXSEL(SEL_COMMAND, ID_HIDE), NULL);
     }
     return 1;
 }
@@ -1986,6 +2402,11 @@ long WriteWindow::onUpdWindow(FXObject* sender, FXSelector sel, void*)
 long WriteWindow::onUpdateTitle(FXObject* sender, FXSelector sel, void* ptr)
 {
     FXMainWindow::onUpdate(sender, sel, ptr);
+    if (!tabbook->shown())
+    {
+        setTitle(_("X File Write"));
+        return 1;
+    }
     FXString title = FXPath::name(getFilename());
     if (isModified())
     {
@@ -1997,7 +2418,7 @@ long WriteWindow::onUpdateTitle(FXObject* sender, FXSelector sel, void* ptr)
         title += " - " + directory;
     }
 
-    if (readonly)
+    if (!editor->isEditable())
     {
         title += _(" (read only)");
     }
@@ -2010,6 +2431,11 @@ long WriteWindow::onUpdateTitle(FXObject* sender, FXSelector sel, void* ptr)
 // Print the text
 long WriteWindow::onCmdPrint(FXObject*, FXSelector, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     // Read the current print command from the registry
     FXString printcommand, command;
 
@@ -2037,7 +2463,7 @@ long WriteWindow::onCmdPrint(FXObject*, FXSelector, void*)
     getApp()->reg().writeStringEntry("OPTIONS", "print_command", printcommand.text());
 
     // Perform the print command
-    command = "cat " + filename + " |" + printcommand + " &";
+    command = "cat " + xf_quote(getFilename()) + " |" + printcommand + " &";
     int ret = system(command.text());
     if (ret < 0)
     {
@@ -2053,6 +2479,7 @@ long WriteWindow::onCmdPrint(FXObject*, FXSelector, void*)
 long WriteWindow::onCmdWrap(FXObject*, FXSelector, void*)
 {
     editor->setTextStyle(editor->getTextStyle() ^ TEXT_WORDWRAP);
+    applyEditorPreferences();
     return 1;
 }
 
@@ -2076,15 +2503,9 @@ long WriteWindow::onUpdWrap(FXObject* sender, FXSelector, void*)
 long WriteWindow::onCmdLinesNum(FXObject*, FXSelector, void*)
 {
     linesnum = !linesnum;
-    if (linesnum)
+    for (const auto& doc : documents)
     {
-        FXuint size = editor->getNumRows();
-        FXuint cols = FXMAX((FXuint)ceil(log10(size)), 2);
-        editor->setBarColumns(cols);
-    }
-    else
-    {
-        editor->setBarColumns(0);
+        updateTab(*doc);
     }
 
     return 1;
@@ -2109,7 +2530,14 @@ long WriteWindow::onUpdLinesNum(FXObject* sender, FXSelector, void*)
 // Update box for overstrike mode display
 long WriteWindow::onUpdOverstrike(FXObject* sender, FXSelector, void*)
 {
-    if (readonly)
+    if (!tabbook->shown())
+    {
+        FXString empty;
+        sender->handle(this, FXSEL(SEL_COMMAND, ID_SETSTRINGVALUE), &empty);
+        return 1;
+    }
+
+    if (!editor->isEditable())
     {
         FXString mode(_("READ ONLY"));
         sender->handle(this, FXSEL(SEL_COMMAND, ID_SETSTRINGVALUE), (void*)&mode);
@@ -2127,67 +2555,116 @@ long WriteWindow::onUpdOverstrike(FXObject* sender, FXSelector, void*)
 // Update box for size display
 long WriteWindow::onUpdNumRows(FXObject* sender, FXSelector, void*)
 {
-    FXuint size = editor->getNumRows();
+    if (!tabbook->shown())
+    {
+        FXString empty;
+        sender->handle(this, FXSEL(SEL_COMMAND, ID_SETSTRINGVALUE), &empty);
+        return 1;
+    }
+
+    FXint size = document->text->getNumLines();
 
     sender->handle(this, FXSEL(SEL_COMMAND, ID_SETINTVALUE), (void*)&size);
     return 1;
 }
 
 
+long WriteWindow::onCmdCursorLine(FXObject* sender, FXSelector, void*)
+{
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
+    FXint line = 1;
+    sender->handle(this, FXSEL(SEL_COMMAND, ID_GETINTVALUE), &line);
+    visitLine(FXCLAMP(1, line, document->text->getNumLines()));
+    return 1;
+}
+
+
+long WriteWindow::onUpdCursorLine(FXObject* sender, FXSelector, void*)
+{
+    if (!tabbook->shown())
+    {
+        FXString empty;
+        sender->handle(this, FXSEL(SEL_COMMAND, ID_SETSTRINGVALUE), &empty);
+        return 1;
+    }
+
+    FXint line = document->text->getCursorLine();
+    sender->handle(this, FXSEL(SEL_COMMAND, ID_SETINTVALUE), &line);
+    return 1;
+}
+
+
 // Text inserted; callback has [pos nins]
-long WriteWindow::onTextInserted(FXObject*, FXSelector, void* ptr)
+long WriteWindow::onTextInserted(FXObject* sender, FXSelector, void* ptr)
 {
     const FXTextChange* change = (const FXTextChange*)ptr;
+
+    Document& doc = documentForEditor(sender);
+    doc.text->updateLineNumbers(change->pos, change->ins, change->nins, NULL, 0);
+    FXUndoList& undolist = doc.undo;
 
     // Log undo record
     if (!undolist.busy())
     {
-        undolist.add(new FXTextInsert(editor, change->pos, change->nins, change->ins));
+        undolist.add(new FXTextInsert(doc.text, change->pos, change->nins, change->ins));
         if (undolist.size() > MAXUNDOSIZE)
         {
             undolist.trimSize(KEEPUNDOSIZE);
         }
     }
-
-
+    updateTab(doc);
     return 1;
 }
 
 
 // Text deleted; callback has [pos ndel]
-long WriteWindow::onTextDeleted(FXObject*, FXSelector, void* ptr)
+long WriteWindow::onTextDeleted(FXObject* sender, FXSelector, void* ptr)
 {
     const FXTextChange* change = (const FXTextChange*)ptr;
+
+    Document& doc = documentForEditor(sender);
+    doc.text->updateLineNumbers(change->pos, NULL, 0, change->del, change->ndel);
+    FXUndoList& undolist = doc.undo;
 
     // Log undo record
     if (!undolist.busy())
     {
-        undolist.add(new FXTextDelete(editor, change->pos, change->ndel, change->del));
+        undolist.add(new FXTextDelete(doc.text, change->pos, change->ndel, change->del));
         if (undolist.size() > MAXUNDOSIZE)
         {
             undolist.trimSize(KEEPUNDOSIZE);
         }
     }
 
+    updateTab(doc);
     return 1;
 }
 
 
 // Text replaced; callback has [pos ndel nins]
-long WriteWindow::onTextReplaced(FXObject*, FXSelector, void* ptr)
+long WriteWindow::onTextReplaced(FXObject* sender, FXSelector, void* ptr)
 {
     const FXTextChange* change = (const FXTextChange*)ptr;
+
+    Document& doc = documentForEditor(sender);
+    doc.text->updateLineNumbers(change->pos, change->ins, change->nins, change->del, change->ndel);
+    FXUndoList& undolist = doc.undo;
 
     // Log undo record
     if (!undolist.busy())
     {
-        undolist.add(new FXTextReplace(editor, change->pos, change->ndel, change->nins, change->del, change->ins));
+        undolist.add(new FXTextReplace(doc.text, change->pos, change->ndel, change->nins, change->del, change->ins));
         if (undolist.size() > MAXUNDOSIZE)
         {
             undolist.trimSize(KEEPUNDOSIZE);
         }
     }
 
+    updateTab(doc);
     return 1;
 }
 
@@ -2206,37 +2683,53 @@ long WriteWindow::onTextRightMouse(FXObject*, FXSelector, void* ptr)
 }
 
 
-// Check file when focus moves in
+// Check the active document when the editor regains focus or switches tabs.
 long WriteWindow::onFocusIn(FXObject* sender, FXSelector sel, void* ptr)
 {
-    FXTime t;
-
     FXMainWindow::onFocusIn(sender, sel, ptr);
-    if (filetime != 0)
+    checkFileChanged();
+    return 1;
+}
+
+
+void WriteWindow::checkFileChanged()
+{
+    if (closing || checkingFile || !document || !document->filetime)
     {
-        t = FXStat::modified(filename);
-        if (t && (t != filetime))
+        return;
+    }
+
+    const FXString file = document->filename;
+    FXTime time = FXStat::modified(file);
+    if (time && time != document->filetime)
+    {
+        checkingFile = true;
+        document->filetime = time;
+        if (BOX_CLICKED_OK == MessageBox::warning(this, BOX_OK_CANCEL, _("File Was Changed"),
+                                                  _("%s\nwas changed by another program. Reload this file from disk?"),
+                                                  file.text()))
         {
-            filetime = t;
-            if (BOX_CLICKED_OK == MessageBox::warning(this, BOX_OK_CANCEL, _("File Was Changed"),
-                                  _("%s\nwas changed by another program. Reload this file from disk?"),
-                                   filename.text()))
+            const int top = editor->getTopLine();
+            const int pos = editor->getCursorPos();
+            if (loadFile(file))
             {
-                int top = editor->getTopLine();
-                int pos = editor->getCursorPos();
-                loadFile(filename);
                 editor->setTopLine(top);
-                editor->setCursorPos(pos);
+                editor->setCursorPos(FXMIN(pos, editor->getLength()));
             }
         }
+        checkingFile = false;
     }
-    return 1;
 }
 
 
 // Search text
 long WriteWindow::onCmdSearch(FXObject*, FXSelector, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     if (searchdialog == NULL)
     {
         searchdialog = new FXSearchDialog(this, _("Search"), bigsearchicon, options | DECOR_CLOSE);
@@ -2281,6 +2774,11 @@ long WriteWindow::onCmdSearch(FXObject*, FXSelector, void*)
 // Replace text; we assume that findText has called squeezegap()!
 long WriteWindow::onCmdReplace(FXObject*, FXSelector, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     if (replacedialog == NULL)
     {
         replacedialog = new FXReplaceDialog(this, _("Replace"), bigreplaceicon, options | DECOR_CLOSE);
@@ -2367,6 +2865,11 @@ long WriteWindow::onCmdReplace(FXObject*, FXSelector, void*)
 // Search for selected text
 long WriteWindow::onCmdSearchSel(FXObject*, FXSelector sel, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     FXString string;
     FXuint searchflags;
     FXString searchstring;
@@ -2438,6 +2941,11 @@ x:
 // Go to line number
 long WriteWindow::onCmdGotoLine(FXObject*, FXSelector, void*)
 {
+    if (!tabbook->shown())
+    {
+        return 1;
+    }
+
     int row = editor->getCursorRow() + 1;
 
     if (FXInputDialog::getInteger(row, this, _("Goto Line"), _("&Goto line number:"), biggotoicon, 1, 2147483647))

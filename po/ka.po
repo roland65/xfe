@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xfe 2.1.9\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-25 16:24+0100\n"
+"POT-Creation-Date: 2026-12-06 11:55+0100\n"
 "PO-Revision-Date: 2026-07-21 14:17+0200\n"
 "Last-Translator: Ekaterine Papava <papava.e@gtu.ge>\n"
 "Language-Team: Georgian <(nothing)>\n"
@@ -23,23 +23,23 @@ msgstr "არქივში ჩამატება"
 
 #: src/ArchInputDialog.cpp:39 src/BookmarkDialog.cpp:42
 #: src/BrowseInputDialog.cpp:45 src/ColorSelector.cpp:1029
-#: src/ConnectDialog.cpp:146 src/FontDialog.cpp:47 src/InputDialog.cpp:33
+#: src/ConnectDialog.cpp:147 src/FontDialog.cpp:47 src/InputDialog.cpp:33
 #: src/KeyBindings.cpp:81 src/KeyBindingsDialog.cpp:31
-#: src/HistInputDialog.cpp:61 src/Preferences.cpp:330 src/Properties.cpp:207
+#: src/HistInputDialog.cpp:61 src/Preferences.cpp:331 src/Properties.cpp:207
 #: src/Properties.cpp:1005 src/RenameDialog.cpp:234 src/WriteWindow.cpp:214
 msgid "&Accept"
 msgstr "&დათანხმება"
 
 #: src/ArchInputDialog.cpp:42 src/BookmarkDialog.cpp:45
 #: src/BrowseInputDialog.cpp:48 src/ColorSelector.cpp:1032
-#: src/CommandWindow.cpp:65 src/CommandWindow.cpp:99 src/ConnectDialog.cpp:151
-#: src/ExecuteBox.cpp:43 src/File.cpp:151 src/FileDialog.cpp:250
+#: src/CommandWindow.cpp:65 src/CommandWindow.cpp:99 src/ConnectDialog.cpp:152
+#: src/ExecuteBox.cpp:43 src/File.cpp:434 src/FileDialog.cpp:250
 #: src/FontDialog.cpp:49 src/InputDialog.cpp:36 src/KeyBindings.cpp:86
 #: src/KeyBindingsDialog.cpp:34 src/HistInputDialog.cpp:64
 #: src/MessageBox.cpp:113 src/MessageBox.cpp:135 src/MessageBox.cpp:149
 #: src/MessageBox.cpp:159 src/MessageBox.cpp:172 src/OverwriteBox.cpp:55
 #: src/OverwriteBox.cpp:74 src/OverwriteBox.cpp:136 src/OverwriteBox.cpp:155
-#: src/Preferences.cpp:337 src/Properties.cpp:213 src/Properties.cpp:1010
+#: src/Preferences.cpp:338 src/Properties.cpp:213 src/Properties.cpp:1010
 #: src/RenameDialog.cpp:239 src/WriteWindow.cpp:219 src/foxhacks.cpp:743
 #: src/foxhacks.cpp:836
 msgid "&Cancel"
@@ -112,17 +112,17 @@ msgid "zst\tArchive format zst"
 msgstr "zst\tარქივის ფორმატი zst"
 
 #: src/ArchInputDialog.cpp:139 src/BrowseInputDialog.cpp:134
-#: src/FilePanel.cpp:5542 src/HistInputDialog.cpp:160 src/SearchPanel.cpp:2867
+#: src/FilePanel.cpp:6275 src/HistInputDialog.cpp:160 src/SearchPanel.cpp:2867
 #: src/XFileArchive.cpp:537 src/XFileArchive.cpp:1247
 msgid "Select a Destination Folder"
 msgstr "აირჩიეთ სამიზნე საქაღალდე"
 
 #: src/ArchInputDialog.cpp:143 src/BookmarkDialog.cpp:167
-#: src/BrowseInputDialog.cpp:150 src/FilePanel.cpp:5545
-#: src/HistInputDialog.cpp:180 src/Preferences.cpp:1319 src/Properties.cpp:2033
-#: src/SearchPanel.cpp:2870 src/SearchWindow.cpp:1418 src/WriteWindow.cpp:1688
+#: src/BrowseInputDialog.cpp:150 src/FilePanel.cpp:6278
+#: src/HistInputDialog.cpp:180 src/Preferences.cpp:1336 src/Properties.cpp:2033
+#: src/SearchPanel.cpp:2870 src/SearchWindow.cpp:1418 src/WriteWindow.cpp:1998
 #: src/XFileArchive.cpp:399 src/XFileArchive.cpp:540 src/XFileArchive.cpp:1250
-#: src/XFileImage.cpp:182 src/XFilePackage.cpp:351
+#: src/XFileImage.cpp:220 src/XFilePackage.cpp:351
 msgid "All Files"
 msgstr "ყველა ფაილი"
 
@@ -226,20 +226,20 @@ msgstr "\tსახელით"
 msgid "Clear\tReset history list"
 msgstr "გასუფთავება\tისტორიის სიის ჩამოყრა"
 
-#: src/ComboBox.cpp:906 src/DirPanel.cpp:1532 src/FilePanel.cpp:5172
-#: src/SearchPanel.cpp:2619 src/WriteWindow.cpp:901 src/WriteWindow.cpp:942
-#: src/XFileExplorer.cpp:1596
+#: src/ComboBox.cpp:906 src/DirPanel.cpp:1538 src/FilePanel.cpp:5905
+#: src/SearchPanel.cpp:2619 src/WriteWindow.cpp:1093 src/WriteWindow.cpp:1134
+#: src/XFileExplorer.cpp:1602
 msgid "&Copy"
 msgstr "&კოპირება"
 
-#: src/ComboBox.cpp:907 src/DirPanel.cpp:1533 src/FilePanel.cpp:5173
-#: src/SearchPanel.cpp:2620 src/XFileExplorer.cpp:1602
+#: src/ComboBox.cpp:907 src/DirPanel.cpp:1539 src/FilePanel.cpp:5906
+#: src/SearchPanel.cpp:2620 src/XFileExplorer.cpp:1608
 msgid "C&ut"
 msgstr "&ამოჭრა"
 
-#: src/ComboBox.cpp:908 src/DirPanel.cpp:1534 src/FilePanel.cpp:4988
-#: src/FilePanel.cpp:5034 src/FilePanel.cpp:5174 src/WriteWindow.cpp:913
-#: src/WriteWindow.cpp:944 src/XFileExplorer.cpp:1608
+#: src/ComboBox.cpp:908 src/DirPanel.cpp:1540 src/FilePanel.cpp:5721
+#: src/FilePanel.cpp:5767 src/FilePanel.cpp:5907 src/WriteWindow.cpp:1105
+#: src/WriteWindow.cpp:1136 src/XFileExplorer.cpp:1614
 msgid "&Paste"
 msgstr "&ჩასმა"
 
@@ -263,119 +263,116 @@ msgstr ""
 "მოითმინეთ...\n"
 "\n"
 
-#: src/CommandWindow.cpp:225 src/FilePanel.cpp:6216 src/SearchPanel.cpp:4584
+#: src/CommandWindow.cpp:225 src/FilePanel.cpp:6962 src/SearchPanel.cpp:4618
 #: src/SearchWindow.cpp:1054 src/XFileArchive.cpp:1621
-#: src/startupnotification.cpp:161 src/xfeutils.cpp:1905
+#: src/startupnotification.cpp:161 src/xfeutils.cpp:2036
 #, c-format
 msgid "Error: Fork failed: %s\n"
 msgstr "შეცდომა: ფორკი ჩავარდა: %s\n"
 
 #: src/CommandWindow.cpp:241 src/CommandWindow.cpp:245
-#: src/ConnectDialog.cpp:244 src/ConnectDialog.cpp:277
-#: src/ConnectDialog.cpp:297 src/ConnectDialog.cpp:309
-#: src/ConnectDialog.cpp:374 src/ConnectDialog.cpp:402
-#: src/ConnectDialog.cpp:433 src/ConnectDialog.cpp:445 src/DirList.cpp:958
-#: src/DirList.cpp:1005 src/DirPanel.cpp:750 src/DirPanel.cpp:821
-#: src/DirPanel.cpp:840 src/DirPanel.cpp:845 src/DirPanel.cpp:948
-#: src/DirPanel.cpp:967 src/DirPanel.cpp:972 src/DirPanel.cpp:1075
-#: src/DirPanel.cpp:1227 src/DirPanel.cpp:1232 src/DirPanel.cpp:1239
-#: src/DirPanel.cpp:1576 src/DirPanel.cpp:1581 src/DirPanel.cpp:1658
-#: src/DirPanel.cpp:1663 src/DirPanel.cpp:1775 src/DirPanel.cpp:2004
-#: src/DirPanel.cpp:2009 src/DirPanel.cpp:2109 src/DirPanel.cpp:2114
-#: src/DirPanel.cpp:2678 src/DirPanel.cpp:2927 src/DirPanel.cpp:2934
-#: src/DirPanel.cpp:2941 src/DirPanel.cpp:2948 src/DirPanel.cpp:2955
-#: src/DirPanel.cpp:2962 src/DirPanel.cpp:2969 src/DirPanel.cpp:3041
-#: src/DirPanel.cpp:3122 src/DirPanel.cpp:3283 src/DirPanel.cpp:3335
-#: src/DirPanel.cpp:3356 src/DirPanel.cpp:3410 src/DirPanel.cpp:3526
-#: src/DirPanel.cpp:3574 src/DirPanel.cpp:3607 src/DirPanel.cpp:3704
-#: src/DirPanel.cpp:3733 src/DirPanel.cpp:3738 src/DirPanel.cpp:3752
-#: src/DirPanel.cpp:3828 src/DirPanel.cpp:3845 src/DirPanel.cpp:3850
-#: src/DirPanel.cpp:3877 src/DirPanel.cpp:3881 src/DirPanel.cpp:3893
-#: src/DirPanel.cpp:3903 src/DirPanel.cpp:3908 src/DirPanel.cpp:3985
-#: src/DirPanel.cpp:4000 src/DirPanel.cpp:4036 src/DirPanel.cpp:4059
-#: src/DirPanel.cpp:4113 src/DirPanel.cpp:4117 src/DirPanel.cpp:4139
-#: src/DirPanel.cpp:4144 src/DirPanel.cpp:4187 src/DirPanel.cpp:4191
-#: src/DirPanel.cpp:4213 src/DirPanel.cpp:4218 src/File.cpp:337
-#: src/File.cpp:1129 src/File.cpp:1137 src/File.cpp:1146 src/File.cpp:1170
-#: src/File.cpp:1427 src/File.cpp:1434 src/File.cpp:1444 src/File.cpp:1504
-#: src/File.cpp:1529 src/File.cpp:1549 src/File.cpp:1557 src/File.cpp:1566
-#: src/File.cpp:1585 src/File.cpp:1738 src/File.cpp:1793 src/File.cpp:1801
-#: src/File.cpp:1820 src/File.cpp:1893 src/File.cpp:1897 src/File.cpp:2302
-#: src/File.cpp:2306 src/File.cpp:2326 src/File.cpp:2331 src/File.cpp:2491
-#: src/File.cpp:2499 src/File.cpp:2506 src/File.cpp:2548 src/FileDialog.cpp:436
-#: src/FileDialog.cpp:501 src/FileDialog.cpp:1144 src/FileDialog.cpp:1149
-#: src/FileDialog.cpp:1205 src/FileDialog.cpp:1215 src/FileDialog.cpp:1220
-#: src/FileDialog.cpp:1234 src/FileDialog.cpp:1239 src/FileList.cpp:911
-#: src/FileList.cpp:954 src/FileList.cpp:5845 src/FilePanel.cpp:1169
-#: src/FilePanel.cpp:1174 src/FilePanel.cpp:1194 src/FilePanel.cpp:1199
-#: src/FilePanel.cpp:1355 src/FilePanel.cpp:1578 src/FilePanel.cpp:2112
-#: src/FilePanel.cpp:2119 src/FilePanel.cpp:2126 src/FilePanel.cpp:2133
-#: src/FilePanel.cpp:2140 src/FilePanel.cpp:2147 src/FilePanel.cpp:2154
-#: src/FilePanel.cpp:2221 src/FilePanel.cpp:2302 src/FilePanel.cpp:2433
-#: src/FilePanel.cpp:2547 src/FilePanel.cpp:2606 src/FilePanel.cpp:2634
-#: src/FilePanel.cpp:2723 src/FilePanel.cpp:2733 src/FilePanel.cpp:2906
-#: src/FilePanel.cpp:2933 src/FilePanel.cpp:3109 src/FilePanel.cpp:3139
-#: src/FilePanel.cpp:3144 src/FilePanel.cpp:3160 src/FilePanel.cpp:3222
-#: src/FilePanel.cpp:3979 src/FilePanel.cpp:4028 src/FilePanel.cpp:4033
-#: src/FilePanel.cpp:4070 src/FilePanel.cpp:4075 src/FilePanel.cpp:4130
-#: src/FilePanel.cpp:4147 src/FilePanel.cpp:4152 src/FilePanel.cpp:4228
-#: src/FilePanel.cpp:4238 src/FilePanel.cpp:4243 src/FilePanel.cpp:4259
-#: src/FilePanel.cpp:4264 src/FilePanel.cpp:4332 src/FilePanel.cpp:4347
-#: src/FilePanel.cpp:5302 src/FilePanel.cpp:5307 src/FilePanel.cpp:5319
-#: src/FilePanel.cpp:5329 src/FilePanel.cpp:5334 src/FilePanel.cpp:5360
-#: src/FilePanel.cpp:5365 src/FilePanel.cpp:5510 src/FilePanel.cpp:5515
-#: src/FilePanel.cpp:5651 src/FilePanel.cpp:5704 src/FilePanel.cpp:5709
-#: src/FilePanel.cpp:5908 src/FilePanel.cpp:6201 src/FilePanel.cpp:6206
-#: src/FilePanel.cpp:6232 src/FilePanel.cpp:6237 src/FilePanel.cpp:6264
-#: src/FilePanel.cpp:6269 src/FilePanel.cpp:6343 src/FilePanel.cpp:6347
-#: src/FilePanel.cpp:6369 src/FilePanel.cpp:6374 src/FilePanel.cpp:6497
-#: src/FilePanel.cpp:6511 src/FilePanel.cpp:6528 src/FilePanel.cpp:6627
-#: src/FilePanel.cpp:6632 src/FilePanel.cpp:6680 src/FilePanel.cpp:6685
-#: src/KeyBindings.cpp:977 src/KeyBindings.cpp:997 src/KeyBindings.cpp:1017
-#: src/KeyBindings.cpp:1037 src/KeyBindings.cpp:1129 src/KeyBindings.cpp:1149
-#: src/KeyBindings.cpp:1241 src/KeyBindings.cpp:1261 src/KeyBindings.cpp:1353
-#: src/KeyBindings.cpp:1373 src/MessageBox.cpp:240 src/MessageBox.cpp:304
-#: src/Places.cpp:62 src/Places.cpp:1031 src/Places.cpp:1036
-#: src/Places.cpp:1054 src/Places.cpp:1088 src/Places.cpp:1093
-#: src/Preferences.cpp:1948 src/Properties.cpp:1494 src/Properties.cpp:1502
-#: src/Properties.cpp:1507 src/Properties.cpp:1581 src/Properties.cpp:1585
-#: src/Properties.cpp:1611 src/Properties.cpp:1663 src/Properties.cpp:1667
-#: src/Properties.cpp:1786 src/Properties.cpp:1790 src/Properties.cpp:1872
-#: src/Properties.cpp:1877 src/SearchPanel.cpp:515 src/SearchPanel.cpp:716
-#: src/SearchPanel.cpp:934 src/SearchPanel.cpp:939 src/SearchPanel.cpp:1843
-#: src/SearchPanel.cpp:1888 src/SearchPanel.cpp:2728 src/SearchPanel.cpp:2733
-#: src/SearchPanel.cpp:2978 src/SearchPanel.cpp:3031 src/SearchPanel.cpp:3185
-#: src/SearchPanel.cpp:3208 src/SearchPanel.cpp:3902 src/SearchPanel.cpp:3997
-#: src/SearchPanel.cpp:4004 src/SearchPanel.cpp:4011 src/SearchPanel.cpp:4018
-#: src/SearchPanel.cpp:4025 src/SearchPanel.cpp:4032 src/SearchPanel.cpp:4039
-#: src/SearchPanel.cpp:4106 src/SearchPanel.cpp:4185 src/SearchPanel.cpp:4341
-#: src/SearchPanel.cpp:4416 src/SearchPanel.cpp:4468 src/SearchPanel.cpp:4489
-#: src/SearchPanel.cpp:4569 src/SearchPanel.cpp:4574 src/SearchPanel.cpp:4600
-#: src/SearchPanel.cpp:4605 src/SearchPanel.cpp:4632 src/SearchPanel.cpp:4637
-#: src/SearchPanel.cpp:5003 src/SearchPanel.cpp:5017 src/SearchPanel.cpp:5034
-#: src/SearchWindow.cpp:1074 src/SearchWindow.cpp:1078
-#: src/SearchWindow.cpp:1203 src/WriteWindow.cpp:1199 src/WriteWindow.cpp:1207
-#: src/WriteWindow.cpp:1215 src/WriteWindow.cpp:1296 src/WriteWindow.cpp:1302
-#: src/WriteWindow.cpp:1315 src/WriteWindow.cpp:1322 src/WriteWindow.cpp:1344
-#: src/WriteWindow.cpp:1351 src/WriteWindow.cpp:2044 src/XFileExplorer.cpp:3832
-#: src/XFileExplorer.cpp:3837 src/XFileExplorer.cpp:3875
-#: src/XFileExplorer.cpp:3899 src/XFileExplorer.cpp:3904
-#: src/XFileExplorer.cpp:3923 src/XFileExplorer.cpp:3928
-#: src/XFileExplorer.cpp:4024 src/XFileExplorer.cpp:4776
-#: src/XFileExplorer.cpp:4781 src/XFileExplorer.cpp:4913
-#: src/XFileExplorer.cpp:4963 src/XFileExplorer.cpp:4968
-#: src/XFileExplorer.cpp:4980 src/XFileExplorer.cpp:4991
-#: src/XFileExplorer.cpp:4996 src/XFileExplorer.cpp:5673
-#: src/XFileExplorer.cpp:5678 src/XFileExplorer.cpp:5726
-#: src/XFileExplorer.cpp:5777 src/XFileExplorer.cpp:5782
-#: src/XFileExplorer.cpp:5824 src/XFileExplorer.cpp:5851
-#: src/XFileExplorer.cpp:5856 src/XFileExplorer.cpp:5909
-#: src/XFileExplorer.cpp:5914 src/XFileExplorer.cpp:5923
-#: src/XFileExplorer.cpp:6058 src/XFileExplorer.cpp:6063
-#: src/XFileExplorer.cpp:6079 src/XFileExplorer.cpp:6084
-#: src/XFileExplorer.cpp:6141 src/XFileExplorer.cpp:6737
-#: src/XFileExplorer.cpp:6811 src/XFileExplorer.cpp:6817
-#: src/XFileExplorer.cpp:6824 src/XFileArchive.cpp:469 src/XFileArchive.cpp:532
+#: src/ConnectDialog.cpp:286 src/ConnectDialog.cpp:306
+#: src/ConnectDialog.cpp:318 src/ConnectDialog.cpp:411
+#: src/ConnectDialog.cpp:442 src/ConnectDialog.cpp:454 src/DirList.cpp:948
+#: src/DirList.cpp:994 src/DirPanel.cpp:750 src/DirPanel.cpp:821
+#: src/DirPanel.cpp:846 src/DirPanel.cpp:851 src/DirPanel.cpp:954
+#: src/DirPanel.cpp:973 src/DirPanel.cpp:978 src/DirPanel.cpp:1081
+#: src/DirPanel.cpp:1233 src/DirPanel.cpp:1238 src/DirPanel.cpp:1245
+#: src/DirPanel.cpp:1587 src/DirPanel.cpp:1592 src/DirPanel.cpp:1669
+#: src/DirPanel.cpp:1674 src/DirPanel.cpp:1786 src/DirPanel.cpp:2015
+#: src/DirPanel.cpp:2020 src/DirPanel.cpp:2120 src/DirPanel.cpp:2125
+#: src/DirPanel.cpp:2695 src/DirPanel.cpp:2950 src/DirPanel.cpp:2957
+#: src/DirPanel.cpp:2964 src/DirPanel.cpp:2971 src/DirPanel.cpp:2978
+#: src/DirPanel.cpp:2985 src/DirPanel.cpp:2992 src/DirPanel.cpp:3069
+#: src/DirPanel.cpp:3148 src/DirPanel.cpp:3315 src/DirPanel.cpp:3366
+#: src/DirPanel.cpp:3386 src/DirPanel.cpp:3449 src/DirPanel.cpp:3579
+#: src/DirPanel.cpp:3627 src/DirPanel.cpp:3663 src/DirPanel.cpp:3768
+#: src/DirPanel.cpp:3797 src/DirPanel.cpp:3802 src/DirPanel.cpp:3816
+#: src/DirPanel.cpp:3895 src/DirPanel.cpp:3912 src/DirPanel.cpp:3917
+#: src/DirPanel.cpp:3944 src/DirPanel.cpp:3948 src/DirPanel.cpp:3960
+#: src/DirPanel.cpp:3970 src/DirPanel.cpp:3975 src/DirPanel.cpp:4052
+#: src/DirPanel.cpp:4067 src/DirPanel.cpp:4103 src/DirPanel.cpp:4126
+#: src/DirPanel.cpp:4180 src/DirPanel.cpp:4184 src/DirPanel.cpp:4206
+#: src/DirPanel.cpp:4211 src/DirPanel.cpp:4254 src/DirPanel.cpp:4258
+#: src/DirPanel.cpp:4280 src/DirPanel.cpp:4285 src/File.cpp:175
+#: src/File.cpp:286 src/File.cpp:620 src/File.cpp:1876 src/File.cpp:1883
+#: src/File.cpp:1893 src/File.cpp:1953 src/File.cpp:1978 src/File.cpp:2195
+#: src/File.cpp:2203 src/File.cpp:2222 src/File.cpp:2295 src/File.cpp:2299
+#: src/File.cpp:2704 src/File.cpp:2708 src/File.cpp:2728 src/File.cpp:2733
+#: src/File.cpp:2883 src/File.cpp:2891 src/File.cpp:2898 src/File.cpp:2940
+#: src/FileDialog.cpp:436 src/FileDialog.cpp:501 src/FileDialog.cpp:1144
+#: src/FileDialog.cpp:1149 src/FileDialog.cpp:1205 src/FileDialog.cpp:1215
+#: src/FileDialog.cpp:1220 src/FileDialog.cpp:1234 src/FileDialog.cpp:1239
+#: src/FileList.cpp:1888 src/FileList.cpp:1930 src/FileList.cpp:6708
+#: src/FilePanel.cpp:1892 src/FilePanel.cpp:1897 src/FilePanel.cpp:1917
+#: src/FilePanel.cpp:1922 src/FilePanel.cpp:2093 src/FilePanel.cpp:2316
+#: src/FilePanel.cpp:2857 src/FilePanel.cpp:2864 src/FilePanel.cpp:2871
+#: src/FilePanel.cpp:2878 src/FilePanel.cpp:2885 src/FilePanel.cpp:2892
+#: src/FilePanel.cpp:2899 src/FilePanel.cpp:2971 src/FilePanel.cpp:3050
+#: src/FilePanel.cpp:3190 src/FilePanel.cpp:3310 src/FilePanel.cpp:3368
+#: src/FilePanel.cpp:3395 src/FilePanel.cpp:3500 src/FilePanel.cpp:3510
+#: src/FilePanel.cpp:3675 src/FilePanel.cpp:3702 src/FilePanel.cpp:3864
+#: src/FilePanel.cpp:3894 src/FilePanel.cpp:3899 src/FilePanel.cpp:3915
+#: src/FilePanel.cpp:3972 src/FilePanel.cpp:4712 src/FilePanel.cpp:4761
+#: src/FilePanel.cpp:4766 src/FilePanel.cpp:4803 src/FilePanel.cpp:4808
+#: src/FilePanel.cpp:4863 src/FilePanel.cpp:4880 src/FilePanel.cpp:4885
+#: src/FilePanel.cpp:4961 src/FilePanel.cpp:4971 src/FilePanel.cpp:4976
+#: src/FilePanel.cpp:4992 src/FilePanel.cpp:4997 src/FilePanel.cpp:5065
+#: src/FilePanel.cpp:5080 src/FilePanel.cpp:6035 src/FilePanel.cpp:6040
+#: src/FilePanel.cpp:6052 src/FilePanel.cpp:6062 src/FilePanel.cpp:6067
+#: src/FilePanel.cpp:6093 src/FilePanel.cpp:6098 src/FilePanel.cpp:6243
+#: src/FilePanel.cpp:6248 src/FilePanel.cpp:6384 src/FilePanel.cpp:6437
+#: src/FilePanel.cpp:6442 src/FilePanel.cpp:6641 src/FilePanel.cpp:6947
+#: src/FilePanel.cpp:6952 src/FilePanel.cpp:6978 src/FilePanel.cpp:6983
+#: src/FilePanel.cpp:7010 src/FilePanel.cpp:7015 src/FilePanel.cpp:7089
+#: src/FilePanel.cpp:7093 src/FilePanel.cpp:7115 src/FilePanel.cpp:7120
+#: src/FilePanel.cpp:7243 src/FilePanel.cpp:7257 src/FilePanel.cpp:7274
+#: src/FilePanel.cpp:7373 src/FilePanel.cpp:7378 src/FilePanel.cpp:7426
+#: src/FilePanel.cpp:7431 src/KeyBindings.cpp:977 src/KeyBindings.cpp:997
+#: src/KeyBindings.cpp:1017 src/KeyBindings.cpp:1037 src/KeyBindings.cpp:1129
+#: src/KeyBindings.cpp:1149 src/KeyBindings.cpp:1241 src/KeyBindings.cpp:1261
+#: src/KeyBindings.cpp:1353 src/KeyBindings.cpp:1373 src/MessageBox.cpp:240
+#: src/MessageBox.cpp:304 src/Places.cpp:62 src/Places.cpp:1038
+#: src/Places.cpp:1043 src/Places.cpp:1061 src/Places.cpp:1095
+#: src/Places.cpp:1100 src/Preferences.cpp:1965 src/Properties.cpp:1494
+#: src/Properties.cpp:1502 src/Properties.cpp:1507 src/Properties.cpp:1581
+#: src/Properties.cpp:1585 src/Properties.cpp:1611 src/Properties.cpp:1663
+#: src/Properties.cpp:1667 src/Properties.cpp:1786 src/Properties.cpp:1790
+#: src/Properties.cpp:1872 src/Properties.cpp:1877 src/SearchPanel.cpp:515
+#: src/SearchPanel.cpp:716 src/SearchPanel.cpp:934 src/SearchPanel.cpp:939
+#: src/SearchPanel.cpp:1843 src/SearchPanel.cpp:1888 src/SearchPanel.cpp:2728
+#: src/SearchPanel.cpp:2733 src/SearchPanel.cpp:2978 src/SearchPanel.cpp:3036
+#: src/SearchPanel.cpp:3193 src/SearchPanel.cpp:3216 src/SearchPanel.cpp:3918
+#: src/SearchPanel.cpp:4013 src/SearchPanel.cpp:4020 src/SearchPanel.cpp:4027
+#: src/SearchPanel.cpp:4034 src/SearchPanel.cpp:4041 src/SearchPanel.cpp:4048
+#: src/SearchPanel.cpp:4055 src/SearchPanel.cpp:4126 src/SearchPanel.cpp:4203
+#: src/SearchPanel.cpp:4368 src/SearchPanel.cpp:4449 src/SearchPanel.cpp:4500
+#: src/SearchPanel.cpp:4520 src/SearchPanel.cpp:4603 src/SearchPanel.cpp:4608
+#: src/SearchPanel.cpp:4634 src/SearchPanel.cpp:4639 src/SearchPanel.cpp:4666
+#: src/SearchPanel.cpp:4671 src/SearchPanel.cpp:5037 src/SearchPanel.cpp:5051
+#: src/SearchPanel.cpp:5068 src/SearchWindow.cpp:1074 src/SearchWindow.cpp:1078
+#: src/SearchWindow.cpp:1203 src/WriteWindow.cpp:1441 src/WriteWindow.cpp:1449
+#: src/WriteWindow.cpp:1457 src/WriteWindow.cpp:1535 src/WriteWindow.cpp:1541
+#: src/WriteWindow.cpp:1554 src/WriteWindow.cpp:1561 src/WriteWindow.cpp:1583
+#: src/WriteWindow.cpp:1590 src/WriteWindow.cpp:2470 src/XFileExplorer.cpp:3840
+#: src/XFileExplorer.cpp:3845 src/XFileExplorer.cpp:3883
+#: src/XFileExplorer.cpp:3907 src/XFileExplorer.cpp:3912
+#: src/XFileExplorer.cpp:3931 src/XFileExplorer.cpp:3936
+#: src/XFileExplorer.cpp:4032 src/XFileExplorer.cpp:4829
+#: src/XFileExplorer.cpp:4834 src/XFileExplorer.cpp:5132
+#: src/XFileExplorer.cpp:5182 src/XFileExplorer.cpp:5187
+#: src/XFileExplorer.cpp:5199 src/XFileExplorer.cpp:5210
+#: src/XFileExplorer.cpp:5215 src/XFileExplorer.cpp:5920
+#: src/XFileExplorer.cpp:5925 src/XFileExplorer.cpp:5973
+#: src/XFileExplorer.cpp:6024 src/XFileExplorer.cpp:6029
+#: src/XFileExplorer.cpp:6071 src/XFileExplorer.cpp:6098
+#: src/XFileExplorer.cpp:6103 src/XFileExplorer.cpp:6156
+#: src/XFileExplorer.cpp:6161 src/XFileExplorer.cpp:6170
+#: src/XFileExplorer.cpp:6306 src/XFileExplorer.cpp:6311
+#: src/XFileExplorer.cpp:6327 src/XFileExplorer.cpp:6332
+#: src/XFileExplorer.cpp:6389 src/XFileExplorer.cpp:6985
+#: src/XFileExplorer.cpp:7059 src/XFileExplorer.cpp:7065
+#: src/XFileExplorer.cpp:7072 src/XFileArchive.cpp:469 src/XFileArchive.cpp:532
 #: src/XFileArchive.cpp:619 src/XFileArchive.cpp:642 src/XFileArchive.cpp:733
 #: src/XFileArchive.cpp:824 src/XFileArchive.cpp:888 src/XFileArchive.cpp:898
 #: src/XFileArchive.cpp:917 src/XFileArchive.cpp:1028 src/XFileArchive.cpp:1038
@@ -390,9 +387,9 @@ msgstr "შეცდომა: ფორკი ჩავარდა: %s\n"
 #: src/XFileArchive.cpp:1519 src/XFileArchive.cpp:1531
 #: src/XFileArchive.cpp:1543 src/XFileArchive.cpp:1555
 #: src/XFileArchive.cpp:1567 src/XFileArchive.cpp:1578
-#: src/XFileArchive.cpp:1640 src/XFileArchive.cpp:1644 src/XFileImage.cpp:1697
-#: src/XFileImage.cpp:1816 src/XFileImage.cpp:2015 src/XFileImage.cpp:2285
-#: src/XFileImage.cpp:2331 src/XFilePackage.cpp:396 src/XFilePackage.cpp:415
+#: src/XFileArchive.cpp:1640 src/XFileArchive.cpp:1644 src/XFileImage.cpp:1735
+#: src/XFileImage.cpp:1854 src/XFileImage.cpp:2053 src/XFileImage.cpp:2329
+#: src/XFileImage.cpp:2375 src/XFilePackage.cpp:396 src/XFilePackage.cpp:415
 #: src/XFilePackage.cpp:442 src/XFilePackage.cpp:465 src/XFilePackage.cpp:580
 #: src/XFilePackage.cpp:649 src/XFilePackage.cpp:681 src/XFilePackage.cpp:705
 #: src/XFilePackage.cpp:1029
@@ -426,57 +423,85 @@ msgstr ""
 "\n"
 ">>>> ბრძანების დასასრული <<<<"
 
-#: src/ConnectDialog.cpp:54
+#: src/ConnectDialog.cpp:55
 msgid "Server Details"
 msgstr "სერვერის დეტალები"
 
-#: src/ConnectDialog.cpp:61
+#: src/ConnectDialog.cpp:62
 msgid "Server:"
 msgstr "სერვერი:"
 
-#: src/ConnectDialog.cpp:72
+#: src/ConnectDialog.cpp:73
 msgid "PORT:"
 msgstr "პორტი:"
 
-#: src/ConnectDialog.cpp:81 src/Properties.cpp:721 src/Properties.cpp:1026
+#: src/ConnectDialog.cpp:82 src/Properties.cpp:721 src/Properties.cpp:1026
 msgid "Type:"
 msgstr "ტიპი:"
 
-#: src/ConnectDialog.cpp:85 src/ConnectDialog.cpp:210 src/ConnectDialog.cpp:544
-#: src/ConnectDialog.cpp:582
+#: src/ConnectDialog.cpp:86 src/ConnectDialog.cpp:220 src/ConnectDialog.cpp:666
+#: src/ConnectDialog.cpp:713
 msgid "Windows share"
 msgstr "ფანჯრის გაზიარება"
 
-#: src/ConnectDialog.cpp:86 src/ConnectDialog.cpp:216 src/ConnectDialog.cpp:557
-#: src/ConnectDialog.cpp:595
+#: src/ConnectDialog.cpp:87 src/ConnectDialog.cpp:226 src/ConnectDialog.cpp:679
+#: src/ConnectDialog.cpp:726
 msgid "SSH"
 msgstr "SSH"
 
-#: src/ConnectDialog.cpp:92
+#: src/ConnectDialog.cpp:93
 msgid "Share:"
 msgstr "გაზიარება:"
 
-#: src/ConnectDialog.cpp:103
+#: src/ConnectDialog.cpp:104
 msgid "User Details"
 msgstr "მომხმარებლის დეტალები"
 
-#: src/ConnectDialog.cpp:110
+#: src/ConnectDialog.cpp:111
 msgid "Domain name:"
 msgstr "დომეინის სახელი:"
 
-#: src/ConnectDialog.cpp:121
+#: src/ConnectDialog.cpp:122
 msgid "User name:"
 msgstr "მომხმარებელი:"
 
-#: src/ConnectDialog.cpp:132
+#: src/ConnectDialog.cpp:133
 msgid "Password:"
 msgstr "პაროლი:"
 
-#: src/ConnectDialog.cpp:139
+#: src/ConnectDialog.cpp:140
 msgid "Save password"
 msgstr "პაროლის შენახვა"
 
-#: src/ConnectDialog.cpp:244 src/ConnectDialog.cpp:374
+#: src/ConnectDialog.cpp:254 src/ConnectDialog.cpp:351
+#: src/ConnectDialog.cpp:384 src/ConnectDialog.cpp:495 src/DirList.cpp:1699
+#: src/DirPanel.cpp:2038 src/DirPanel.cpp:3395 src/DirPanel.cpp:3509
+#: src/DirPanel.cpp:3540 src/DirPanel.cpp:3877 src/DirPanel.cpp:3884
+#: src/File.cpp:977 src/FileDialog.cpp:1114 src/FileDialog.cpp:1122
+#: src/FileDialog.cpp:1184 src/FileDialog.cpp:1192 src/FilePanel.cpp:221
+#: src/FilePanel.cpp:2191 src/FilePanel.cpp:2413 src/FilePanel.cpp:2769
+#: src/FilePanel.cpp:2838 src/FilePanel.cpp:3178 src/FilePanel.cpp:3404
+#: src/FilePanel.cpp:4217 src/FilePanel.cpp:4438 src/FilePanel.cpp:4552
+#: src/FilePanel.cpp:4585 src/FilePanel.cpp:4845 src/FilePanel.cpp:4852
+#: src/FilePanel.cpp:4942 src/FilePanel.cpp:4949 src/FilePanel.cpp:5055
+#: src/FilePanel.cpp:5341 src/FilePanel.cpp:5393 src/FilePanel.cpp:5485
+#: src/FilePanel.cpp:6153 src/Preferences.cpp:1165 src/Preferences.cpp:1184
+#: src/Preferences.cpp:1224 src/Preferences.cpp:1243 src/Properties.cpp:1466
+#: src/Properties.cpp:1479 src/Properties.cpp:1484 src/Properties.cpp:1568
+#: src/Properties.cpp:1598 src/Properties.cpp:1650 src/Properties.cpp:1774
+#: src/Properties.cpp:1805 src/Properties.cpp:1860 src/SearchPanel.cpp:616
+#: src/SearchPanel.cpp:816 src/SearchPanel.cpp:895 src/SearchPanel.cpp:973
+#: src/SearchPanel.cpp:1050 src/SearchPanel.cpp:1142 src/SearchPanel.cpp:1381
+#: src/SearchPanel.cpp:1595 src/SearchPanel.cpp:1708 src/SearchPanel.cpp:1741
+#: src/SearchPanel.cpp:2768 src/SearchPanel.cpp:3469 src/SearchPanel.cpp:3905
+#: src/SearchPanel.cpp:3988 src/SearchPanel.cpp:3995 src/SearchPanel.cpp:4357
+#: src/SearchPanel.cpp:4529 src/WriteWindow.cpp:1522 src/XFileExplorer.cpp:3796
+#: src/XFileExplorer.cpp:3812 src/XFileArchive.cpp:1087
+#: src/XFileArchive.cpp:1108 src/XFileArchive.cpp:1356
+msgid "Warning"
+msgstr "გაფრთხილება"
+
+#: src/ConnectDialog.cpp:254 src/ConnectDialog.cpp:384
 msgid ""
 "Password cannot be retrieved because the secret-tool utility was not found "
 "on your system.\n"
@@ -490,11 +515,11 @@ msgstr ""
 "დააყენეთ პაკეტი, რომელიც შიეცავს პროგრამას secret-tool (libsecret-tools "
 "Debian-ზე, libsecret RedHat-ზე)..."
 
-#: src/ConnectDialog.cpp:277 src/ConnectDialog.cpp:402
+#: src/ConnectDialog.cpp:286 src/ConnectDialog.cpp:411
 msgid "Connection failed, please check your parameters..."
 msgstr "დაკავშირება ჩავარდა. შეამოწმეთ პარამეტრები..."
 
-#: src/ConnectDialog.cpp:297 src/ConnectDialog.cpp:433
+#: src/ConnectDialog.cpp:306 src/ConnectDialog.cpp:442
 msgid ""
 "gio command was not found on your system.\n"
 "\n"
@@ -504,46 +529,7 @@ msgstr ""
 "\n"
 "სერვერთან დასაკავშირებლად დააყენეთ gio და gvfs..."
 
-#: src/ConnectDialog.cpp:341 src/ConnectDialog.cpp:485 src/DirList.cpp:835
-#: src/DirList.cpp:839 src/DirList.cpp:967 src/DirList.cpp:1014
-#: src/DirList.cpp:1718 src/DirPanel.cpp:2027 src/DirPanel.cpp:3010
-#: src/DirPanel.cpp:3049 src/DirPanel.cpp:3082 src/DirPanel.cpp:3130
-#: src/DirPanel.cpp:3170 src/DirPanel.cpp:3187 src/DirPanel.cpp:3292
-#: src/DirPanel.cpp:3344 src/DirPanel.cpp:3365 src/DirPanel.cpp:3470
-#: src/DirPanel.cpp:3497 src/DirPanel.cpp:3582 src/DirPanel.cpp:3614
-#: src/DirPanel.cpp:3768 src/DirPanel.cpp:3810 src/DirPanel.cpp:3817
-#: src/FileDialog.cpp:1114 src/FileDialog.cpp:1122 src/FileDialog.cpp:1184
-#: src/FileDialog.cpp:1192 src/FileList.cpp:784 src/FileList.cpp:788
-#: src/FileList.cpp:920 src/FileList.cpp:963 src/FilePanel.cpp:1453
-#: src/FilePanel.cpp:1675 src/FilePanel.cpp:2024 src/FilePanel.cpp:2093
-#: src/FilePanel.cpp:2190 src/FilePanel.cpp:2229 src/FilePanel.cpp:2262
-#: src/FilePanel.cpp:2310 src/FilePanel.cpp:2349 src/FilePanel.cpp:2366
-#: src/FilePanel.cpp:2421 src/FilePanel.cpp:2556 src/FilePanel.cpp:2615
-#: src/FilePanel.cpp:2643 src/FilePanel.cpp:2942 src/FilePanel.cpp:3176
-#: src/FilePanel.cpp:3474 src/FilePanel.cpp:3705 src/FilePanel.cpp:3819
-#: src/FilePanel.cpp:3852 src/FilePanel.cpp:4112 src/FilePanel.cpp:4119
-#: src/FilePanel.cpp:4209 src/FilePanel.cpp:4216 src/FilePanel.cpp:4322
-#: src/FilePanel.cpp:4608 src/FilePanel.cpp:4660 src/FilePanel.cpp:4752
-#: src/FilePanel.cpp:5420 src/Preferences.cpp:1148 src/Preferences.cpp:1167
-#: src/Preferences.cpp:1207 src/Preferences.cpp:1226 src/Properties.cpp:1466
-#: src/Properties.cpp:1479 src/Properties.cpp:1484 src/Properties.cpp:1568
-#: src/Properties.cpp:1598 src/Properties.cpp:1650 src/Properties.cpp:1774
-#: src/Properties.cpp:1805 src/Properties.cpp:1860 src/SearchPanel.cpp:616
-#: src/SearchPanel.cpp:816 src/SearchPanel.cpp:895 src/SearchPanel.cpp:973
-#: src/SearchPanel.cpp:1050 src/SearchPanel.cpp:1142 src/SearchPanel.cpp:1381
-#: src/SearchPanel.cpp:1595 src/SearchPanel.cpp:1708 src/SearchPanel.cpp:1741
-#: src/SearchPanel.cpp:2768 src/SearchPanel.cpp:3217 src/SearchPanel.cpp:3456
-#: src/SearchPanel.cpp:3889 src/SearchPanel.cpp:3972 src/SearchPanel.cpp:3979
-#: src/SearchPanel.cpp:4075 src/SearchPanel.cpp:4113 src/SearchPanel.cpp:4145
-#: src/SearchPanel.cpp:4192 src/SearchPanel.cpp:4230 src/SearchPanel.cpp:4247
-#: src/SearchPanel.cpp:4330 src/SearchPanel.cpp:4425 src/SearchPanel.cpp:4477
-#: src/SearchPanel.cpp:4498 src/XFileExplorer.cpp:3788
-#: src/XFileExplorer.cpp:3804 src/XFileArchive.cpp:1087
-#: src/XFileArchive.cpp:1108 src/XFileArchive.cpp:1356
-msgid "Warning"
-msgstr "გაფრთხილება"
-
-#: src/ConnectDialog.cpp:341 src/ConnectDialog.cpp:485
+#: src/ConnectDialog.cpp:351 src/ConnectDialog.cpp:495 src/FilePanel.cpp:221
 msgid ""
 "Password cannot be saved because the secret-tool utility was not found on "
 "your system.\n"
@@ -557,158 +543,158 @@ msgstr ""
 "დააყენეთ პაკეტი, რომელიც შიეცავს პროგრამას secret-tool (libsecret-tools "
 "Debian-ზე, libsecret RedHat-ზე)..."
 
-#: src/DirList.cpp:749 src/FileList.cpp:698
+#: src/DirList.cpp:743 src/FileList.cpp:1674
 msgid "Copy Here"
 msgstr "აქ ჩაკოპირება"
 
-#: src/DirList.cpp:750 src/FileList.cpp:699
+#: src/DirList.cpp:744 src/FileList.cpp:1675
 msgid "Move Here"
 msgstr "აქ გადმოტანა"
 
-#: src/DirList.cpp:751 src/FileList.cpp:700
+#: src/DirList.cpp:745 src/FileList.cpp:1676
 msgid "Link Here"
 msgstr "აქ ბმულის შექმნა"
 
-#: src/DirList.cpp:753 src/FileList.cpp:702
+#: src/DirList.cpp:747 src/FileList.cpp:1678
 msgid "Cancel"
 msgstr "გაუქმება"
 
-#: src/DirList.cpp:793 src/DirPanel.cpp:2999 src/DirPanel.cpp:3159
-#: src/FileList.cpp:742 src/FilePanel.cpp:2338 src/SearchPanel.cpp:4219
+#: src/DirList.cpp:789 src/DirPanel.cpp:3028 src/DirPanel.cpp:3190
+#: src/FileList.cpp:1720 src/FilePanel.cpp:3091 src/SearchPanel.cpp:4242
 msgid "Copy Files"
 msgstr "ფაილების კოპირება"
 
-#: src/DirList.cpp:798 src/DirPanel.cpp:3071 src/DirPanel.cpp:3176
-#: src/FileList.cpp:747 src/FilePanel.cpp:2251 src/FilePanel.cpp:2355
-#: src/SearchPanel.cpp:4134 src/SearchPanel.cpp:4236
+#: src/DirList.cpp:794 src/DirPanel.cpp:3098 src/DirPanel.cpp:3206
+#: src/FileList.cpp:1725 src/FilePanel.cpp:3000 src/FilePanel.cpp:3107
+#: src/SearchPanel.cpp:4153 src/SearchPanel.cpp:4258
 msgid "Move Files"
 msgstr "ფაილების გადატანა"
 
-#: src/DirList.cpp:803 src/FileList.cpp:752
+#: src/DirList.cpp:799 src/FileList.cpp:1730
 msgid "Symlink Files"
 msgstr "სიმბმული ფაილები"
 
-#: src/DirList.cpp:835 src/DirList.cpp:1014 src/DirPanel.cpp:3010
-#: src/DirPanel.cpp:3049 src/DirPanel.cpp:3170 src/DirPanel.cpp:3292
-#: src/FileList.cpp:784 src/FileList.cpp:963 src/FilePanel.cpp:2190
-#: src/FilePanel.cpp:2229 src/FilePanel.cpp:2349 src/FilePanel.cpp:2556
-#: src/SearchPanel.cpp:4075 src/SearchPanel.cpp:4113 src/SearchPanel.cpp:4230
-#: src/SearchPanel.cpp:4425
+#: src/DirList.cpp:826 src/DirList.cpp:1002 src/DirPanel.cpp:3038
+#: src/DirPanel.cpp:3076 src/DirPanel.cpp:3200 src/DirPanel.cpp:3323
+#: src/FileList.cpp:1762 src/FileList.cpp:1938 src/FilePanel.cpp:2940
+#: src/FilePanel.cpp:2978 src/FilePanel.cpp:3101 src/FilePanel.cpp:3318
+#: src/SearchPanel.cpp:4095 src/SearchPanel.cpp:4132 src/SearchPanel.cpp:4252
+#: src/SearchPanel.cpp:4457
 msgid "Copy file operation cancelled!"
 msgstr "ფაილის კოპირების ოპერაცია გაუქმდა!"
 
-#: src/DirList.cpp:839 src/DirList.cpp:967 src/DirPanel.cpp:3082
-#: src/DirPanel.cpp:3130 src/DirPanel.cpp:3187 src/DirPanel.cpp:3344
-#: src/FileList.cpp:788 src/FileList.cpp:920 src/FilePanel.cpp:2262
-#: src/FilePanel.cpp:2310 src/FilePanel.cpp:2366 src/FilePanel.cpp:2615
-#: src/SearchPanel.cpp:4145 src/SearchPanel.cpp:4192 src/SearchPanel.cpp:4247
-#: src/SearchPanel.cpp:4477
+#: src/DirList.cpp:830 src/DirList.cpp:956 src/DirPanel.cpp:3108
+#: src/DirPanel.cpp:3155 src/DirPanel.cpp:3216 src/DirPanel.cpp:3374
+#: src/FileList.cpp:1766 src/FileList.cpp:1896 src/FilePanel.cpp:3010
+#: src/FilePanel.cpp:3057 src/FilePanel.cpp:3117 src/FilePanel.cpp:3376
+#: src/SearchPanel.cpp:4163 src/SearchPanel.cpp:4209 src/SearchPanel.cpp:4268
+#: src/SearchPanel.cpp:4508
 msgid "Move file operation cancelled!"
 msgstr "ფაილის გადატანის ოპერაცია გაუქმდა!"
 
-#: src/DirList.cpp:866 src/DirPanel.cpp:2775 src/FileList.cpp:815
-#: src/FilePanel.cpp:1897 src/FilePanel.cpp:1936 src/SearchPanel.cpp:3820
-#: src/WriteWindow.cpp:747
+#: src/DirList.cpp:857 src/DirPanel.cpp:2798 src/FileList.cpp:1793
+#: src/FilePanel.cpp:2642 src/FilePanel.cpp:2681 src/SearchPanel.cpp:3836
+#: src/WriteWindow.cpp:940
 msgid "Copy"
 msgstr "კოპირება"
 
-#: src/DirList.cpp:874 src/FileList.cpp:823
+#: src/DirList.cpp:865 src/FileList.cpp:1801
 #, c-format
 msgid "Copy %s files/folders from: %s"
 msgstr "%s ფაილის/საქაღალდის კოპირება საიდან: %s"
 
-#: src/DirList.cpp:879 src/DirPanel.cpp:2834 src/DirPanel.cpp:2840
-#: src/DirPanel.cpp:2850 src/DirPanel.cpp:2860 src/FileList.cpp:829
-#: src/FilePanel.cpp:1951 src/FilePanel.cpp:1957 src/FilePanel.cpp:1967
-#: src/FilePanel.cpp:1977 src/SearchPanel.cpp:3835 src/SearchPanel.cpp:3841
+#: src/DirList.cpp:870 src/DirPanel.cpp:2857 src/DirPanel.cpp:2863
+#: src/DirPanel.cpp:2873 src/DirPanel.cpp:2883 src/FileList.cpp:1807
+#: src/FilePanel.cpp:2696 src/FilePanel.cpp:2702 src/FilePanel.cpp:2712
+#: src/FilePanel.cpp:2722 src/SearchPanel.cpp:3851 src/SearchPanel.cpp:3857
 msgid "Move"
 msgstr "გადატანა"
 
-#: src/DirList.cpp:887 src/FileList.cpp:837
+#: src/DirList.cpp:878 src/FileList.cpp:1815
 #, c-format
 msgid "Move %s files/folders from: %s"
 msgstr "%s ფაილის/საქაღალდის გადატანა საიდან: %s"
 
-#: src/DirList.cpp:892 src/DirPanel.cpp:2870 src/DirPanel.cpp:3136
-#: src/DirPanel.cpp:3193 src/FileList.cpp:843 src/FilePanel.cpp:1987
-#: src/FilePanel.cpp:2316 src/FilePanel.cpp:2372 src/FilePanel.cpp:4352
-#: src/SearchPanel.cpp:3851 src/SearchPanel.cpp:4197 src/SearchPanel.cpp:4253
+#: src/DirList.cpp:883 src/DirPanel.cpp:2893 src/DirPanel.cpp:3161
+#: src/DirPanel.cpp:3222 src/FileList.cpp:1821 src/FilePanel.cpp:2732
+#: src/FilePanel.cpp:3063 src/FilePanel.cpp:3123 src/FilePanel.cpp:5085
+#: src/SearchPanel.cpp:3867 src/SearchPanel.cpp:4214 src/SearchPanel.cpp:4274
 msgid "Symlink"
 msgstr "სიმბმული"
 
-#: src/DirList.cpp:897 src/DirPanel.cpp:2896 src/FileList.cpp:848
-#: src/FilePanel.cpp:2038 src/SearchPanel.cpp:3916
+#: src/DirList.cpp:888 src/DirPanel.cpp:2919 src/FileList.cpp:1826
+#: src/FilePanel.cpp:2783 src/SearchPanel.cpp:3932
 msgid "To:"
 msgstr "სადამდე:"
 
-#: src/DirList.cpp:959 src/DirPanel.cpp:3122 src/DirPanel.cpp:3336
-#: src/FileList.cpp:912 src/FilePanel.cpp:2302 src/FilePanel.cpp:2607
-#: src/SearchPanel.cpp:4185 src/SearchPanel.cpp:4469
+#: src/DirList.cpp:949 src/DirPanel.cpp:3148 src/DirPanel.cpp:3367
+#: src/FileList.cpp:1889 src/FilePanel.cpp:3050 src/FilePanel.cpp:3369
+#: src/SearchPanel.cpp:4203 src/SearchPanel.cpp:4501
 msgid "An error has occurred during the move file operation!"
 msgstr "ფაილის გადატანის ოპერაციის მიმდინარეობისას აღმოჩენილია შეცდომა!"
 
-#: src/DirList.cpp:1006 src/DirPanel.cpp:3041 src/DirPanel.cpp:3284
-#: src/FileList.cpp:955 src/FilePanel.cpp:2221 src/FilePanel.cpp:2548
-#: src/SearchPanel.cpp:4106 src/SearchPanel.cpp:4417
+#: src/DirList.cpp:995 src/DirPanel.cpp:3069 src/DirPanel.cpp:3316
+#: src/FileList.cpp:1931 src/FilePanel.cpp:2971 src/FilePanel.cpp:3311
+#: src/SearchPanel.cpp:4126 src/SearchPanel.cpp:4450
 msgid "An error has occurred during the copy file operation!"
 msgstr "ფაილის კოპირების ოპერაციის მიმდინარეობისას აღმოჩენილია შეცდომა!"
 
-#: src/DirList.cpp:1718 src/XFileExplorer.cpp:3804
+#: src/DirList.cpp:1699 src/XFileExplorer.cpp:3812
 #, c-format
 msgid "Mount point %s is not responding..."
 msgstr "მიმაგრების წერტილი %s არ პასუხობს..."
 
-#: src/DirList.cpp:2162 src/FileList.cpp:6373 src/FileList.cpp:6379
-#: src/FileList.cpp:6483 src/FileList.cpp:7258 src/FileList.cpp:7264
-#: src/FileList.cpp:7386 src/Properties.cpp:468 src/Properties.cpp:592
+#: src/DirList.cpp:2161 src/FileList.cpp:7218 src/FileList.cpp:7224
+#: src/FileList.cpp:7328 src/FileList.cpp:7993 src/FileList.cpp:7999
+#: src/FileList.cpp:8121 src/Properties.cpp:468 src/Properties.cpp:592
 #: src/Properties.cpp:1164 src/RenameDialog.cpp:249 src/SearchPanel.cpp:2088
 #: src/SearchPanel.cpp:2094 src/SearchWindow.cpp:218
 msgid "Folder"
 msgstr "საქაღალდე"
 
-#: src/DirList.cpp:2197 src/DirList.cpp:2214 src/FileList.cpp:6651
-#: src/FileList.cpp:7559 src/FileList.cpp:7576 src/Properties.cpp:701
+#: src/DirList.cpp:2196 src/DirList.cpp:2213 src/FileList.cpp:7412
+#: src/FileList.cpp:8210 src/FileList.cpp:8227 src/Properties.cpp:701
 #: src/SearchPanel.cpp:2211
 msgid "Mount Point"
 msgstr "მიმაგრების წერტილი"
 
-#: src/DirList.cpp:2252
+#: src/DirList.cpp:2251
 msgid "Link to Folder"
 msgstr "ბმული საქაღალდეზე"
 
-#: src/DirList.cpp:2847
+#: src/DirList.cpp:2846
 msgid "Root Folder"
 msgstr "Root საქაღალდე"
 
-#: src/DirList.cpp:2881 src/DirList.cpp:2888
+#: src/DirList.cpp:2880 src/DirList.cpp:2887
 msgid "Name: "
 msgstr "სახელი: "
 
-#: src/DirList.cpp:2881 src/DirList.cpp:2888
+#: src/DirList.cpp:2880 src/DirList.cpp:2887
 msgid "Size in root: "
 msgstr "ზომა ძირითად საქაღალდეში: "
 
-#: src/DirList.cpp:2881 src/DirList.cpp:2888
+#: src/DirList.cpp:2880 src/DirList.cpp:2887
 msgid "Type: "
 msgstr "ტიპი: "
 
-#: src/DirList.cpp:2882 src/DirList.cpp:2889
+#: src/DirList.cpp:2881 src/DirList.cpp:2888
 msgid "Modified date: "
 msgstr "ცვლილების თარიღი: "
 
-#: src/DirList.cpp:2882 src/DirList.cpp:2890
+#: src/DirList.cpp:2881 src/DirList.cpp:2889
 msgid "User: "
 msgstr "მომხმარებელი: "
 
-#: src/DirList.cpp:2883 src/DirList.cpp:2890
+#: src/DirList.cpp:2882 src/DirList.cpp:2889
 msgid "Group: "
 msgstr "დაჯგუფება: "
 
-#: src/DirList.cpp:2884 src/DirList.cpp:2891
+#: src/DirList.cpp:2883 src/DirList.cpp:2890
 msgid "Permissions: "
 msgstr "წვდომები: "
 
-#: src/DirList.cpp:2889
+#: src/DirList.cpp:2888
 msgid "Deletion date: "
 msgstr "წაშლის თარიღი: "
 
@@ -716,7 +702,7 @@ msgstr "წაშლის თარიღი: "
 msgid "Folders"
 msgstr "საქაღალდეები"
 
-#: src/DirPanel.cpp:516 src/Preferences.cpp:383 src/Preferences.cpp:409
+#: src/DirPanel.cpp:516 src/Preferences.cpp:386 src/Preferences.cpp:412
 msgid "Places"
 msgstr "ადგილები"
 
@@ -728,7 +714,7 @@ msgstr "მიმაგრების წერტილები"
 msgid "Bookmarks"
 msgstr "სანიშნეები"
 
-#: src/DirPanel.cpp:538 src/Preferences.cpp:384 src/Preferences.cpp:410
+#: src/DirPanel.cpp:538 src/Preferences.cpp:387 src/Preferences.cpp:413
 msgid "Tree"
 msgstr "ხე"
 
@@ -740,485 +726,485 @@ msgstr "დამალული საქაღალდეების ჩვ�
 msgid "Hide hidden Folders"
 msgstr "დამალული საქაღალდეების დამალვა"
 
-#: src/DirPanel.cpp:618 src/DirPanel.cpp:4557 src/DirPanel.cpp:4597
+#: src/DirPanel.cpp:618 src/DirPanel.cpp:4624 src/DirPanel.cpp:4664
 msgid "Free space:"
 msgstr "თავისუფალი ადგილი:"
 
-#: src/DirPanel.cpp:699 src/FilePanel.cpp:478
+#: src/DirPanel.cpp:699 src/FilePanel.cpp:1196
 msgid "Panel is active"
 msgstr "პანელი აქტიურია"
 
-#: src/DirPanel.cpp:719 src/FilePanel.cpp:506
+#: src/DirPanel.cpp:719 src/FilePanel.cpp:1223
 msgid "Activate panel"
 msgstr "პანელის გააქტიურება"
 
-#: src/DirPanel.cpp:750 src/DirPanel.cpp:845 src/DirPanel.cpp:972
-#: src/DirPanel.cpp:1232 src/DirPanel.cpp:1239 src/DirPanel.cpp:1581
-#: src/DirPanel.cpp:1663 src/DirPanel.cpp:1775 src/FileDialog.cpp:436
-#: src/FileDialog.cpp:501 src/FilePanel.cpp:1355 src/FilePanel.cpp:1578
+#: src/DirPanel.cpp:750 src/DirPanel.cpp:851 src/DirPanel.cpp:978
+#: src/DirPanel.cpp:1238 src/DirPanel.cpp:1245 src/DirPanel.cpp:1592
+#: src/DirPanel.cpp:1674 src/DirPanel.cpp:1786 src/FileDialog.cpp:436
+#: src/FileDialog.cpp:501 src/FilePanel.cpp:2093 src/FilePanel.cpp:2316
 #: src/SearchPanel.cpp:515 src/SearchPanel.cpp:716 src/SearchPanel.cpp:1888
-#: src/XFileExplorer.cpp:4781 src/XFileImage.cpp:2285 src/XFileImage.cpp:2331
+#: src/XFileExplorer.cpp:4834 src/XFileImage.cpp:2329 src/XFileImage.cpp:2375
 #, c-format
 msgid " Permission to: %s denied."
 msgstr " წვდომა ელემენტზე: %s აკრძალულია."
 
-#: src/DirPanel.cpp:821 src/DirPanel.cpp:948 src/DirPanel.cpp:1075
-#: src/DirPanel.cpp:3893 src/FilePanel.cpp:5319 src/WriteWindow.cpp:2044
-#: src/XFileExplorer.cpp:4913 src/XFileExplorer.cpp:4980
-#: src/XFileExplorer.cpp:5726 src/XFileArchive.cpp:917
+#: src/DirPanel.cpp:821 src/DirPanel.cpp:954 src/DirPanel.cpp:1081
+#: src/DirPanel.cpp:3960 src/FilePanel.cpp:6052 src/WriteWindow.cpp:2470
+#: src/XFileExplorer.cpp:5132 src/XFileExplorer.cpp:5199
+#: src/XFileExplorer.cpp:5973 src/XFileArchive.cpp:917
 #: src/XFileArchive.cpp:1057 src/XFileArchive.cpp:1210
-#: src/XFileArchive.cpp:1282 src/XFileImage.cpp:2015
+#: src/XFileArchive.cpp:1282 src/XFileImage.cpp:2053
 #, c-format
 msgid "Can't execute command %s"
 msgstr "ბრძანების %s შესრულება შეუძლებელია"
 
-#: src/DirPanel.cpp:840 src/DirPanel.cpp:967 src/DirPanel.cpp:1227
-#: src/DirPanel.cpp:1576 src/DirPanel.cpp:1658 src/DirPanel.cpp:2934
-#: src/DirPanel.cpp:2962 src/FilePanel.cpp:2112 src/FilePanel.cpp:2133
-#: src/Properties.cpp:1502 src/SearchPanel.cpp:4004 src/SearchPanel.cpp:4032
-#: src/XFileExplorer.cpp:4776
+#: src/DirPanel.cpp:846 src/DirPanel.cpp:973 src/DirPanel.cpp:1233
+#: src/DirPanel.cpp:1587 src/DirPanel.cpp:1669 src/DirPanel.cpp:2957
+#: src/DirPanel.cpp:2985 src/FilePanel.cpp:2857 src/FilePanel.cpp:2878
+#: src/Properties.cpp:1502 src/SearchPanel.cpp:4020 src/SearchPanel.cpp:4048
+#: src/XFileExplorer.cpp:4829
 #, c-format
 msgid "Folder %s doesn't exist"
 msgstr "საქაღალდე %s არ არსებობს"
 
-#: src/DirPanel.cpp:1108
+#: src/DirPanel.cpp:1114
 msgid "Modify Bookmark"
 msgstr "სანიშნეს ჩასწორება"
 
-#: src/DirPanel.cpp:1108 src/DirPanel.cpp:1185 src/FilePanel.cpp:4395
-#: src/XFileExplorer.cpp:4624
+#: src/DirPanel.cpp:1114 src/DirPanel.cpp:1191 src/FilePanel.cpp:5128
+#: src/XFileExplorer.cpp:4677
 msgid "Name:"
 msgstr "სახელი:"
 
-#: src/DirPanel.cpp:1109 src/DirPanel.cpp:1186 src/FilePanel.cpp:4396
-#: src/XFileExplorer.cpp:4625
+#: src/DirPanel.cpp:1115 src/DirPanel.cpp:1192 src/FilePanel.cpp:5129
+#: src/XFileExplorer.cpp:4678
 msgid "Icon:"
 msgstr "ხატულა:"
 
-#: src/DirPanel.cpp:1122 src/DirPanel.cpp:1191 src/FilePanel.cpp:4401
-#: src/Properties.cpp:712 src/Properties.cpp:727 src/XFileExplorer.cpp:4630
+#: src/DirPanel.cpp:1128 src/DirPanel.cpp:1197 src/FilePanel.cpp:5134
+#: src/Properties.cpp:712 src/Properties.cpp:727 src/XFileExplorer.cpp:4683
 msgid "Location:"
 msgstr "მდებარეობა:"
 
-#: src/DirPanel.cpp:1161
+#: src/DirPanel.cpp:1167
 #, c-format
 msgid "Remove bookmark '%s' ?"
 msgstr "წავშალო სანიშნე '%s' ?"
 
-#: src/DirPanel.cpp:1162
+#: src/DirPanel.cpp:1168
 msgid "Confirm Remove"
 msgstr "წაშლის დადასტურება"
 
-#: src/DirPanel.cpp:1185 src/FilePanel.cpp:4395 src/XFileExplorer.cpp:4624
+#: src/DirPanel.cpp:1191 src/FilePanel.cpp:5128 src/XFileExplorer.cpp:4677
 msgid "Add Bookmark"
 msgstr "სანიშნეს დამატება"
 
-#: src/DirPanel.cpp:1486 src/DirPanel.cpp:1503
+#: src/DirPanel.cpp:1492 src/DirPanel.cpp:1509
 msgid "New &Folder..."
 msgstr "ახალი სა&ქაღალდე..."
 
-#: src/DirPanel.cpp:1487 src/DirPanel.cpp:1504 src/DirPanel.cpp:1825
-#: src/FilePanel.cpp:4985 src/FilePanel.cpp:5031
+#: src/DirPanel.cpp:1493 src/DirPanel.cpp:1510 src/DirPanel.cpp:1836
+#: src/FilePanel.cpp:5718 src/FilePanel.cpp:5764
 msgid "&Add Bookmark..."
 msgstr "ს&ანიშნეს დამატება..."
 
-#: src/DirPanel.cpp:1490 src/DirPanel.cpp:1507
+#: src/DirPanel.cpp:1496 src/DirPanel.cpp:1513
 msgid "&Hidden Folders"
 msgstr "დამალული საქა&ღალდეები"
 
-#: src/DirPanel.cpp:1491 src/DirPanel.cpp:1508 src/FileDialog.cpp:1924
-#: src/FilePanel.cpp:5012 src/FilePanel.cpp:5058 src/SearchPanel.cpp:2534
-#: src/XFileImage.cpp:1207
+#: src/DirPanel.cpp:1497 src/DirPanel.cpp:1514 src/FileDialog.cpp:1924
+#: src/FilePanel.cpp:5745 src/FilePanel.cpp:5791 src/SearchPanel.cpp:2534
+#: src/XFileImage.cpp:1245
 msgid "Ignore C&ase"
 msgstr "რეგისტრის &იგნორირება"
 
-#: src/DirPanel.cpp:1492 src/DirPanel.cpp:1509 src/FileDialog.cpp:1926
-#: src/FilePanel.cpp:5014 src/FilePanel.cpp:5060 src/SearchPanel.cpp:2506
-#: src/SearchPanel.cpp:2536 src/XFileExplorer.cpp:1725
-#: src/XFileExplorer.cpp:1757 src/XFileImage.cpp:1209
+#: src/DirPanel.cpp:1498 src/DirPanel.cpp:1515 src/FileDialog.cpp:1926
+#: src/FilePanel.cpp:5747 src/FilePanel.cpp:5793 src/SearchPanel.cpp:2506
+#: src/SearchPanel.cpp:2536 src/XFileExplorer.cpp:1731
+#: src/XFileExplorer.cpp:1763 src/XFileImage.cpp:1247
 msgid "Nat&ural Sorting"
 msgstr "&ბუნებრივი დალაგება"
 
-#: src/DirPanel.cpp:1493 src/DirPanel.cpp:1510
+#: src/DirPanel.cpp:1499 src/DirPanel.cpp:1516
 msgid "&Reverse Order"
 msgstr "მიმდევ&რობის შებრუნება"
 
-#: src/DirPanel.cpp:1495 src/DirPanel.cpp:1512
+#: src/DirPanel.cpp:1501 src/DirPanel.cpp:1518
 msgid "E&xpand Tree"
 msgstr "&ხის ჩამოშლა"
 
-#: src/DirPanel.cpp:1496 src/DirPanel.cpp:1513
+#: src/DirPanel.cpp:1502 src/DirPanel.cpp:1519
 msgid "Collap&se Tree"
 msgstr "ხი&ს აკეცვა"
 
-#: src/DirPanel.cpp:1515 src/FilePanel.cpp:5062 src/SearchPanel.cpp:2538
+#: src/DirPanel.cpp:1521 src/FilePanel.cpp:5795 src/SearchPanel.cpp:2538
 msgid "Pane&l"
 msgstr "პანე&ლი"
 
-#: src/DirPanel.cpp:1525 src/DirPanel.cpp:1710
+#: src/DirPanel.cpp:1531 src/DirPanel.cpp:1721
 msgid "M&ount"
 msgstr "მიმა&გრება"
 
-#: src/DirPanel.cpp:1526
+#: src/DirPanel.cpp:1532
 msgid "Unmoun&t"
 msgstr "მ&ოხსნა"
 
-#: src/DirPanel.cpp:1530 src/FilePanel.cpp:5153 src/SearchPanel.cpp:2599
+#: src/DirPanel.cpp:1536 src/FilePanel.cpp:5886 src/SearchPanel.cpp:2599
 msgid "&Add to Archive..."
 msgstr "&ჩამატება არქივში..."
 
-#: src/DirPanel.cpp:1535 src/FilePanel.cpp:5177 src/SearchPanel.cpp:2632
-#: src/XFileExplorer.cpp:6509 src/XFileExplorer.cpp:6532
+#: src/DirPanel.cpp:1541 src/FilePanel.cpp:5910 src/SearchPanel.cpp:2632
+#: src/XFileExplorer.cpp:6757 src/XFileExplorer.cpp:6780
 msgid "Cop&y Name"
 msgstr "სახე&ლის კოპირება"
 
-#: src/DirPanel.cpp:1537 src/FilePanel.cpp:5184 src/Preferences.cpp:1116
-#: src/SearchPanel.cpp:2622 src/XFileExplorer.cpp:1529
+#: src/DirPanel.cpp:1543 src/FilePanel.cpp:5917 src/Preferences.cpp:1133
+#: src/SearchPanel.cpp:2622 src/XFileExplorer.cpp:1535
 msgid "Re&name..."
 msgstr "&გადარქმევა..."
 
-#: src/DirPanel.cpp:1538
+#: src/DirPanel.cpp:1544
 msgid "Cop&y to..."
 msgstr "კო&პირება სად..."
 
-#: src/DirPanel.cpp:1539 src/FilePanel.cpp:5186 src/SearchPanel.cpp:2624
-#: src/XFileExplorer.cpp:1541
+#: src/DirPanel.cpp:1545 src/FilePanel.cpp:5919 src/SearchPanel.cpp:2624
+#: src/XFileExplorer.cpp:1547
 msgid "&Move to..."
 msgstr "გადატა&ნა სად..."
 
-#: src/DirPanel.cpp:1540 src/FilePanel.cpp:5187 src/SearchPanel.cpp:2625
+#: src/DirPanel.cpp:1546 src/FilePanel.cpp:5920 src/SearchPanel.cpp:2625
 msgid "Symlin&k to..."
 msgstr "სიმ&ბმული სად..."
 
-#: src/DirPanel.cpp:1541 src/XFileExplorer.cpp:1553
+#: src/DirPanel.cpp:1547 src/XFileExplorer.cpp:1559
 msgid "Mo&ve to Trash"
 msgstr "გადატანა ნაგ&ვის ყუთში"
 
-#: src/DirPanel.cpp:1542 src/XFileExplorer.cpp:1559
+#: src/DirPanel.cpp:1548 src/XFileExplorer.cpp:1565
 msgid "R&estore From Trash"
 msgstr "აღდგ&ენა ნაგვის ყუთიდან"
 
-#: src/DirPanel.cpp:1543 src/FilePanel.cpp:5190 src/SearchPanel.cpp:2627
-#: src/XFileExplorer.cpp:1565
+#: src/DirPanel.cpp:1549 src/FilePanel.cpp:5923 src/SearchPanel.cpp:2627
+#: src/XFileExplorer.cpp:1571
 msgid "&Delete"
 msgstr "&წაშლა"
 
-#: src/DirPanel.cpp:1545
+#: src/DirPanel.cpp:1551
 msgid "Prop&erties"
 msgstr "&თვისებები"
 
-#: src/DirPanel.cpp:1624 src/DirPanel.cpp:1706 src/DirPanel.cpp:1829
+#: src/DirPanel.cpp:1635 src/DirPanel.cpp:1717 src/DirPanel.cpp:1840
 #: src/TabButtons.cpp:437
 msgid "New &Tab"
 msgstr "&ახალი ჩანართი"
 
-#: src/DirPanel.cpp:1625 src/DirPanel.cpp:1707 src/DirPanel.cpp:1830
-#: src/XFileExplorer.cpp:1781
+#: src/DirPanel.cpp:1636 src/DirPanel.cpp:1718 src/DirPanel.cpp:1841
+#: src/XFileExplorer.cpp:1787
 msgid "New &Window"
 msgstr "&ახალი ფანჯარა"
 
-#: src/DirPanel.cpp:1627 src/DirPanel.cpp:1714 src/DirPanel.cpp:1837
-#: src/XFileExplorer.cpp:1577
+#: src/DirPanel.cpp:1638 src/DirPanel.cpp:1725 src/DirPanel.cpp:1848
+#: src/XFileExplorer.cpp:1583
 msgid "&Properties"
 msgstr "&თვისებები"
 
-#: src/DirPanel.cpp:1711 src/XFileExplorer.cpp:1835
+#: src/DirPanel.cpp:1722 src/XFileExplorer.cpp:1841
 msgid "&Unmount"
 msgstr "&მიმაგრების მოხსნა (unmount)"
 
-#: src/DirPanel.cpp:1762 src/DirPanel.cpp:1832 src/Preferences.cpp:1117
+#: src/DirPanel.cpp:1773 src/DirPanel.cpp:1843 src/Preferences.cpp:1134
 msgid "&Remove"
 msgstr "&წაშლა"
 
-#: src/DirPanel.cpp:1831
+#: src/DirPanel.cpp:1842
 msgid "&Modify..."
 msgstr "&ჩასწორება..."
 
-#: src/DirPanel.cpp:1834
+#: src/DirPanel.cpp:1845
 msgid "Move &Up"
 msgstr "&აწევა"
 
-#: src/DirPanel.cpp:1835
+#: src/DirPanel.cpp:1846
 msgid "Move &Down"
 msgstr "ჩ&ამოწევა"
 
-#: src/DirPanel.cpp:2004 src/DirPanel.cpp:2109 src/DirPanel.cpp:3877
-#: src/DirPanel.cpp:3903 src/DirPanel.cpp:4113 src/DirPanel.cpp:4139
-#: src/DirPanel.cpp:4187 src/DirPanel.cpp:4213 src/File.cpp:2302
-#: src/File.cpp:2326 src/FileList.cpp:5845 src/FilePanel.cpp:1169
-#: src/FilePanel.cpp:1194 src/FilePanel.cpp:4028 src/FilePanel.cpp:4070
-#: src/FilePanel.cpp:5302 src/FilePanel.cpp:5329 src/FilePanel.cpp:5360
-#: src/FilePanel.cpp:5510 src/FilePanel.cpp:6201 src/FilePanel.cpp:6232
-#: src/FilePanel.cpp:6343 src/FilePanel.cpp:6369 src/FilePanel.cpp:6627
-#: src/FilePanel.cpp:6680 src/SearchPanel.cpp:934 src/SearchPanel.cpp:2728
-#: src/SearchPanel.cpp:4569 src/SearchPanel.cpp:4600 src/XFileExplorer.cpp:4963
-#: src/XFileExplorer.cpp:4991 src/XFileExplorer.cpp:5673
-#: src/XFileExplorer.cpp:5777 src/XFileExplorer.cpp:5851
-#: src/XFileExplorer.cpp:5909
+#: src/DirPanel.cpp:2015 src/DirPanel.cpp:2120 src/DirPanel.cpp:3944
+#: src/DirPanel.cpp:3970 src/DirPanel.cpp:4180 src/DirPanel.cpp:4206
+#: src/DirPanel.cpp:4254 src/DirPanel.cpp:4280 src/File.cpp:2704
+#: src/File.cpp:2728 src/FileList.cpp:6708 src/FilePanel.cpp:1892
+#: src/FilePanel.cpp:1917 src/FilePanel.cpp:4761 src/FilePanel.cpp:4803
+#: src/FilePanel.cpp:6035 src/FilePanel.cpp:6062 src/FilePanel.cpp:6093
+#: src/FilePanel.cpp:6243 src/FilePanel.cpp:6947 src/FilePanel.cpp:6978
+#: src/FilePanel.cpp:7089 src/FilePanel.cpp:7115 src/FilePanel.cpp:7373
+#: src/FilePanel.cpp:7426 src/SearchPanel.cpp:934 src/SearchPanel.cpp:2728
+#: src/SearchPanel.cpp:4603 src/SearchPanel.cpp:4634 src/XFileExplorer.cpp:5182
+#: src/XFileExplorer.cpp:5210 src/XFileExplorer.cpp:5920
+#: src/XFileExplorer.cpp:6024 src/XFileExplorer.cpp:6098
+#: src/XFileExplorer.cpp:6156
 #, c-format
 msgid "Can't enter folder %s: %s"
 msgstr "საქაღალდის %s გახსნა შეუძლებელია: %s"
 
-#: src/DirPanel.cpp:2009 src/DirPanel.cpp:2114 src/DirPanel.cpp:3881
-#: src/DirPanel.cpp:3908 src/DirPanel.cpp:4117 src/DirPanel.cpp:4144
-#: src/DirPanel.cpp:4191 src/DirPanel.cpp:4218 src/File.cpp:2306
-#: src/File.cpp:2331 src/FilePanel.cpp:1174 src/FilePanel.cpp:1199
-#: src/FilePanel.cpp:4033 src/FilePanel.cpp:4075 src/FilePanel.cpp:5307
-#: src/FilePanel.cpp:5334 src/FilePanel.cpp:5365 src/FilePanel.cpp:5515
-#: src/FilePanel.cpp:6206 src/FilePanel.cpp:6237 src/FilePanel.cpp:6347
-#: src/FilePanel.cpp:6374 src/FilePanel.cpp:6632 src/FilePanel.cpp:6685
-#: src/SearchPanel.cpp:939 src/SearchPanel.cpp:2733 src/SearchPanel.cpp:4574
-#: src/SearchPanel.cpp:4605 src/XFileExplorer.cpp:4968
-#: src/XFileExplorer.cpp:4996 src/XFileExplorer.cpp:5678
-#: src/XFileExplorer.cpp:5782 src/XFileExplorer.cpp:5856
-#: src/XFileExplorer.cpp:5914
+#: src/DirPanel.cpp:2020 src/DirPanel.cpp:2125 src/DirPanel.cpp:3948
+#: src/DirPanel.cpp:3975 src/DirPanel.cpp:4184 src/DirPanel.cpp:4211
+#: src/DirPanel.cpp:4258 src/DirPanel.cpp:4285 src/File.cpp:2708
+#: src/File.cpp:2733 src/FilePanel.cpp:1897 src/FilePanel.cpp:1922
+#: src/FilePanel.cpp:4766 src/FilePanel.cpp:4808 src/FilePanel.cpp:6040
+#: src/FilePanel.cpp:6067 src/FilePanel.cpp:6098 src/FilePanel.cpp:6248
+#: src/FilePanel.cpp:6952 src/FilePanel.cpp:6983 src/FilePanel.cpp:7093
+#: src/FilePanel.cpp:7120 src/FilePanel.cpp:7378 src/FilePanel.cpp:7431
+#: src/SearchPanel.cpp:939 src/SearchPanel.cpp:2733 src/SearchPanel.cpp:4608
+#: src/SearchPanel.cpp:4639 src/XFileExplorer.cpp:5187
+#: src/XFileExplorer.cpp:5215 src/XFileExplorer.cpp:5925
+#: src/XFileExplorer.cpp:6029 src/XFileExplorer.cpp:6103
+#: src/XFileExplorer.cpp:6161
 #, c-format
 msgid "Can't enter folder %s"
 msgstr "საქაღალდის %s გახსნა შეუძლებელია"
 
-#: src/DirPanel.cpp:2027 src/FileDialog.cpp:1184 src/FilePanel.cpp:2093
-#: src/FilePanel.cpp:4209 src/FilePanel.cpp:4322 src/FilePanel.cpp:4660
-#: src/FilePanel.cpp:5420 src/SearchPanel.cpp:1050 src/SearchPanel.cpp:2768
-#: src/SearchPanel.cpp:3972 src/XFileArchive.cpp:1087
+#: src/DirPanel.cpp:2038 src/FileDialog.cpp:1184 src/FilePanel.cpp:2838
+#: src/FilePanel.cpp:4942 src/FilePanel.cpp:5055 src/FilePanel.cpp:5393
+#: src/FilePanel.cpp:6153 src/SearchPanel.cpp:1050 src/SearchPanel.cpp:2768
+#: src/SearchPanel.cpp:3988 src/XFileArchive.cpp:1087
 msgid "File name is empty, operation cancelled"
 msgstr "ფაილის სახელი ცარიელია. ოპერაცია გაუქმდა"
 
-#: src/DirPanel.cpp:2098 src/SearchPanel.cpp:2847
+#: src/DirPanel.cpp:2109 src/SearchPanel.cpp:2847
 msgid "Create Archive"
 msgstr "არქივის შექმნა"
 
-#: src/DirPanel.cpp:2679 src/DirPanel.cpp:3818 src/FileDialog.cpp:1123
-#: src/FilePanel.cpp:4120 src/Properties.cpp:1480
+#: src/DirPanel.cpp:2696 src/DirPanel.cpp:3885 src/FileDialog.cpp:1123
+#: src/FilePanel.cpp:4853 src/Properties.cpp:1480
 msgid "The / character is not allowed in folder names, operation cancelled"
 msgstr "საქაღალდის სახელში სიმბოლოს / გამოყენება დაუშვებელია. ოპერაცია გაუქმდა"
 
-#: src/DirPanel.cpp:2779 src/DirPanel.cpp:2823 src/FilePanel.cpp:1901
-#: src/FilePanel.cpp:1940 src/SearchPanel.cpp:3824
+#: src/DirPanel.cpp:2802 src/DirPanel.cpp:2846 src/FilePanel.cpp:2646
+#: src/FilePanel.cpp:2685 src/SearchPanel.cpp:3840
 msgid "Copy "
 msgstr "კოპირება "
 
-#: src/DirPanel.cpp:2796 src/DirPanel.cpp:2828 src/FilePanel.cpp:1918
-#: src/FilePanel.cpp:1945
+#: src/DirPanel.cpp:2819 src/DirPanel.cpp:2851 src/FilePanel.cpp:2663
+#: src/FilePanel.cpp:2690
 #, c-format
 msgid "Copy %s items from: %s"
 msgstr "%s ელემენტის კოპირება საიდან: %s"
 
-#: src/DirPanel.cpp:2802 src/DirPanel.cpp:2809 src/FilePanel.cpp:1924
-#: src/SearchPanel.cpp:3808
+#: src/DirPanel.cpp:2825 src/DirPanel.cpp:2832 src/FilePanel.cpp:2669
+#: src/SearchPanel.cpp:3824
 msgid "Rename"
 msgstr "სახელის გადარქმევა"
 
-#: src/DirPanel.cpp:2806 src/FilePanel.cpp:1928 src/SearchPanel.cpp:3812
+#: src/DirPanel.cpp:2829 src/FilePanel.cpp:2673 src/SearchPanel.cpp:3828
 msgid "Rename "
 msgstr "სახელის გადარქმევა ფაილისთვის "
 
-#: src/DirPanel.cpp:2819
+#: src/DirPanel.cpp:2842
 msgid "Copy to"
 msgstr "კოპირება სად"
 
-#: src/DirPanel.cpp:2838 src/DirPanel.cpp:2854 src/FilePanel.cpp:1955
-#: src/FilePanel.cpp:1971 src/SearchPanel.cpp:3839
+#: src/DirPanel.cpp:2861 src/DirPanel.cpp:2877 src/FilePanel.cpp:2700
+#: src/FilePanel.cpp:2716 src/SearchPanel.cpp:3855
 msgid "Move "
 msgstr "გადაადგილება "
 
-#: src/DirPanel.cpp:2844 src/DirPanel.cpp:2864 src/FilePanel.cpp:1961
-#: src/FilePanel.cpp:1981
+#: src/DirPanel.cpp:2867 src/DirPanel.cpp:2887 src/FilePanel.cpp:2706
+#: src/FilePanel.cpp:2726
 #, c-format
 msgid "Move %s items from: %s"
 msgstr "%s ელემენტის გადატანა საიდან: %s"
 
-#: src/DirPanel.cpp:2874 src/FilePanel.cpp:1991 src/SearchPanel.cpp:3855
+#: src/DirPanel.cpp:2897 src/FilePanel.cpp:2736 src/SearchPanel.cpp:3871
 msgid "Symlink "
 msgstr "სიმბმული "
 
-#: src/DirPanel.cpp:2880 src/FilePanel.cpp:1997
+#: src/DirPanel.cpp:2903 src/FilePanel.cpp:2742
 #, c-format
 msgid "Symlink %s items from: %s"
 msgstr "%s ელემენტის სიმბმული საიდან: %s"
 
-#: src/DirPanel.cpp:2927 src/DirPanel.cpp:2948 src/DirPanel.cpp:2955
-#: src/DirPanel.cpp:3410 src/DirPanel.cpp:3526 src/FilePanel.cpp:2119
-#: src/FilePanel.cpp:2147 src/FilePanel.cpp:2154 src/FilePanel.cpp:2723
-#: src/FilePanel.cpp:3222 src/FilePanel.cpp:5651 src/FilePanel.cpp:5908
+#: src/DirPanel.cpp:2950 src/DirPanel.cpp:2971 src/DirPanel.cpp:2978
+#: src/DirPanel.cpp:3449 src/DirPanel.cpp:3579 src/FilePanel.cpp:2864
+#: src/FilePanel.cpp:2892 src/FilePanel.cpp:2899 src/FilePanel.cpp:3500
+#: src/FilePanel.cpp:3972 src/FilePanel.cpp:6384 src/FilePanel.cpp:6641
 #: src/Properties.cpp:1494 src/Properties.cpp:1507 src/SearchPanel.cpp:2978
-#: src/SearchPanel.cpp:3997 src/SearchPanel.cpp:4018 src/SearchPanel.cpp:4025
+#: src/SearchPanel.cpp:4013 src/SearchPanel.cpp:4034 src/SearchPanel.cpp:4041
 #: src/XFileArchive.cpp:619 src/XFileArchive.cpp:824 src/XFileArchive.cpp:1218
 #: src/XFileArchive.cpp:1290
 #, c-format
 msgid "Can't write to %s: Permission denied"
 msgstr "%s-ში ჩაწერა შეუძლებელია: წვდომა აკრძალულია"
 
-#: src/DirPanel.cpp:2941 src/DirPanel.cpp:2969 src/FilePanel.cpp:2126
-#: src/FilePanel.cpp:2140 src/SearchPanel.cpp:4011 src/SearchPanel.cpp:4039
+#: src/DirPanel.cpp:2964 src/DirPanel.cpp:2992 src/FilePanel.cpp:2871
+#: src/FilePanel.cpp:2885 src/SearchPanel.cpp:4027 src/SearchPanel.cpp:4055
 #, c-format
 msgid "%s is not a folder"
 msgstr "'%s' საქაღალდე არაა"
 
-#: src/DirPanel.cpp:3055 src/FilePanel.cpp:2235 src/FilePanel.cpp:2393
-#: src/Properties.cpp:1515 src/SearchPanel.cpp:4118 src/SearchPanel.cpp:4302
+#: src/DirPanel.cpp:3082 src/FilePanel.cpp:2984 src/FilePanel.cpp:3150
+#: src/Properties.cpp:1515 src/SearchPanel.cpp:4137 src/SearchPanel.cpp:4329
 msgid "Rename Files"
 msgstr "ფაილების სახელის გადარქმევა"
 
-#: src/DirPanel.cpp:3357 src/FilePanel.cpp:2635 src/SearchPanel.cpp:4490
+#: src/DirPanel.cpp:3387 src/FilePanel.cpp:3396 src/SearchPanel.cpp:4521
 msgid "An error has occurred during the symlink operation!"
 msgstr "სიმბმულის ოპერაციის მიმდინარეობისას აღმოჩენილია შეცდომა!"
 
-#: src/DirPanel.cpp:3365 src/FilePanel.cpp:2643 src/SearchPanel.cpp:4498
+#: src/DirPanel.cpp:3395 src/FilePanel.cpp:3404 src/SearchPanel.cpp:4529
 msgid "Symlink operation cancelled!"
 msgstr "სიბმბულის ოპერაცია გაუქმდა!"
 
-#: src/DirPanel.cpp:3420 src/FilePanel.cpp:3261 src/SearchPanel.cpp:3270
+#: src/DirPanel.cpp:3459 src/FilePanel.cpp:4011 src/SearchPanel.cpp:3279
 #, c-format
 msgid "Definitively delete folder %s ?"
 msgstr "მართლა წავშალო სამუდამოდ საქაღალდე %s ?"
 
-#: src/DirPanel.cpp:3421 src/DirPanel.cpp:3442 src/DirPanel.cpp:3459
-#: src/FilePanel.cpp:3272 src/FilePanel.cpp:3337 src/FilePanel.cpp:3348
-#: src/FilePanel.cpp:3395 src/FilePanel.cpp:3409 src/SearchPanel.cpp:3281
-#: src/SearchPanel.cpp:3338 src/SearchPanel.cpp:3384 src/SearchPanel.cpp:3398
+#: src/DirPanel.cpp:3460 src/DirPanel.cpp:3481 src/DirPanel.cpp:3498
+#: src/FilePanel.cpp:4022 src/FilePanel.cpp:4079 src/FilePanel.cpp:4090
+#: src/FilePanel.cpp:4137 src/FilePanel.cpp:4151 src/SearchPanel.cpp:3290
+#: src/SearchPanel.cpp:3350 src/SearchPanel.cpp:3396 src/SearchPanel.cpp:3410
 msgid "Confirm Delete"
 msgstr "დაადასტურეთ წაშლა"
 
-#: src/DirPanel.cpp:3430 src/Preferences.cpp:1589 src/SearchPanel.cpp:3292
+#: src/DirPanel.cpp:3469 src/Preferences.cpp:1606 src/SearchPanel.cpp:3300
 msgid "Delete files"
 msgstr "ფაილების წაშლა"
 
-#: src/DirPanel.cpp:3441 src/FilePanel.cpp:3333 src/SearchPanel.cpp:3337
+#: src/DirPanel.cpp:3480 src/FilePanel.cpp:4075 src/SearchPanel.cpp:3349
 #, c-format
 msgid "Folder %s is not empty, delete it anyway?"
 msgstr "საქაღალდე %s ცარიელი არაა. მაინც წავშალო?"
 
-#: src/DirPanel.cpp:3458
+#: src/DirPanel.cpp:3497
 #, c-format
 msgid "Folder %s is write-protected, definitively delete it anyway?"
 msgstr ""
 "საქაღალდე '%s' დაცულია ჩაწერისგან. მაინც გნებავთ, სამუდამოდ წაშალოთ ის?"
 
-#: src/DirPanel.cpp:3470 src/DirPanel.cpp:3497
+#: src/DirPanel.cpp:3509 src/DirPanel.cpp:3540
 msgid "Delete folder operation cancelled!"
 msgstr "საქაღალდის წაშლის ოპერაცია გაუქმდა!"
 
-#: src/DirPanel.cpp:3535 src/FilePanel.cpp:2770 src/SearchPanel.cpp:3058
+#: src/DirPanel.cpp:3588 src/FilePanel.cpp:3547 src/SearchPanel.cpp:3063
 #, c-format
 msgid "Move folder %s to trash can?"
 msgstr "გადავიტანო საქაღალდე %s ნაგვის ყუთში?"
 
-#: src/DirPanel.cpp:3536 src/DirPanel.cpp:3554 src/FilePanel.cpp:2782
-#: src/FilePanel.cpp:2842 src/FilePanel.cpp:2856 src/SearchPanel.cpp:3070
-#: src/SearchPanel.cpp:3124 src/SearchPanel.cpp:3138
+#: src/DirPanel.cpp:3589 src/DirPanel.cpp:3607 src/FilePanel.cpp:3559
+#: src/FilePanel.cpp:3611 src/FilePanel.cpp:3625 src/SearchPanel.cpp:3075
+#: src/SearchPanel.cpp:3132 src/SearchPanel.cpp:3146
 msgid "Confirm Trash"
 msgstr "ნაგავში გადატანის დასტური"
 
-#: src/DirPanel.cpp:3544 src/FilePanel.cpp:2794 src/SearchPanel.cpp:3081
+#: src/DirPanel.cpp:3597 src/FilePanel.cpp:3570 src/SearchPanel.cpp:3085
 msgid "Move to Trash"
 msgstr "ნაგვის ყუთში გადატანა"
 
-#: src/DirPanel.cpp:3553
+#: src/DirPanel.cpp:3606
 #, c-format
 msgid "Folder %s is write-protected, move it to trash can anyway?"
 msgstr ""
 "საქაღალდე '%s' დაცულია ჩაწერისგან. მაინც გნებავთ მისი გადატანა ნაგვის ყუთში?"
 
-#: src/DirPanel.cpp:3575 src/DirPanel.cpp:3607 src/FilePanel.cpp:2907
-#: src/FilePanel.cpp:2934 src/SearchPanel.cpp:3186 src/SearchPanel.cpp:3209
+#: src/DirPanel.cpp:3628 src/DirPanel.cpp:3663 src/FilePanel.cpp:3676
+#: src/FilePanel.cpp:3703 src/SearchPanel.cpp:3194 src/SearchPanel.cpp:3217
 msgid "An error has occurred during the move to trash operation!"
 msgstr ""
 "ფაილის ნაგვის ყუთში გადატანის ოპერაციის მიმდინარეობისას აღმოჩენილია შეცდომა!"
 
-#: src/DirPanel.cpp:3582 src/DirPanel.cpp:3614
+#: src/DirPanel.cpp:3634 src/DirPanel.cpp:3669
 msgid "Move to trash folder operation cancelled!"
 msgstr "საქაღალდის ნაგვის ყუთში გადატანის ოპერაცია გაუქმდა!"
 
-#: src/DirPanel.cpp:3640 src/FilePanel.cpp:3000
+#: src/DirPanel.cpp:3705 src/FilePanel.cpp:3763
 msgid "Restore From Trash"
 msgstr "სანაგვე ყუთიდან აღდგენა"
 
-#: src/DirPanel.cpp:3686 src/FilePanel.cpp:3080
+#: src/DirPanel.cpp:3751 src/FilePanel.cpp:3836
 #, c-format
 msgid "Restore folder %s to its original location %s ?"
 msgstr "აღდგეს საქაღალდე %s მის საწყის მდებარეობაზე %s?"
 
-#: src/DirPanel.cpp:3689 src/DirPanel.cpp:3716 src/FilePanel.cpp:3095
-#: src/FilePanel.cpp:3123
+#: src/DirPanel.cpp:3754 src/DirPanel.cpp:3780 src/FilePanel.cpp:3851
+#: src/FilePanel.cpp:3878
 msgid "Confirm Restore"
 msgstr "დაადასტურეთ აღდგენა"
 
-#: src/DirPanel.cpp:3704 src/FilePanel.cpp:3109
+#: src/DirPanel.cpp:3768 src/FilePanel.cpp:3864
 #, c-format
 msgid "Restore information not available for %s"
 msgstr "%s-ისთვის აღდგენის ინფორმაცია ხელმისაწვდომი არაა"
 
-#: src/DirPanel.cpp:3715 src/FilePanel.cpp:3121
+#: src/DirPanel.cpp:3779 src/FilePanel.cpp:3876
 #, c-format
 msgid "Parent folder %s does not exist, do you want to create it?"
 msgstr "მშობელი საქაღალდე %s არ არსებობს. გნებავთ, შექმნათ ის?"
 
-#: src/DirPanel.cpp:3733 src/DirPanel.cpp:3845
+#: src/DirPanel.cpp:3797 src/DirPanel.cpp:3912
 #, c-format
 msgid "Can't create folder %s : %s"
 msgstr "საქაღალდის %s შექმნა შეუძლებელია: %s"
 
-#: src/DirPanel.cpp:3738 src/DirPanel.cpp:3850 src/FilePanel.cpp:3144
-#: src/FilePanel.cpp:4152 src/FilePanel.cpp:5709 src/XFileArchive.cpp:898
+#: src/DirPanel.cpp:3802 src/DirPanel.cpp:3917 src/FilePanel.cpp:3899
+#: src/FilePanel.cpp:4885 src/FilePanel.cpp:6442 src/XFileArchive.cpp:898
 #: src/XFileArchive.cpp:1038
 #, c-format
 msgid "Can't create folder %s"
 msgstr "საქაღალდის %s შექმნა შეუძლებელია"
 
-#: src/DirPanel.cpp:3753 src/FilePanel.cpp:3161
+#: src/DirPanel.cpp:3817 src/FilePanel.cpp:3916
 msgid "An error has occurred during the restore from trash operation!"
 msgstr "ნაგვის ყუთიდან აღდგენის ოპერაციისას აღმოჩენილია შეცდომა!"
 
-#: src/DirPanel.cpp:3768 src/FilePanel.cpp:3176
+#: src/DirPanel.cpp:3831 src/FilePanel.cpp:3930
 msgid "Restore from trash file operation cancelled!"
 msgstr "ფაილის ნაგვის ყუთიდან აღდგენის ოპერაცია გაუქმდა!"
 
-#: src/DirPanel.cpp:3803 src/FilePanel.cpp:4103
+#: src/DirPanel.cpp:3870 src/FilePanel.cpp:4836
 msgid "Create new folder:"
 msgstr "ახალი საქაღალდის შექმნა:"
 
-#: src/DirPanel.cpp:3803 src/FileDialog.cpp:297 src/FileDialog.cpp:1107
-#: src/FilePanel.cpp:4103
+#: src/DirPanel.cpp:3870 src/FileDialog.cpp:297 src/FileDialog.cpp:1107
+#: src/FilePanel.cpp:4836
 msgid "New Folder"
 msgstr "ახალი საქაღალდე"
 
-#: src/DirPanel.cpp:3810 src/FileDialog.cpp:1114 src/FilePanel.cpp:4112
+#: src/DirPanel.cpp:3877 src/FileDialog.cpp:1114 src/FilePanel.cpp:4845
 msgid "Folder name is empty, operation cancelled"
 msgstr "საქაღალდის სახელი ცარიელია. ოპერაცია გაუქმდა"
 
-#: src/DirPanel.cpp:3828 src/FileDialog.cpp:1205 src/FilePanel.cpp:4130
-#: src/FilePanel.cpp:4228 src/FilePanel.cpp:4332
+#: src/DirPanel.cpp:3895 src/FileDialog.cpp:1205 src/FilePanel.cpp:4863
+#: src/FilePanel.cpp:4961 src/FilePanel.cpp:5065
 #, c-format
 msgid "File or folder %s already exists"
 msgstr "ფაილი, ან საქაღალდე '%s' უკვე არსებობს"
 
-#: src/DirPanel.cpp:3985 src/DirPanel.cpp:4036
+#: src/DirPanel.cpp:4052 src/DirPanel.cpp:4103
 msgid "Can't find server name"
 msgstr "სერვერის სახელის პოვნა შეუძლებელია"
 
-#: src/DirPanel.cpp:4000
+#: src/DirPanel.cpp:4067
 msgid "Can't find share name"
 msgstr "გაზიარებულის სახელის პოვნა შეუძლებელია"
 
-#: src/DirPanel.cpp:4059
+#: src/DirPanel.cpp:4126
 msgid "Can't find user name"
 msgstr "მომხმარებლის სახელის პოვნა შეუძლებელია"
 
-#: src/DirPanel.cpp:4093 src/DirPanel.cpp:4167 src/File.cpp:271
-#: src/FilePanel.cpp:6324
+#: src/DirPanel.cpp:4160 src/DirPanel.cpp:4234 src/File.cpp:554
+#: src/FilePanel.cpp:7070
 msgid "Mount file system..."
 msgstr "ფაილური სისტემის მიმაგრება..."
 
-#: src/DirPanel.cpp:4094 src/DirPanel.cpp:4168 src/FilePanel.cpp:6325
+#: src/DirPanel.cpp:4161 src/DirPanel.cpp:4235 src/FilePanel.cpp:7071
 msgid "Volume busy, please wait while mounting folder:"
 msgstr "ტომი დაკავებულია. მოითმინეთ, სანამ მიმდინარეობს მიმაგრება საქაღალდეზე:"
 
-#: src/DirPanel.cpp:4100 src/DirPanel.cpp:4174 src/File.cpp:282
-#: src/FilePanel.cpp:6331
+#: src/DirPanel.cpp:4167 src/DirPanel.cpp:4241 src/File.cpp:565
+#: src/FilePanel.cpp:7077
 msgid "Unmount file system..."
 msgstr "ფაილური სისტემის მოხსნა..."
 
-#: src/DirPanel.cpp:4101 src/DirPanel.cpp:4175 src/FilePanel.cpp:6332
+#: src/DirPanel.cpp:4168 src/DirPanel.cpp:4242 src/FilePanel.cpp:7078
 msgid "Volume busy, please wait while unmounting folder:"
 msgstr ""
 "ტომი დაკავებულია. მოითმინეთ, სანამ მიმდინარეობს მიმაგრების მოხსნა "
@@ -1232,66 +1218,77 @@ msgstr "შ&ესრულება"
 msgid "Execute in Console &Mode"
 msgstr "შესრულება კონსოლის რეჟი&მში"
 
-#: src/ExecuteBox.cpp:51 src/FilePanel.cpp:5137 src/SearchPanel.cpp:2586
-#: src/WriteWindow.cpp:637 src/XFileExplorer.cpp:1637
+#: src/ExecuteBox.cpp:51 src/FilePanel.cpp:5870 src/SearchPanel.cpp:2586
+#: src/WriteWindow.cpp:842 src/XFileExplorer.cpp:1643
 msgid "&Edit"
 msgstr "ჩასწორ&ება"
 
-#: src/File.cpp:114 src/xfeutils.cpp:949 src/xfeutils.cpp:1033
-#, c-format
-msgid "Error: Can't close folder %s\n"
-msgstr "შეცდომა: ვერ დავხურე საქაღალდე %s\n"
+#: src/File.cpp:130 src/File.cpp:140
+#, fuzzy
+#| msgid "Unable to save file: %s"
+msgid "Unable to start the file operation."
+msgstr "ფაილის შენახვის შეცდომა: %s"
 
-#: src/File.cpp:204 src/File.cpp:222
+#: src/File.cpp:168 src/File.cpp:424 src/File.cpp:3034
+msgid "&Pause"
+msgstr ""
+
+#: src/File.cpp:175
+#, fuzzy
+#| msgid "Move file operation cancelled!"
+msgid "The file operation could not be completed."
+msgstr "ფაილის გადატანის ოპერაცია გაუქმდა!"
+
+#: src/File.cpp:487 src/File.cpp:505
 msgid "Source:"
 msgstr "წყარო:"
 
-#: src/File.cpp:205 src/File.cpp:223
+#: src/File.cpp:488 src/File.cpp:506
 msgid "Target:"
 msgstr "სამიზნე:"
 
-#: src/File.cpp:211
+#: src/File.cpp:494
 msgid "Copied data:"
 msgstr "დაკოპირებული მონაცემები:"
 
-#: src/File.cpp:213 src/File.cpp:231
+#: src/File.cpp:496 src/File.cpp:514
 msgid "Remaining time:"
 msgstr "დარჩენილი დრო:"
 
-#: src/File.cpp:229
+#: src/File.cpp:512
 msgid "Moved data:"
 msgstr "გადატანილი მონაცემები:"
 
-#: src/File.cpp:240 src/File.cpp:1364
+#: src/File.cpp:523 src/File.cpp:1825
 msgid "Delete:"
 msgstr "წაშლა:"
 
-#: src/File.cpp:241
+#: src/File.cpp:524
 msgid "From:"
 msgstr "საიდან:"
 
-#: src/File.cpp:251 src/File.cpp:1946 src/File.cpp:1974 src/File.cpp:2038
+#: src/File.cpp:534 src/File.cpp:2348 src/File.cpp:2376 src/File.cpp:2440
 msgid "Changing permissions..."
 msgstr "წვდომების შეცვლა..."
 
-#: src/File.cpp:252 src/File.cpp:260 src/File.cpp:1948 src/File.cpp:2040
-#: src/File.cpp:2140 src/File.cpp:2229
+#: src/File.cpp:535 src/File.cpp:543 src/File.cpp:2350 src/File.cpp:2442
+#: src/File.cpp:2542 src/File.cpp:2631
 msgid "File: "
 msgstr "ფაილი: "
 
-#: src/File.cpp:259 src/File.cpp:2138 src/File.cpp:2169 src/File.cpp:2227
+#: src/File.cpp:542 src/File.cpp:2540 src/File.cpp:2571 src/File.cpp:2629
 msgid "Changing owner..."
 msgstr "მფლობელის შეცვლა..."
 
-#: src/File.cpp:272
+#: src/File.cpp:555
 msgid "Mounting folder:"
 msgstr "საქაღალდის მიმაგრება:"
 
-#: src/File.cpp:283
+#: src/File.cpp:566
 msgid "Unmounting folder:"
 msgstr "საქაღალდის მიმაგრების მოხსნა:"
 
-#: src/File.cpp:441
+#: src/File.cpp:733
 #, c-format
 msgid ""
 "Folder %s already exists.\n"
@@ -1303,7 +1300,7 @@ msgstr ""
 "=> ფრთხილად! ასევე, შეიძლება, თავზე გადაეწეროს ამ საქაღალდეში არსებულ "
 "ფაილებს!"
 
-#: src/File.cpp:446 src/File.cpp:2348
+#: src/File.cpp:738 src/File.cpp:2750
 #, c-format
 msgid ""
 "File %s already exists.\n"
@@ -1312,179 +1309,213 @@ msgstr ""
 "ფაილი '%s' უკვე არსებობს.\n"
 "გადავაწერო თავზე?"
 
-#: src/File.cpp:521 src/File.cpp:526 src/File.cpp:533 src/File.cpp:537
-#: src/File.cpp:2349
+#: src/File.cpp:827 src/File.cpp:832 src/File.cpp:839 src/File.cpp:843
+#: src/File.cpp:2751
 msgid "Confirm Overwrite"
 msgstr "გადაწერის დადასტურება"
 
-#: src/File.cpp:620 src/File.cpp:742 src/File.cpp:1180 src/File.cpp:1599
+#: src/File.cpp:878
+#, c-format
+msgid "Move stopped because the destination was removed or replaced: %s"
+msgstr ""
+
+#: src/File.cpp:880
+#, c-format
+msgid "Move stopped because the destination could not be checked: %s (%s)"
+msgstr ""
+
+#: src/File.cpp:886
+#, c-format
+msgid "Copy stopped because the destination was removed or replaced: %s"
+msgstr ""
+
+#: src/File.cpp:888
+#, c-format
+msgid "Copy stopped because the destination could not be checked: %s (%s)"
+msgstr ""
+
+#: src/File.cpp:965
+msgid "File Operation in Progress"
+msgstr ""
+
+#: src/File.cpp:966
+msgid ""
+"A file operation is already running. Wait for it to finish, or cancel it "
+"before starting another."
+msgstr ""
+
+#: src/File.cpp:1001 src/File.cpp:1335 src/File.cpp:1670 src/File.cpp:2061
 msgid "Source: "
 msgstr "წყარო: "
 
-#: src/File.cpp:625 src/File.cpp:747 src/File.cpp:1185 src/File.cpp:1604
+#: src/File.cpp:1001 src/File.cpp:1335 src/File.cpp:1670 src/File.cpp:2061
 msgid "Target: "
 msgstr "სამიზნე: "
 
-#: src/File.cpp:649 src/File.cpp:697 src/File.cpp:772 src/File.cpp:872
+#: src/File.cpp:1054 src/File.cpp:1117 src/File.cpp:1180 src/File.cpp:1277
 #, c-format
 msgid "Can't copy file %s: %s"
 msgstr "კოპირების შეცდომა ფაილისთვის %s: %s"
 
-#: src/File.cpp:701 src/File.cpp:776 src/File.cpp:876
+#: src/File.cpp:1121 src/File.cpp:1184 src/File.cpp:1281
 #, c-format
 msgid "Can't copy file %s"
 msgstr "კოპირების შეცდომა ფაილისთვის %s"
 
-#: src/File.cpp:825
+#: src/File.cpp:1234
 #, c-format
 msgid "Can't preserve date when copying file %s : %s"
 msgstr "თარიღის შენარჩუნება შეუძლებელია ფაილის %s კოპირებისას: %s"
 
-#: src/File.cpp:830
+#: src/File.cpp:1239
 #, c-format
 msgid "Can't preserve date when copying file %s"
 msgstr "თარიღის შენარჩუნება შეუძლებელია ფაილის %s კოპირებისას"
 
-#: src/File.cpp:978
+#: src/File.cpp:1410
 #, c-format
 msgid "Can't copy folder %s : Permission denied"
 msgstr "კოპირების შეცდომა საქაღალდისთვის %s : წვდომა აკრძალულია"
 
-#: src/File.cpp:982
+#: src/File.cpp:1414
 #, c-format
 msgid "Can't copy file %s : Permission denied"
 msgstr "კოპირების შეცდომა ფაილისთვის %s : წვდომა აკრძალულია"
 
-#: src/File.cpp:1019
+#: src/File.cpp:1451
 #, c-format
 msgid "Can't preserve date when copying folder %s: %s"
 msgstr "თარიღის შენარჩუნება შეუძლებელია საქაღალდის %s კოპირებისას: %s"
 
-#: src/File.cpp:1023
+#: src/File.cpp:1455
 #, c-format
 msgid "Can't preserve date when copying folder %s"
 msgstr "თარიღის შენარჩუნება შეუძლებელია საქაღალდის %s კოპირებისას"
 
-#: src/File.cpp:1129 src/File.cpp:1427 src/File.cpp:1549 src/File.cpp:1793
+#: src/File.cpp:1596 src/File.cpp:1876 src/File.cpp:2010 src/File.cpp:2195
 #, c-format
 msgid "Source %s doesn't exist"
 msgstr "წყარო %s არ არსებობს"
 
-#: src/File.cpp:1137 src/File.cpp:1170 src/File.cpp:1434 src/File.cpp:1557
-#: src/File.cpp:1585 src/File.cpp:1801 src/File.cpp:1820
+#: src/File.cpp:1605 src/File.cpp:1647 src/File.cpp:1883 src/File.cpp:2019
+#: src/File.cpp:2056 src/File.cpp:2203 src/File.cpp:2222
 #, c-format
 msgid "Destination %s is identical to source"
 msgstr "სამიზნე %s წყაროს იდენტურია"
 
-#: src/File.cpp:1146 src/File.cpp:1566
+#: src/File.cpp:1615 src/File.cpp:2029
 #, c-format
 msgid "Target %s is a sub-folder of source"
 msgstr "სამიზნე %s წყაროს ქვესაქაღლდეა"
 
-#: src/File.cpp:1278
+#: src/File.cpp:1759
 msgid "Delete folder: "
 msgstr "საქაღალდის წაშლა: "
 
-#: src/File.cpp:1284 src/File.cpp:1370
+#: src/File.cpp:1759 src/File.cpp:1825
 msgid "From: "
 msgstr "ვისგან: "
 
-#: src/File.cpp:1326
+#: src/File.cpp:1799
 #, c-format
 msgid "Can't delete folder %s: %s"
 msgstr "ვერ წავშალე საქაღალდე %s: %s"
 
-#: src/File.cpp:1330
+#: src/File.cpp:1803
 #, c-format
 msgid "Can't delete folder %s"
 msgstr "ვერ წავშალე საქაღალდე %s"
 
-#: src/File.cpp:1391
+#: src/File.cpp:1843
 #, c-format
 msgid "Can't delete file %s: %s"
 msgstr "ვერ წავშალე ფაილი %s: %s"
 
-#: src/File.cpp:1395
+#: src/File.cpp:1847
 #, c-format
 msgid "Can't delete file %s"
 msgstr "ვერ წავშალე ფაილი %s"
 
-#: src/File.cpp:1444
+#: src/File.cpp:1893
 #, c-format
 msgid "Destination %s already exists"
 msgstr "სამიზნე %s უკვე არსებობს"
 
-#: src/File.cpp:1504 src/File.cpp:1529 src/File.cpp:1738
+#: src/File.cpp:1953 src/File.cpp:1978 src/File.cpp:2136
 #, c-format
 msgid "Can't rename to target %s: %s"
 msgstr "ვერ გადავარქვი სახელი სამიზნეზე %s: %s"
 
-#: src/File.cpp:1893
+#: src/File.cpp:2295
 #, c-format
 msgid "Can't symlink %s: %s"
 msgstr "%s-ის სიმბმულის შექმნა შეუძლებელია: %s"
 
-#: src/File.cpp:1897
+#: src/File.cpp:2299
 #, c-format
 msgid "Can't symlink %s"
 msgstr "%s-ის სიმბმულის შექმნა შეუძლებელია"
 
-#: src/File.cpp:1976 src/File.cpp:2171
+#: src/File.cpp:2378 src/File.cpp:2573
 msgid "Folder: "
 msgstr "საქაღალდე: "
 
-#: src/File.cpp:2313
+#: src/File.cpp:2715
 msgid "Extract archive"
 msgstr "არქივის გაშლა"
 
-#: src/File.cpp:2359
+#: src/File.cpp:2761
 msgid "Add to Archive "
 msgstr "ჩამატება არქივში "
 
-#: src/File.cpp:2377 src/File.cpp:2640
+#: src/File.cpp:2813 src/File.cpp:3081
 msgid "Computing the size of files to copy: "
 msgstr "დასაკოპირებელი ფაილების ზომის გამოთვლა: "
 
-#: src/File.cpp:2381 src/File.cpp:2644
+#: src/File.cpp:2817 src/File.cpp:3085
 msgid "Computing the size of files to move: "
 msgstr "გადასატანი ფაილების ზომის გამოთვლა: "
 
-#: src/File.cpp:2491 src/FilePanel.cpp:6511 src/SearchPanel.cpp:5017
+#: src/File.cpp:2883 src/FilePanel.cpp:7257 src/SearchPanel.cpp:5051
 #, c-format
 msgid "Failed command: %s"
 msgstr "ვერ შესრულებული ბრძანება: %s"
 
-#: src/File.cpp:2557 src/File.cpp:2561
+#: src/File.cpp:2949 src/File.cpp:2953
 msgid "Success"
 msgstr "წარმატება"
 
-#: src/File.cpp:2557
+#: src/File.cpp:2949
 #, c-format
 msgid "Folder %s was successfully mounted."
 msgstr "საქაღალდის %s მიმაგრება წარმატებულია."
 
-#: src/File.cpp:2561
+#: src/File.cpp:2953
 #, c-format
 msgid "Folder %s was successfully unmounted."
 msgstr "საქაღალდის %s მიმაგრების მოხსნა წარმატებულია."
 
-#: src/File.cpp:2572 src/XFilePackage.cpp:420
+#: src/File.cpp:2964 src/XFilePackage.cpp:420
 msgid "Install / Upgrade Package"
 msgstr "პაკეტის დაყენება / განახლება"
 
-#: src/File.cpp:2577 src/XFilePackage.cpp:424
+#: src/File.cpp:2969 src/XFilePackage.cpp:424
 #, c-format
 msgid "Installing package: %s \n"
 msgstr "პაკეტის დაყენება: %s \n"
 
-#: src/File.cpp:2590 src/XFilePackage.cpp:470
+#: src/File.cpp:2982 src/XFilePackage.cpp:470
 msgid "Uninstall Package"
 msgstr "პაკეტის წაშლა"
 
-#: src/File.cpp:2595 src/XFilePackage.cpp:474
+#: src/File.cpp:2987 src/XFilePackage.cpp:474
 #, c-format
 msgid "Uninstalling package: %s \n"
 msgstr "პაკეტის წაშლა: %s \n"
+
+#: src/File.cpp:3034
+msgid "&Resume"
+msgstr ""
 
 #: src/FileDialog.cpp:234
 msgid "&File Name:"
@@ -1503,39 +1534,39 @@ msgstr "ფაილის ფ&ილტრი:"
 msgid "Read Only"
 msgstr "მხოლოდ-კითხვადი"
 
-#: src/FileDialog.cpp:262 src/XFileExplorer.cpp:1248 src/XFileImage.cpp:531
+#: src/FileDialog.cpp:262 src/XFileExplorer.cpp:1250 src/XFileImage.cpp:569
 msgid "Go to Previous Folder"
 msgstr "წინა საქაღალდეზე გადასვლა"
 
-#: src/FileDialog.cpp:271 src/XFileExplorer.cpp:1257 src/XFileImage.cpp:539
+#: src/FileDialog.cpp:271 src/XFileExplorer.cpp:1259 src/XFileImage.cpp:577
 msgid "Go to Next Folder"
 msgstr "შემდეგ საქაღალდეზე გადასვლა"
 
-#: src/FileDialog.cpp:279 src/SearchPanel.cpp:232 src/XFileExplorer.cpp:1266
-#: src/XFileImage.cpp:547
+#: src/FileDialog.cpp:279 src/SearchPanel.cpp:232 src/XFileExplorer.cpp:1268
+#: src/XFileImage.cpp:585
 msgid "Go to Parent Folder"
 msgstr "მშობელ საქაღალდეზე გადასვლა"
 
-#: src/FileDialog.cpp:285 src/XFileExplorer.cpp:1274 src/XFileImage.cpp:556
+#: src/FileDialog.cpp:285 src/XFileExplorer.cpp:1276 src/XFileImage.cpp:594
 msgid "Go to Home Folder"
 msgstr "საწყის საქაღალდეზე გადასვლა"
 
-#: src/FileDialog.cpp:291 src/XFileImage.cpp:562
+#: src/FileDialog.cpp:291 src/XFileImage.cpp:600
 msgid "Go to Working Folder"
 msgstr "გადასვლა სამუშაო საქაღალდეში"
 
-#: src/FileDialog.cpp:303 src/SearchPanel.cpp:298 src/XFileExplorer.cpp:1453
-#: src/XFileImage.cpp:572
+#: src/FileDialog.cpp:303 src/SearchPanel.cpp:298 src/XFileExplorer.cpp:1455
+#: src/XFileImage.cpp:610
 msgid "Big Icon List"
 msgstr "დიდი ხატულების სია"
 
-#: src/FileDialog.cpp:310 src/SearchPanel.cpp:305 src/XFileExplorer.cpp:1460
-#: src/XFileImage.cpp:578
+#: src/FileDialog.cpp:310 src/SearchPanel.cpp:305 src/XFileExplorer.cpp:1462
+#: src/XFileImage.cpp:616
 msgid "Small Icon List"
 msgstr "პატარა ხატულების სია"
 
-#: src/FileDialog.cpp:317 src/SearchPanel.cpp:312 src/XFileExplorer.cpp:1467
-#: src/XFileImage.cpp:584
+#: src/FileDialog.cpp:317 src/SearchPanel.cpp:312 src/XFileExplorer.cpp:1469
+#: src/XFileImage.cpp:622
 msgid "Detailed File List"
 msgstr "დეტალური ფაილების სია"
 
@@ -1543,12 +1574,12 @@ msgstr "დეტალური ფაილების სია"
 msgid "Show hidden files"
 msgstr "დამალული ფაილების ჩვენება"
 
-#: src/FileDialog.cpp:325 src/FilePanel.cpp:293 src/XFileImage.cpp:850
+#: src/FileDialog.cpp:325 src/FilePanel.cpp:762 src/XFileImage.cpp:888
 msgid "Hide Hidden Files"
 msgstr "დამალული ფაილების დამალვა"
 
-#: src/FileDialog.cpp:332 src/FilePanel.cpp:298 src/SearchPanel.cpp:325
-#: src/XFileImage.cpp:855
+#: src/FileDialog.cpp:332 src/FilePanel.cpp:767 src/SearchPanel.cpp:325
+#: src/XFileImage.cpp:893
 msgid "Show Thumbnails"
 msgstr "მინიატურების ჩვენება"
 
@@ -1556,12 +1587,12 @@ msgstr "მინიატურების ჩვენება"
 msgid "Hide thumbnails"
 msgstr "მინიატურების დამალვა"
 
-#: src/FileDialog.cpp:339 src/FileDialog.cpp:1321 src/FilePanel.cpp:304
-#: src/FilePanel.cpp:4822
+#: src/FileDialog.cpp:339 src/FileDialog.cpp:1321 src/FilePanel.cpp:773
+#: src/FilePanel.cpp:5555
 msgid "Filter"
 msgstr "ფილტრი"
 
-#: src/FileDialog.cpp:344 src/FilePanel.cpp:310
+#: src/FileDialog.cpp:344 src/FilePanel.cpp:779
 msgid "Close Filter"
 msgstr "ფილტრის დახურვა"
 
@@ -1573,19 +1604,19 @@ msgstr "ახალი საქაღალდის შექმნა..."
 msgid "Create new file..."
 msgstr "ახალი ფაილის შექმნა..."
 
-#: src/FileDialog.cpp:1176 src/FilePanel.cpp:4200
+#: src/FileDialog.cpp:1176 src/FilePanel.cpp:4933
 msgid "New File"
 msgstr "ახალი ფაილი"
 
-#: src/FileDialog.cpp:1193 src/FilePanel.cpp:4217 src/Properties.cpp:1485
+#: src/FileDialog.cpp:1193 src/FilePanel.cpp:4950 src/Properties.cpp:1485
 msgid "The / character is not allowed in file names, operation cancelled"
 msgstr "ფაილის სახელში სიმბოლოს / გამოყენება დაუშვებელია. ოპერაცია გაუქმდა"
 
-#: src/FileDialog.cpp:1321 src/FilePanel.cpp:4822
+#: src/FileDialog.cpp:1321 src/FilePanel.cpp:5555
 msgid "Show:"
 msgstr "ჩვენება:"
 
-#: src/FileDialog.cpp:1322 src/FilePanel.cpp:4823
+#: src/FileDialog.cpp:1322 src/FilePanel.cpp:5556
 msgid "Also apply to folders"
 msgstr "ასევე გადატარება საქაღალდეებზეც"
 
@@ -1603,221 +1634,277 @@ msgstr " - ფილტრი: %s"
 msgid "Folder Name:"
 msgstr "საქაღალდის სახელი:"
 
-#: src/FileDialog.cpp:1898 src/XFileImage.cpp:1183
+#: src/FileDialog.cpp:1898 src/XFileImage.cpp:1221
 msgid "Go Ho&me"
 msgstr "საწ&ყის საქაღალდეზე გადასვლა"
 
-#: src/FileDialog.cpp:1899 src/XFileImage.cpp:1184
+#: src/FileDialog.cpp:1899 src/XFileImage.cpp:1222
 msgid "Go &Work"
 msgstr "სამუშაოზე გადას&ვლა"
 
-#: src/FileDialog.cpp:1900 src/XFileExplorer.cpp:1491
+#: src/FileDialog.cpp:1900 src/XFileExplorer.cpp:1497
 msgid "New &File..."
 msgstr "ახალი &ფაილი..."
 
-#: src/FileDialog.cpp:1901 src/FilePanel.cpp:4983 src/FilePanel.cpp:5029
+#: src/FileDialog.cpp:1901 src/FilePanel.cpp:5716 src/FilePanel.cpp:5762
 msgid "New F&older..."
 msgstr "ახალი საქა&ღალდე..."
 
-#: src/FileDialog.cpp:1903 src/FilePanel.cpp:4990 src/FilePanel.cpp:5036
-#: src/XFileExplorer.cpp:1700 src/XFileExplorer.cpp:1732
-#: src/XFileImage.cpp:1031 src/XFileImage.cpp:1186
+#: src/FileDialog.cpp:1903 src/FilePanel.cpp:5723 src/FilePanel.cpp:5769
+#: src/XFileExplorer.cpp:1706 src/XFileExplorer.cpp:1738
+#: src/XFileImage.cpp:1069 src/XFileImage.cpp:1224
 msgid "&Hidden Files"
 msgstr "დამალული ფაილე&ბი"
 
-#: src/FileDialog.cpp:1904 src/FilePanel.cpp:4991 src/FilePanel.cpp:5037
-#: src/SearchPanel.cpp:2484 src/SearchPanel.cpp:2514 src/XFileImage.cpp:1187
+#: src/FileDialog.cpp:1904 src/FilePanel.cpp:5724 src/FilePanel.cpp:5770
+#: src/SearchPanel.cpp:2484 src/SearchPanel.cpp:2514 src/XFileImage.cpp:1225
 msgid "Thum&bnails"
 msgstr "მინია&ტურები"
 
-#: src/FileDialog.cpp:1906 src/FilePanel.cpp:4993 src/FilePanel.cpp:5039
-#: src/SearchPanel.cpp:2486 src/SearchPanel.cpp:2516 src/XFileImage.cpp:1189
+#: src/FileDialog.cpp:1906 src/FilePanel.cpp:5726 src/FilePanel.cpp:5772
+#: src/SearchPanel.cpp:2486 src/SearchPanel.cpp:2516 src/XFileImage.cpp:1227
 msgid "B&ig Icons"
 msgstr "დ&იდი ხატულები"
 
-#: src/FileDialog.cpp:1907 src/FilePanel.cpp:4994 src/FilePanel.cpp:5040
-#: src/SearchPanel.cpp:2487 src/SearchPanel.cpp:2517 src/XFileExplorer.cpp:1704
-#: src/XFileExplorer.cpp:1736 src/XFileImage.cpp:1051 src/XFileImage.cpp:1190
+#: src/FileDialog.cpp:1907 src/FilePanel.cpp:5727 src/FilePanel.cpp:5773
+#: src/SearchPanel.cpp:2487 src/SearchPanel.cpp:2517 src/XFileExplorer.cpp:1710
+#: src/XFileExplorer.cpp:1742 src/XFileImage.cpp:1089 src/XFileImage.cpp:1228
 msgid "&Small Icons"
 msgstr "პატარა ხატულები"
 
-#: src/FileDialog.cpp:1908 src/FilePanel.cpp:4995 src/FilePanel.cpp:5041
-#: src/SearchPanel.cpp:2488 src/SearchPanel.cpp:2518 src/XFileExplorer.cpp:1705
-#: src/XFileExplorer.cpp:1737 src/XFileImage.cpp:1057 src/XFileImage.cpp:1191
+#: src/FileDialog.cpp:1908 src/FilePanel.cpp:5728 src/FilePanel.cpp:5774
+#: src/SearchPanel.cpp:2488 src/SearchPanel.cpp:2518 src/XFileExplorer.cpp:1711
+#: src/XFileExplorer.cpp:1743 src/XFileImage.cpp:1095 src/XFileImage.cpp:1229
 msgid "&Detailed File List"
 msgstr "&დეტალური ფაილების სია"
 
-#: src/FileDialog.cpp:1910 src/FilePanel.cpp:4997 src/FilePanel.cpp:5043
-#: src/SearchPanel.cpp:2490 src/SearchPanel.cpp:2520 src/XFileExplorer.cpp:1707
-#: src/XFileExplorer.cpp:1739 src/XFileImage.cpp:1073 src/XFileImage.cpp:1193
+#: src/FileDialog.cpp:1910 src/FilePanel.cpp:5730 src/FilePanel.cpp:5776
+#: src/SearchPanel.cpp:2490 src/SearchPanel.cpp:2520 src/XFileExplorer.cpp:1713
+#: src/XFileExplorer.cpp:1745 src/XFileImage.cpp:1111 src/XFileImage.cpp:1231
 msgid "Autos&ize"
 msgstr "ავტო&ზომა"
 
-#: src/FileDialog.cpp:1911 src/FilePanel.cpp:4998 src/FilePanel.cpp:5044
-#: src/SearchPanel.cpp:2491 src/SearchPanel.cpp:2521 src/XFileExplorer.cpp:1708
-#: src/XFileExplorer.cpp:1740 src/XFileImage.cpp:1074 src/XFileImage.cpp:1194
+#: src/FileDialog.cpp:1911 src/FilePanel.cpp:5731 src/FilePanel.cpp:5777
+#: src/SearchPanel.cpp:2491 src/SearchPanel.cpp:2521 src/XFileExplorer.cpp:1714
+#: src/XFileExplorer.cpp:1746 src/XFileImage.cpp:1112 src/XFileImage.cpp:1232
 msgid "&Rows"
 msgstr "&მწკრივები"
 
-#: src/FileDialog.cpp:1912 src/FilePanel.cpp:4999 src/FilePanel.cpp:5045
-#: src/SearchPanel.cpp:2492 src/SearchPanel.cpp:2522 src/XFileExplorer.cpp:1709
-#: src/XFileExplorer.cpp:1741 src/XFileImage.cpp:1075 src/XFileImage.cpp:1195
+#: src/FileDialog.cpp:1912 src/FilePanel.cpp:5732 src/FilePanel.cpp:5778
+#: src/SearchPanel.cpp:2492 src/SearchPanel.cpp:2522 src/XFileExplorer.cpp:1715
+#: src/XFileExplorer.cpp:1747 src/XFileImage.cpp:1113 src/XFileImage.cpp:1233
 msgid "&Columns"
 msgstr "&სვეტები"
 
-#: src/FileDialog.cpp:1914 src/FilePanel.cpp:5001 src/FilePanel.cpp:5047
-#: src/SearchPanel.cpp:2494 src/SearchPanel.cpp:2524 src/XFileExplorer.cpp:1711
-#: src/XFileExplorer.cpp:1743 src/XFileImage.cpp:1197
+#: src/FileDialog.cpp:1914 src/FilePanel.cpp:5734 src/FilePanel.cpp:5780
+#: src/SearchPanel.cpp:2494 src/SearchPanel.cpp:2524 src/XFileExplorer.cpp:1717
+#: src/XFileExplorer.cpp:1749 src/XFileImage.cpp:1235
 msgid "&Name"
 msgstr "&სახელი"
 
-#: src/FileDialog.cpp:1915 src/FilePanel.cpp:5002 src/FilePanel.cpp:5048
-#: src/SearchPanel.cpp:2495 src/SearchPanel.cpp:2525 src/XFileExplorer.cpp:1712
-#: src/XFileExplorer.cpp:1744 src/XFileImage.cpp:1198
+#: src/FileDialog.cpp:1915 src/FilePanel.cpp:5735 src/FilePanel.cpp:5781
+#: src/SearchPanel.cpp:2495 src/SearchPanel.cpp:2525 src/XFileExplorer.cpp:1718
+#: src/XFileExplorer.cpp:1750 src/XFileImage.cpp:1236
 msgid "Si&ze"
 msgstr "&ზომა"
 
-#: src/FileDialog.cpp:1916 src/FilePanel.cpp:5003 src/FilePanel.cpp:5049
-#: src/SearchPanel.cpp:2496 src/SearchPanel.cpp:2526 src/XFileImage.cpp:1199
+#: src/FileDialog.cpp:1916 src/FilePanel.cpp:5736 src/FilePanel.cpp:5782
+#: src/SearchPanel.cpp:2496 src/SearchPanel.cpp:2526 src/XFileImage.cpp:1237
 msgid "&Type"
 msgstr "&ტიპი"
 
-#: src/FileDialog.cpp:1917 src/FilePanel.cpp:5004 src/FilePanel.cpp:5050
-#: src/SearchPanel.cpp:2497 src/SearchPanel.cpp:2527 src/XFileExplorer.cpp:1714
-#: src/XFileExplorer.cpp:1746 src/XFileImage.cpp:1200
+#: src/FileDialog.cpp:1917 src/FilePanel.cpp:5737 src/FilePanel.cpp:5783
+#: src/SearchPanel.cpp:2497 src/SearchPanel.cpp:2527 src/XFileExplorer.cpp:1720
+#: src/XFileExplorer.cpp:1752 src/XFileImage.cpp:1238
 msgid "E&xtension"
 msgstr "&გაფართოება"
 
-#: src/FileDialog.cpp:1918 src/FilePanel.cpp:5005 src/FilePanel.cpp:5051
-#: src/SearchPanel.cpp:2498 src/SearchPanel.cpp:2528 src/XFileImage.cpp:1201
+#: src/FileDialog.cpp:1918 src/FilePanel.cpp:5738 src/FilePanel.cpp:5784
+#: src/SearchPanel.cpp:2498 src/SearchPanel.cpp:2528 src/XFileImage.cpp:1239
 msgid "&Date"
 msgstr "&თარიღი"
 
-#: src/FileDialog.cpp:1919 src/FilePanel.cpp:5006 src/FilePanel.cpp:5052
-#: src/SearchPanel.cpp:2499 src/SearchPanel.cpp:2529 src/XFileImage.cpp:1202
+#: src/FileDialog.cpp:1919 src/FilePanel.cpp:5739 src/FilePanel.cpp:5785
+#: src/SearchPanel.cpp:2499 src/SearchPanel.cpp:2529 src/XFileImage.cpp:1240
 msgid "&User"
 msgstr "მომ&ხმარებელი"
 
-#: src/FileDialog.cpp:1920 src/FilePanel.cpp:5007 src/FilePanel.cpp:5053
-#: src/SearchPanel.cpp:2500 src/SearchPanel.cpp:2530 src/XFileImage.cpp:1203
+#: src/FileDialog.cpp:1920 src/FilePanel.cpp:5740 src/FilePanel.cpp:5786
+#: src/SearchPanel.cpp:2500 src/SearchPanel.cpp:2530 src/XFileImage.cpp:1241
 msgid "&Group"
 msgstr "&დაჯგუფება"
 
 #: src/FileDialog.cpp:1921 src/Properties.cpp:226 src/Properties.cpp:1034
-#: src/XFileExplorer.cpp:1718 src/XFileExplorer.cpp:1750
-#: src/XFileImage.cpp:1204
+#: src/XFileExplorer.cpp:1724 src/XFileExplorer.cpp:1756
+#: src/XFileImage.cpp:1242
 msgid "&Permissions"
 msgstr "უ&ფლებები"
 
-#: src/FileDialog.cpp:1922 src/FilePanel.cpp:5009 src/FilePanel.cpp:5055
-#: src/SearchPanel.cpp:2502 src/SearchPanel.cpp:2532 src/XFileExplorer.cpp:1719
-#: src/XFileExplorer.cpp:1751 src/XFileImage.cpp:1205
+#: src/FileDialog.cpp:1922 src/FilePanel.cpp:5742 src/FilePanel.cpp:5788
+#: src/SearchPanel.cpp:2502 src/SearchPanel.cpp:2532 src/XFileExplorer.cpp:1725
+#: src/XFileExplorer.cpp:1757 src/XFileImage.cpp:1243
 msgid "&Link"
 msgstr "&ბმული"
 
-#: src/FileDialog.cpp:1925 src/FilePanel.cpp:5013 src/FilePanel.cpp:5059
-#: src/SearchPanel.cpp:2505 src/SearchPanel.cpp:2535 src/XFileImage.cpp:1208
+#: src/FileDialog.cpp:1925 src/FilePanel.cpp:5746 src/FilePanel.cpp:5792
+#: src/SearchPanel.cpp:2505 src/SearchPanel.cpp:2535 src/XFileImage.cpp:1246
 msgid "Fold&ers First"
 msgstr "ჯ&ერ საქაღალდეები"
 
-#: src/FileDialog.cpp:1927 src/FilePanel.cpp:5015 src/FilePanel.cpp:5061
-#: src/SearchPanel.cpp:2507 src/SearchPanel.cpp:2537 src/XFileExplorer.cpp:1726
-#: src/XFileExplorer.cpp:1758 src/XFileImage.cpp:1210
+#: src/FileDialog.cpp:1927 src/FilePanel.cpp:5748 src/FilePanel.cpp:5794
+#: src/SearchPanel.cpp:2507 src/SearchPanel.cpp:2537 src/XFileExplorer.cpp:1732
+#: src/XFileExplorer.cpp:1764 src/XFileImage.cpp:1248
 msgid "Re&verse Order"
 msgstr "მიმდე&ვრობის შებრუნება"
 
-#: src/FileList.cpp:5569
+#: src/FileList.cpp:735 src/IconList.cpp:398 src/IconList.cpp:413
+#: src/IconList.cpp:751 src/XFileImage.cpp:1828 src/XFileImage.cpp:2547
+#: src/XFileImage.cpp:2618 src/XFileImage.cpp:2734 src/foxhacks.cpp:3823
+#: src/foxhacks.cpp:3848
+msgid "Unable to load image"
+msgstr "გამოსახულების ჩატვირთვა შეუძლებელია"
+
+#: src/FileList.cpp:6344
 #, c-format
 msgid "%s item"
 msgstr "%s ელემენტი"
 
-#: src/FileList.cpp:5569
+#: src/FileList.cpp:6344
 #, c-format
 msgid "%s items"
 msgstr "%s ელემენტი"
 
-#: src/FileList.cpp:6386 src/FileList.cpp:6487 src/FileList.cpp:7271
-#: src/FileList.cpp:7390 src/Properties.cpp:474 src/Properties.cpp:624
+#: src/FileList.cpp:7231 src/FileList.cpp:7332 src/FileList.cpp:8006
+#: src/FileList.cpp:8125 src/Properties.cpp:474 src/Properties.cpp:624
 #: src/SearchPanel.cpp:2101
 msgid "Character Device"
 msgstr "სიმბოლური მოწყობილობა"
 
-#: src/FileList.cpp:6392 src/FileList.cpp:6491 src/FileList.cpp:7277
-#: src/FileList.cpp:7394 src/Properties.cpp:478 src/Properties.cpp:628
+#: src/FileList.cpp:7237 src/FileList.cpp:7336 src/FileList.cpp:8012
+#: src/FileList.cpp:8129 src/Properties.cpp:478 src/Properties.cpp:628
 #: src/SearchPanel.cpp:2107
 msgid "Block Device"
 msgstr "ბლოკური მოწყობილობა"
 
-#: src/FileList.cpp:6398 src/FileList.cpp:6495 src/FileList.cpp:7283
-#: src/FileList.cpp:7398 src/Properties.cpp:482 src/Properties.cpp:632
+#: src/FileList.cpp:7243 src/FileList.cpp:7340 src/FileList.cpp:8018
+#: src/FileList.cpp:8133 src/Properties.cpp:482 src/Properties.cpp:632
 #: src/SearchPanel.cpp:2113
 msgid "Named Pipe"
 msgstr "სახელიანი კომუნიკა"
 
-#: src/FileList.cpp:6404 src/FileList.cpp:6499 src/FileList.cpp:7289
-#: src/FileList.cpp:7402 src/Properties.cpp:486 src/Properties.cpp:636
+#: src/FileList.cpp:7249 src/FileList.cpp:7344 src/FileList.cpp:8024
+#: src/FileList.cpp:8137 src/Properties.cpp:486 src/Properties.cpp:636
 #: src/SearchPanel.cpp:2119 src/SearchWindow.cpp:220
 msgid "Socket"
 msgstr "სოკეტი"
 
-#: src/FileList.cpp:6410 src/FileList.cpp:6457 src/FileList.cpp:6503
-#: src/FileList.cpp:7295 src/FileList.cpp:7360 src/FileList.cpp:7406
+#: src/FileList.cpp:7255 src/FileList.cpp:7302 src/FileList.cpp:7348
+#: src/FileList.cpp:8030 src/FileList.cpp:8095 src/FileList.cpp:8141
 #: src/Properties.cpp:517 src/Properties.cpp:564 src/Properties.cpp:640
 #: src/SearchPanel.cpp:2127
 msgid "Executable"
 msgstr "შესრულებადი"
 
-#: src/FileList.cpp:6420 src/FileList.cpp:6507 src/FileList.cpp:7305
-#: src/FileList.cpp:7410 src/Properties.cpp:522 src/Properties.cpp:569
+#: src/FileList.cpp:7265 src/FileList.cpp:7352 src/FileList.cpp:8040
+#: src/FileList.cpp:8145 src/Properties.cpp:522 src/Properties.cpp:569
 #: src/Properties.cpp:645 src/Properties.cpp:1136 src/Properties.cpp:1152
 #: src/SearchPanel.cpp:2137
 msgid "Document"
 msgstr "დოკუმენტი"
 
-#: src/FileList.cpp:6450 src/FileList.cpp:7353 src/SearchPanel.cpp:2162
+#: src/FileList.cpp:7295 src/FileList.cpp:8088 src/SearchPanel.cpp:2162
 msgid "Broken Link"
 msgstr "გაფუჭებული ბმული"
 
-#: src/FileList.cpp:6457 src/FileList.cpp:6467 src/FileList.cpp:6510
-#: src/FileList.cpp:7360 src/FileList.cpp:7370 src/FileList.cpp:7413
+#: src/FileList.cpp:7302 src/FileList.cpp:7312 src/FileList.cpp:7355
+#: src/FileList.cpp:8095 src/FileList.cpp:8105 src/FileList.cpp:8148
 #: src/Properties.cpp:650 src/SearchPanel.cpp:2172 src/SearchPanel.cpp:2185
 msgid "Link to "
 msgstr "ბმული სადამდე "
 
-#: src/FileList.cpp:6605 src/FileList.cpp:7512 src/IconList.cpp:398
-#: src/IconList.cpp:413 src/IconList.cpp:751 src/XFileImage.cpp:1790
-#: src/XFileImage.cpp:2503 src/XFileImage.cpp:2574 src/XFileImage.cpp:2690
-#: src/foxhacks.cpp:3823 src/foxhacks.cpp:3848
-msgid "Unable to load image"
-msgstr "გამოსახულების ჩატვირთვა შეუძლებელია"
+#: src/FilePanel.cpp:261
+msgid ""
+"Network discovery is unavailable. Check that the GVfs network backend is "
+"installed."
+msgstr ""
 
-#: src/FilePanel.cpp:293 src/XFileImage.cpp:850
+#: src/FilePanel.cpp:302
+msgid "No network locations found."
+msgstr ""
+
+#: src/FilePanel.cpp:374 src/FilePanel.cpp:1095 src/XFileExplorer.cpp:6187
+msgid "Connect to Server"
+msgstr "სერვერთან დაკავშირება"
+
+#: src/FilePanel.cpp:374
+#, fuzzy
+#| msgid "&Yes"
+msgid "Yes"
+msgstr "&დიახ"
+
+#: src/FilePanel.cpp:374
+#, fuzzy
+#| msgid "&No"
+msgid "No"
+msgstr "&არა"
+
+#: src/FilePanel.cpp:428
+msgid "Looking for network shares…"
+msgstr ""
+
+#: src/FilePanel.cpp:437
+msgid "The connection is mounted, but GVfs did not expose a local folder."
+msgstr ""
+
+#: src/FilePanel.cpp:685 src/IconList.cpp:4831 src/Preferences.cpp:81
+#: src/Preferences.cpp:740 src/Properties.cpp:321 src/RenameDialog.cpp:142
+#: src/RenameDialog.cpp:248 src/RenameDialog.cpp:257
+msgid "Name"
+msgstr "სახელი"
+
+#: src/FilePanel.cpp:762 src/XFileImage.cpp:888
 msgid "Show Hidden Files"
 msgstr "დამალული ფაილების ჩვენება"
 
-#: src/FilePanel.cpp:298 src/SearchPanel.cpp:326 src/XFileImage.cpp:855
+#: src/FilePanel.cpp:767 src/SearchPanel.cpp:326 src/XFileImage.cpp:893
 msgid "Hide Thumbnails"
 msgstr "მინიატურების დამალვა"
 
-#: src/FilePanel.cpp:314 src/SearchPanel.cpp:334
+#: src/FilePanel.cpp:783 src/SearchPanel.cpp:334
 msgid "Status"
 msgstr "სტატუსი"
 
-#: src/FilePanel.cpp:1142 src/SearchPanel.cpp:907
+#: src/FilePanel.cpp:973
+msgid "Looking for network locations…"
+msgstr ""
+
+#: src/FilePanel.cpp:1071
+msgid "This network service is not supported."
+msgstr ""
+
+#: src/FilePanel.cpp:1090
+msgid "The network location has no server name."
+msgstr ""
+
+#: src/FilePanel.cpp:1101
+msgid "Connecting…"
+msgstr ""
+
+#: src/FilePanel.cpp:1865 src/SearchPanel.cpp:907
 #, c-format
 msgid "File %s is an executable text file, what do you want to do?"
 msgstr "ფაილი '%s' შესრულებადი ტექსტური ფაილია. რა გნებავთ, ვქნა?"
 
-#: src/FilePanel.cpp:1143 src/SearchPanel.cpp:908
+#: src/FilePanel.cpp:1866 src/SearchPanel.cpp:908
 msgid "Confirm Execute"
 msgstr "შესრულების დადასტურება"
 
-#: src/FilePanel.cpp:1184 src/XFileExplorer.cpp:5713
+#: src/FilePanel.cpp:1907 src/XFileExplorer.cpp:5960
 msgid "Command log"
 msgstr "ბრძანების ჟურნალი"
 
-#: src/FilePanel.cpp:1453 src/FilePanel.cpp:1675 src/FilePanel.cpp:3705
-#: src/FilePanel.cpp:3819 src/FilePanel.cpp:3852 src/FilePanel.cpp:4752
+#: src/FilePanel.cpp:2191 src/FilePanel.cpp:2413 src/FilePanel.cpp:4438
+#: src/FilePanel.cpp:4552 src/FilePanel.cpp:4585 src/FilePanel.cpp:5485
 #: src/SearchPanel.cpp:616 src/SearchPanel.cpp:816 src/SearchPanel.cpp:895
 #: src/SearchPanel.cpp:973 src/SearchPanel.cpp:1142 src/SearchPanel.cpp:1595
 #: src/SearchPanel.cpp:1708 src/SearchPanel.cpp:1741 src/XFileArchive.cpp:1108
@@ -1825,102 +1912,102 @@ msgstr "ბრძანების ჟურნალი"
 msgid "Program %s not found"
 msgstr "პროგრამა \"%s\" აღმოჩენილი არაა"
 
-#: src/FilePanel.cpp:2025 src/SearchPanel.cpp:3890
+#: src/FilePanel.cpp:2770 src/SearchPanel.cpp:3906
 msgid ""
 "The / character is not allowed in file or folder names, operation cancelled"
 msgstr ""
 "ფაილის, ან საქაღალდის სახელში სიმბოლოს / გამოყენება დაუშვებელია. ოპერაცია "
 "გაუქმდა"
 
-#: src/FilePanel.cpp:2071 src/SearchPanel.cpp:3950
+#: src/FilePanel.cpp:2816 src/SearchPanel.cpp:3966
 msgid "To folder:"
 msgstr "საქაღალდეში:"
 
-#: src/FilePanel.cpp:2179 src/SearchPanel.cpp:4064
+#: src/FilePanel.cpp:2930 src/SearchPanel.cpp:4085
 msgid "Copy files"
 msgstr "ფაილების კოპირება"
 
-#: src/FilePanel.cpp:2421 src/SearchPanel.cpp:4330
+#: src/FilePanel.cpp:3178 src/SearchPanel.cpp:4357
 msgid "Rename file operation cancelled!"
 msgstr "ფაილის სახელის გადარქმევის ოპერაცია გაუქმდა!"
 
-#: src/FilePanel.cpp:2434 src/SearchPanel.cpp:4342
+#: src/FilePanel.cpp:3191 src/SearchPanel.cpp:4369
 msgid "An error has occurred during the rename file operation!"
 msgstr ""
 "ფაილის სახელის გადარქმევის ოპერაციის მიმდინარეობისას აღმოჩენილია შეცდომა!"
 
-#: src/FilePanel.cpp:2733 src/SearchPanel.cpp:3031
+#: src/FilePanel.cpp:3510 src/SearchPanel.cpp:3036
 #, c-format
 msgid "Can't write to trash location %s: Permission denied"
 msgstr "ნაგვის ყუთში %s-ში ჩაწერა შეუძლებელია: წვდომა აკრძალულია"
 
-#: src/FilePanel.cpp:2774 src/SearchPanel.cpp:3062
+#: src/FilePanel.cpp:3551 src/SearchPanel.cpp:3067
 #, c-format
 msgid "Move file %s to trash can?"
 msgstr "გადავიტანო ფაილი %s ნაგვის ყუთში?"
 
-#: src/FilePanel.cpp:2779 src/SearchPanel.cpp:3067
+#: src/FilePanel.cpp:3556 src/SearchPanel.cpp:3072
 #, c-format
 msgid "Move %s selected items to trash can?"
 msgstr "გადავიტანო %s მონიშნული ელემენტი ნაგვის ყუთში?"
 
-#: src/FilePanel.cpp:2838 src/SearchPanel.cpp:3120
+#: src/FilePanel.cpp:3607 src/SearchPanel.cpp:3128
 #, c-format
 msgid "File %s is write-protected, move it anyway to trash can?"
 msgstr ""
 "ფაილი '%s' დაცულია ჩაწერისგან. მაინც გნებავთ მისი გადატანა ნაგვის ყუთში?"
 
-#: src/FilePanel.cpp:2942 src/SearchPanel.cpp:3217
+#: src/FilePanel.cpp:3710 src/SearchPanel.cpp:3224
 msgid "Move to trash file operation cancelled!"
 msgstr "ფაილის ნაგვის ყუთში გადატანის ოპერაცია გაუქმდა!"
 
-#: src/FilePanel.cpp:3085
+#: src/FilePanel.cpp:3841
 #, c-format
 msgid "Restore file %s to its original location %s ?"
 msgstr "აღდგეს ფაილი %s მის საწყის მდებარეობაზე %s?"
 
-#: src/FilePanel.cpp:3091
+#: src/FilePanel.cpp:3847
 #, c-format
 msgid "Restore %s selected items to their original locations?"
 msgstr "აღდგეს %s მონიშნული ელემენტი მათ საწყის მდებარეობაზე?"
 
-#: src/FilePanel.cpp:3139 src/FilePanel.cpp:4147 src/FilePanel.cpp:5704
+#: src/FilePanel.cpp:3894 src/FilePanel.cpp:4880 src/FilePanel.cpp:6437
 #, c-format
 msgid "Can't create folder %s: %s"
 msgstr "საქაღალდის %s შექმნა შეუძლებელია: %s"
 
-#: src/FilePanel.cpp:3265 src/SearchPanel.cpp:3274
+#: src/FilePanel.cpp:4015 src/SearchPanel.cpp:3283
 #, c-format
 msgid "Definitively delete file %s ?"
 msgstr "მართლა წავშალო სამუდამოდ ფაილი %s ?"
 
-#: src/FilePanel.cpp:3270 src/SearchPanel.cpp:3279
+#: src/FilePanel.cpp:4020 src/SearchPanel.cpp:3288
 #, c-format
 msgid "Definitively delete %s selected items?"
 msgstr "მართლა წავშალო სამუდამოდ %s მონიშნული ელემენტი?"
 
-#: src/FilePanel.cpp:3283 src/XFileExplorer.cpp:6037 src/XFileExplorer.cpp:6043
+#: src/FilePanel.cpp:4032 src/XFileExplorer.cpp:6285 src/XFileExplorer.cpp:6291
 msgid "Delete Files"
 msgstr "ფაილების წაშლა"
 
-#: src/FilePanel.cpp:3391 src/SearchPanel.cpp:3380
+#: src/FilePanel.cpp:4133 src/SearchPanel.cpp:3392
 #, c-format
 msgid "File %s is write-protected, delete it anyway?"
 msgstr "ფაილი '%s' დაცულია ჩაწერისგან. გნებავთ მაინც წაშალოთ?"
 
-#: src/FilePanel.cpp:3474 src/SearchPanel.cpp:3456
+#: src/FilePanel.cpp:4217 src/SearchPanel.cpp:3469
 msgid "Delete file operation cancelled!"
 msgstr "ფაილის წაშლის ოპერაცია გაუქმდა!"
 
-#: src/FilePanel.cpp:3911 src/Preferences.cpp:1690 src/SearchPanel.cpp:1795
+#: src/FilePanel.cpp:4644 src/Preferences.cpp:1707 src/SearchPanel.cpp:1795
 msgid "Compare"
 msgstr "შედარება"
 
-#: src/FilePanel.cpp:3911 src/SearchPanel.cpp:1795
+#: src/FilePanel.cpp:4644 src/SearchPanel.cpp:1795
 msgid "With:"
 msgstr "რით:"
 
-#: src/FilePanel.cpp:3980
+#: src/FilePanel.cpp:4713
 #, c-format
 msgid ""
 "Program %s not found. Please define a file / folder comparator program in "
@@ -1929,48 +2016,48 @@ msgstr ""
 "პროგრამა %s აღმოჩენილი არაა. აღწერეთ ფაილების / საქაღალდეების შემდარებელი "
 "პროგრამა მორგების დიალოგში!"
 
-#: src/FilePanel.cpp:4200
+#: src/FilePanel.cpp:4933
 msgid "Create new file:"
 msgstr "ახალი ფაილის შექმნა:"
 
-#: src/FilePanel.cpp:4238
+#: src/FilePanel.cpp:4971
 #, c-format
 msgid "Can't create file %s: %s"
 msgstr "ვერ შევქმენი ფაილი '%s': %s"
 
-#: src/FilePanel.cpp:4243
+#: src/FilePanel.cpp:4976
 #, c-format
 msgid "Can't create file %s"
 msgstr "ვერ შევქმენი ფაილი %s"
 
-#: src/FilePanel.cpp:4259
+#: src/FilePanel.cpp:4992
 #, c-format
 msgid "Can't set permissions in %s: %s"
 msgstr "წვდომების დაყენება შეუძლებელია %s-ში: %s"
 
-#: src/FilePanel.cpp:4264
+#: src/FilePanel.cpp:4997
 #, c-format
 msgid "Can't set permissions in %s"
 msgstr "წვდომების დაყენება შეუძლებელია %s-ში"
 
-#: src/FilePanel.cpp:4312
+#: src/FilePanel.cpp:5045
 msgid "Create new symbolic link:"
 msgstr "ახალი სიმბმულის შექმნა:"
 
-#: src/FilePanel.cpp:4312
+#: src/FilePanel.cpp:5045
 msgid "New Symlink"
 msgstr "ახალი სიმბმული"
 
-#: src/FilePanel.cpp:4337
+#: src/FilePanel.cpp:5070
 msgid "Select the symlink refered file or folder"
 msgstr "ფაილის, ან საქაღალდის მიერ მიმართული სიბმბულის მონიშვნა"
 
-#: src/FilePanel.cpp:4347
+#: src/FilePanel.cpp:5080
 #, c-format
 msgid "Symlink source %s does not exist"
 msgstr "სიმბმულის წყარო %s არ არსებობს"
 
-#: src/FilePanel.cpp:4607 src/SearchPanel.cpp:1380
+#: src/FilePanel.cpp:5340 src/SearchPanel.cpp:1380
 #, c-format
 msgid ""
 "The following files have no association and were ignored:\n"
@@ -1981,243 +2068,243 @@ msgstr ""
 "\n"
 "%s"
 
-#: src/FilePanel.cpp:4633 src/SearchPanel.cpp:1023 src/XFileArchive.cpp:1064
+#: src/FilePanel.cpp:5366 src/SearchPanel.cpp:1023 src/XFileArchive.cpp:1064
 msgid "Open selected file(s) with:"
 msgstr "მონიშნული ფაილების გახსნა პროგრამით:"
 
-#: src/FilePanel.cpp:4633 src/SearchPanel.cpp:1023 src/XFileArchive.cpp:1064
+#: src/FilePanel.cpp:5366 src/SearchPanel.cpp:1023 src/XFileArchive.cpp:1064
 msgid "Open With"
 msgstr "გახსნა პროგრამით"
 
-#: src/FilePanel.cpp:4634 src/SearchPanel.cpp:1024
+#: src/FilePanel.cpp:5367 src/SearchPanel.cpp:1024
 msgid "A&ssociate"
 msgstr "ა&სოცირება"
 
-#: src/FilePanel.cpp:4976 src/FilePanel.cpp:5151 src/SearchPanel.cpp:2593
+#: src/FilePanel.cpp:5709 src/FilePanel.cpp:5884 src/SearchPanel.cpp:2593
 msgid "Com&pare"
 msgstr "&შედარება"
 
-#: src/FilePanel.cpp:4982
+#: src/FilePanel.cpp:5715
 msgid "New& File..."
 msgstr "ა&ხალი ფაილი..."
 
-#: src/FilePanel.cpp:4984 src/FilePanel.cpp:5030 src/XFileExplorer.cpp:1503
+#: src/FilePanel.cpp:5717 src/FilePanel.cpp:5763 src/XFileExplorer.cpp:1509
 msgid "New S&ymlink..."
 msgstr "ახალი ს&იმბმული..."
 
-#: src/FilePanel.cpp:4986 src/FilePanel.cpp:5032
+#: src/FilePanel.cpp:5719 src/FilePanel.cpp:5765
 msgid "Fi&lter..."
 msgstr "ფი&ლტრი..."
 
-#: src/FilePanel.cpp:5008 src/FilePanel.cpp:5054 src/SearchPanel.cpp:2501
+#: src/FilePanel.cpp:5741 src/FilePanel.cpp:5787 src/SearchPanel.cpp:2501
 #: src/SearchPanel.cpp:2531
 msgid "Per&missions"
 msgstr "წვდო&მები"
 
-#: src/FilePanel.cpp:5010 src/FilePanel.cpp:5056
+#: src/FilePanel.cpp:5743 src/FilePanel.cpp:5789
 msgid "&Deletion Date"
 msgstr "წაშლის &თარიღი"
 
-#: src/FilePanel.cpp:5028
+#: src/FilePanel.cpp:5761
 msgid "Ne&w File..."
 msgstr "ა&ხალი ფაილი..."
 
-#: src/FilePanel.cpp:5069 src/XFileExplorer.cpp:1831
+#: src/FilePanel.cpp:5802 src/XFileExplorer.cpp:1837
 msgid "&Mount"
 msgstr "&მიმაგრება"
 
-#: src/FilePanel.cpp:5070 src/XFileExplorer.cpp:1384
+#: src/FilePanel.cpp:5803 src/XFileExplorer.cpp:1386
 msgid "Unmount"
 msgstr "მოხსნა"
 
-#: src/FilePanel.cpp:5078 src/XFileArchive.cpp:1868
+#: src/FilePanel.cpp:5811 src/XFileArchive.cpp:1868
 msgid "Open &With..."
 msgstr "&გამხსნელი პროგრამა…"
 
-#: src/FilePanel.cpp:5079 src/SearchPanel.cpp:2546 src/XFileExplorer.cpp:1523
+#: src/FilePanel.cpp:5812 src/SearchPanel.cpp:2546 src/XFileExplorer.cpp:1529
 #: src/XFileArchive.cpp:1869
 msgid "&Open"
 msgstr "&გახსნა"
 
-#: src/FilePanel.cpp:5091 src/FilePanel.cpp:5095
+#: src/FilePanel.cpp:5824 src/FilePanel.cpp:5828
 msgid "Extr&act to Folder "
 msgstr "&ამოღება საქაღალდეში "
 
-#: src/FilePanel.cpp:5104 src/FilePanel.cpp:5120 src/SearchPanel.cpp:2565
+#: src/FilePanel.cpp:5837 src/FilePanel.cpp:5853 src/SearchPanel.cpp:2565
 msgid "&Extract Here"
 msgstr "ამოღ&ება აქ"
 
-#: src/FilePanel.cpp:5106 src/FilePanel.cpp:5122 src/SearchPanel.cpp:2559
+#: src/FilePanel.cpp:5839 src/FilePanel.cpp:5855 src/SearchPanel.cpp:2559
 #: src/SearchPanel.cpp:2573
 msgid "E&xtract to..."
 msgstr "ამო&ღება სად..."
 
-#: src/FilePanel.cpp:5112
+#: src/FilePanel.cpp:5845
 msgid "&Extract here"
 msgstr "ამოღ&ება აქ"
 
-#: src/FilePanel.cpp:5128 src/FilePanel.cpp:5136 src/SearchPanel.cpp:2579
-#: src/SearchPanel.cpp:2585 src/WriteWindow.cpp:641 src/XFileExplorer.cpp:1675
-#: src/XFileImage.cpp:344
+#: src/FilePanel.cpp:5861 src/FilePanel.cpp:5869 src/SearchPanel.cpp:2579
+#: src/SearchPanel.cpp:2585 src/WriteWindow.cpp:846 src/XFileExplorer.cpp:1681
+#: src/XFileImage.cpp:382
 msgid "&View"
 msgstr "&ხედი"
 
-#: src/FilePanel.cpp:5129
+#: src/FilePanel.cpp:5862
 msgid "Install / Up&grade"
 msgstr "დაყენება / &განახლება"
 
-#: src/FilePanel.cpp:5130
+#: src/FilePanel.cpp:5863
 msgid "Un&install"
 msgstr "&წაშლა"
 
-#: src/FilePanel.cpp:5147 src/SearchPanel.cpp:2589
+#: src/FilePanel.cpp:5880 src/SearchPanel.cpp:2589
 msgid "Com&pare..."
 msgstr "&შედარება..."
 
-#: src/FilePanel.cpp:5158
+#: src/FilePanel.cpp:5891
 msgid "Packages &Query "
 msgstr "პაკეტების გამო&თხოვა "
 
-#: src/FilePanel.cpp:5166 src/SearchPanel.cpp:2612
+#: src/FilePanel.cpp:5899 src/SearchPanel.cpp:2612
 msgid "Scripts"
 msgstr "სკრიპტები"
 
-#: src/FilePanel.cpp:5169 src/SearchPanel.cpp:2615 src/XFileExplorer.cpp:131
-#: src/XFileExplorer.cpp:1764 src/XFileExplorer.cpp:1820
+#: src/FilePanel.cpp:5902 src/SearchPanel.cpp:2615 src/XFileExplorer.cpp:131
+#: src/XFileExplorer.cpp:1770 src/XFileExplorer.cpp:1826
 msgid "&Go to Script Folder"
 msgstr "სკრიპტების საქაღალდეზე &გადასვლა"
 
-#: src/FilePanel.cpp:5181 src/SearchPanel.cpp:262 src/SearchPanel.cpp:2636
-#: src/XFileExplorer.cpp:1571 src/XFileExplorer.cpp:6514
+#: src/FilePanel.cpp:5914 src/SearchPanel.cpp:262 src/SearchPanel.cpp:2636
+#: src/XFileExplorer.cpp:1577 src/XFileExplorer.cpp:6762
 msgid "Cop&y Names"
 msgstr "სახელების &კოპირება"
 
-#: src/FilePanel.cpp:5185 src/SearchPanel.cpp:2623
+#: src/FilePanel.cpp:5918 src/SearchPanel.cpp:2623
 msgid "Copy &to..."
 msgstr "კო&პირება სად..."
 
-#: src/FilePanel.cpp:5188 src/SearchPanel.cpp:2626
+#: src/FilePanel.cpp:5921 src/SearchPanel.cpp:2626
 msgid "M&ove to Trash"
 msgstr "გადატანა ნაგვის &ყუთში"
 
-#: src/FilePanel.cpp:5189
+#: src/FilePanel.cpp:5922
 msgid "Restore &From Trash"
 msgstr "აღდგენა ნაგვის ყ&უთიდან"
 
-#: src/FilePanel.cpp:5192 src/SearchPanel.cpp:2629
+#: src/FilePanel.cpp:5925 src/SearchPanel.cpp:2629
 msgid "Compare &Sizes"
 msgstr "ზომები&ს შედარება"
 
-#: src/FilePanel.cpp:5193 src/SearchPanel.cpp:2638
+#: src/FilePanel.cpp:5926 src/SearchPanel.cpp:2638
 msgid "P&roperties"
 msgstr "%თვისებები"
 
-#: src/FilePanel.cpp:5499
+#: src/FilePanel.cpp:6232
 msgid "Create archive"
 msgstr "არქივის შექმნა"
 
-#: src/FilePanel.cpp:5640 src/FilePanel.cpp:5787 src/FilePanel.cpp:5897
+#: src/FilePanel.cpp:6373 src/FilePanel.cpp:6520 src/FilePanel.cpp:6630
 #: src/SearchPanel.cpp:2967 src/XFileArchive.cpp:555 src/XFileArchive.cpp:607
 #: src/XFileArchive.cpp:739 src/XFileArchive.cpp:812
 msgid "Extract Archive"
 msgstr "არქივის გაშლა"
 
-#: src/FilePanel.cpp:5951
+#: src/FilePanel.cpp:6684
 msgid "Package Install / Upgrade"
 msgstr "პაკეტის დაყენება / განახლება"
 
-#: src/FilePanel.cpp:6000
+#: src/FilePanel.cpp:6733
 msgid "Package Uninstall"
 msgstr "პაკეტის წაშლა"
 
-#: src/FilePanel.cpp:6264 src/SearchPanel.cpp:4632
+#: src/FilePanel.cpp:7010 src/SearchPanel.cpp:4666
 #, c-format
 msgid "Can't create script folder %s: %s"
 msgstr "სკრიპტების საქაღალდის %s შექმნა შეუძლებელია: %s"
 
-#: src/FilePanel.cpp:6269 src/SearchPanel.cpp:4637
+#: src/FilePanel.cpp:7015 src/SearchPanel.cpp:4671
 #, c-format
 msgid "Can't create script folder %s"
 msgstr "სკრიპტების საქაღალდის %s შექმნა შეუძლებელია"
 
-#: src/FilePanel.cpp:6497 src/SearchPanel.cpp:5003 src/XFilePackage.cpp:1029
+#: src/FilePanel.cpp:7243 src/SearchPanel.cpp:5037 src/XFilePackage.cpp:1029
 msgid "No compatible package manager (rpm or dpkg) found!"
 msgstr "თავსებადი პაკეტების მმართველი (rpm, ან dpkg) აღმოჩენილი არაა!"
 
-#: src/FilePanel.cpp:6562 src/SearchPanel.cpp:5068
+#: src/FilePanel.cpp:7308 src/SearchPanel.cpp:5102
 #, c-format
 msgid "File %s does not belong to any package."
 msgstr "ფაილი %s არც ერთ პაკეტს ეკუთვნის."
 
-#: src/FilePanel.cpp:6563 src/FilePanel.cpp:6568 src/SearchPanel.cpp:532
-#: src/SearchPanel.cpp:732 src/SearchPanel.cpp:1904 src/SearchPanel.cpp:4274
-#: src/SearchPanel.cpp:5069 src/SearchPanel.cpp:5074
+#: src/FilePanel.cpp:7309 src/FilePanel.cpp:7314 src/SearchPanel.cpp:532
+#: src/SearchPanel.cpp:732 src/SearchPanel.cpp:1904 src/SearchPanel.cpp:4298
+#: src/SearchPanel.cpp:5103 src/SearchPanel.cpp:5108
 msgid "Information"
 msgstr "ინფორმაცია"
 
-#: src/FilePanel.cpp:6567 src/SearchPanel.cpp:5073
+#: src/FilePanel.cpp:7313 src/SearchPanel.cpp:5107
 #, c-format
 msgid "File %s belongs to the package: %s"
 msgstr "ფაილი %s ეკუთვნის პაკეტს: %s"
 
-#: src/FilePanel.cpp:6667 src/SearchPanel.cpp:3012
+#: src/FilePanel.cpp:7413 src/SearchPanel.cpp:3012
 msgid "Sizes of Selected Items"
 msgstr "მონიშნული ელემენტების ზომა"
 
-#: src/FilePanel.cpp:6707 src/SearchPanel.cpp:4672
+#: src/FilePanel.cpp:7453 src/SearchPanel.cpp:4706
 msgid "0 bytes"
 msgstr "ბაიტი"
 
-#: src/FilePanel.cpp:6752 src/SearchPanel.cpp:4704
+#: src/FilePanel.cpp:7498 src/SearchPanel.cpp:4738
 #, c-format
 msgid "%s in %s selected items (%s folder, %s file)"
 msgstr "%s %s მონიშნულ ელემენტში (%s საქაღალდე, %s ფაილი)"
 
-#: src/FilePanel.cpp:6757 src/SearchPanel.cpp:4709
+#: src/FilePanel.cpp:7503 src/SearchPanel.cpp:4743
 #, c-format
 msgid "%s in %s selected items (%s folder, %s files)"
 msgstr "%s %s მონიშნულ ელემენტში (%s საქაღალდე, %s ფაილი)"
 
-#: src/FilePanel.cpp:6762 src/SearchPanel.cpp:4714
+#: src/FilePanel.cpp:7508 src/SearchPanel.cpp:4748
 #, c-format
 msgid "%s in %s selected items (%s folders, %s file)"
 msgstr "%s %s მონიშნულ ელემენტში (%s საქაღალდე, %s ფაილი)"
 
-#: src/FilePanel.cpp:6767 src/SearchPanel.cpp:4719
+#: src/FilePanel.cpp:7513 src/SearchPanel.cpp:4753
 #, c-format
 msgid "%s in %s selected items (%s folders, %s files)"
 msgstr "%s %s მონიშნულ ელემენტში (%s საქაღალდე, %s ფაილი)"
 
-#: src/FilePanel.cpp:6779
+#: src/FilePanel.cpp:7525
 msgid "1 item (1 folder)"
 msgstr "1 ელემენტი (1 საქაღალდე)"
 
-#: src/FilePanel.cpp:6803 src/FilePanel.cpp:6826
+#: src/FilePanel.cpp:7549 src/FilePanel.cpp:7572
 #, c-format
 msgid "%s items (%s folders, %s files, %s)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი, %s)"
 
-#: src/FilePanel.cpp:6808
+#: src/FilePanel.cpp:7554
 #, c-format
 msgid "%s items (%s folder, %s file, %s)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი, %s)"
 
-#: src/FilePanel.cpp:6814
+#: src/FilePanel.cpp:7560
 #, c-format
 msgid "%s items (%s folder, %s files, %s)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი, %s)"
 
-#: src/FilePanel.cpp:6820
+#: src/FilePanel.cpp:7566
 #, c-format
 msgid "%s items (%s folders, %s file, %s)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი, %s)"
 
-#: src/FilePanel.cpp:6885
+#: src/FilePanel.cpp:7631
 #, c-format
 msgid "Filter: %s (files and folders)"
 msgstr "ფილტრი: %s (ფაილები და საქაღალდეები)"
 
-#: src/FilePanel.cpp:6889
+#: src/FilePanel.cpp:7635
 #, c-format
 msgid "Filter: %s (files)"
 msgstr "ფილტრი: %s (ფაილები)"
@@ -2411,60 +2498,54 @@ msgid "Preview:"
 msgstr "მინიატურა:"
 
 #: src/IconList.cpp:466 src/IconList.cpp:4843 src/Preferences.cpp:85
-#: src/Preferences.cpp:738
+#: src/Preferences.cpp:741
 msgid "Size"
 msgstr "ზომა"
-
-#: src/IconList.cpp:4831 src/Preferences.cpp:81 src/Preferences.cpp:737
-#: src/Properties.cpp:321 src/RenameDialog.cpp:142 src/RenameDialog.cpp:248
-#: src/RenameDialog.cpp:257
-msgid "Name"
-msgstr "სახელი"
 
 #: src/IconList.cpp:4835
 msgid "Folder Name"
 msgstr "საქაღალდის სახელი"
 
-#: src/IconList.cpp:4839 src/XFileExplorer.cpp:1721 src/XFileExplorer.cpp:1753
+#: src/IconList.cpp:4839 src/XFileExplorer.cpp:1727 src/XFileExplorer.cpp:1759
 msgid "Original Path"
 msgstr "ორიგინალი ბილიკი"
 
-#: src/IconList.cpp:4847 src/Preferences.cpp:89 src/Preferences.cpp:739
+#: src/IconList.cpp:4847 src/Preferences.cpp:89 src/Preferences.cpp:742
 msgid "Type"
 msgstr "ტიპი"
 
-#: src/IconList.cpp:4851 src/Preferences.cpp:93 src/Preferences.cpp:740
+#: src/IconList.cpp:4851 src/Preferences.cpp:93 src/Preferences.cpp:743
 msgid "Extension"
 msgstr "გაფართოება"
 
-#: src/IconList.cpp:4855 src/Preferences.cpp:97 src/Preferences.cpp:741
+#: src/IconList.cpp:4855 src/Preferences.cpp:97 src/Preferences.cpp:744
 msgid "Modified Date"
 msgstr "შეცვლის თარიღი"
 
-#: src/IconList.cpp:4859 src/XFileExplorer.cpp:1720 src/XFileExplorer.cpp:1752
+#: src/IconList.cpp:4859 src/XFileExplorer.cpp:1726 src/XFileExplorer.cpp:1758
 msgid "Deletion Date"
 msgstr "წაშლის თარიღი"
 
-#: src/IconList.cpp:4863 src/Preferences.cpp:101 src/Preferences.cpp:742
+#: src/IconList.cpp:4863 src/Preferences.cpp:101 src/Preferences.cpp:745
 #: src/Properties.cpp:57 src/Properties.cpp:80
 msgid "User"
 msgstr "მომხმარებელი"
 
-#: src/IconList.cpp:4867 src/Preferences.cpp:105 src/Preferences.cpp:743
+#: src/IconList.cpp:4867 src/Preferences.cpp:105 src/Preferences.cpp:746
 #: src/Properties.cpp:62 src/Properties.cpp:83
 msgid "Group"
 msgstr "ჯგუფები"
 
-#: src/IconList.cpp:4871 src/Preferences.cpp:109 src/Preferences.cpp:744
+#: src/IconList.cpp:4871 src/Preferences.cpp:109 src/Preferences.cpp:747
 msgid "Permissions"
 msgstr "უფლებები"
 
-#: src/IconList.cpp:4875 src/Preferences.cpp:113 src/Preferences.cpp:745
+#: src/IconList.cpp:4875 src/Preferences.cpp:113 src/Preferences.cpp:748
 #: src/SearchWindow.cpp:219
 msgid "Link"
 msgstr "ბმული"
 
-#: src/KeyBindings.cpp:64 src/Preferences.cpp:1042
+#: src/KeyBindings.cpp:64 src/Preferences.cpp:1045
 msgid "Key Bindings"
 msgstr "კლავიატურის ბმები"
 
@@ -2531,12 +2612,12 @@ msgstr "რეესტრის გასაღები"
 msgid "Key Binding"
 msgstr "კლავიატურის ბმები"
 
-#: src/KeyBindings.cpp:304 src/Preferences.cpp:1917 src/Preferences.cpp:2690
-#: src/XFileImage.cpp:1845
+#: src/KeyBindings.cpp:304 src/Preferences.cpp:1934 src/Preferences.cpp:2707
+#: src/XFileImage.cpp:1883
 msgid "Restart"
 msgstr "გადატვირთვა"
 
-#: src/KeyBindings.cpp:305 src/Preferences.cpp:1918
+#: src/KeyBindings.cpp:305 src/Preferences.cpp:1935
 msgid ""
 "Key bindings will be changed after restart.\n"
 "Restart X File Explorer now?"
@@ -2615,7 +2696,7 @@ msgstr "აპლიკაციები ვერ მოიძებნა. �
 msgid "Default"
 msgstr "ნაგულისხმევი"
 
-#: src/MessageBox.cpp:102 src/XFileExplorer.cpp:1357
+#: src/MessageBox.cpp:102 src/XFileExplorer.cpp:1359
 msgid "Launch Xfe as root"
 msgstr "Xfe-ის გაშვება root-ით"
 
@@ -2630,13 +2711,13 @@ msgid "&Yes"
 msgstr "&დიახ"
 
 #: src/MessageBox.cpp:152 src/MessageBox.cpp:162 src/SearchWindow.cpp:275
-#: src/WriteWindow.cpp:878 src/XFileExplorer.cpp:1585 src/XFileArchive.cpp:261
-#: src/XFileArchive.cpp:293 src/XFileImage.cpp:968 src/XFilePackage.cpp:243
+#: src/WriteWindow.cpp:1070 src/XFileExplorer.cpp:1591 src/XFileArchive.cpp:261
+#: src/XFileArchive.cpp:293 src/XFileImage.cpp:1006 src/XFilePackage.cpp:243
 #: src/XFilePackage.cpp:272
 msgid "&Quit"
 msgstr "&გასვლა"
 
-#: src/MessageBox.cpp:165 src/WriteWindow.cpp:842
+#: src/MessageBox.cpp:165 src/WriteWindow.cpp:1034
 msgid "&Save"
 msgstr "&შენახვა"
 
@@ -2644,7 +2725,7 @@ msgstr "&შენახვა"
 msgid "Yes for &All"
 msgstr "დი&ახ ყველაფერზე"
 
-#: src/MessageBox.cpp:241 src/XFileExplorer.cpp:5825
+#: src/MessageBox.cpp:241 src/XFileExplorer.cpp:6072
 msgid ""
 "Command pkexec not found!\n"
 "\n"
@@ -2664,7 +2745,7 @@ msgstr "შეიყვანეთ მომხმარებლის პა�
 msgid "Enter root password:"
 msgstr "შეიყვანეთ root-ის პაროლი:"
 
-#: src/MessageBox.cpp:304 src/XFileExplorer.cpp:5923
+#: src/MessageBox.cpp:304 src/XFileExplorer.cpp:6170
 msgid "An error has occurred!"
 msgstr "აღმოჩენილია შეცდომა!"
 
@@ -2697,189 +2778,193 @@ msgstr "სანიშნეების ჩაკეტვა შეუძლ�
 msgid "Home"
 msgstr "საწყისი"
 
-#: src/Places.cpp:167
+#: src/Places.cpp:168
 msgid "Desktop"
 msgstr "სამუშაო მაგიდა"
 
-#: src/Places.cpp:179
+#: src/Places.cpp:181
 msgid "Downloads"
 msgstr "გადმოწერები"
 
-#: src/Places.cpp:191
+#: src/Places.cpp:193
 msgid "Documents"
 msgstr "დოკუმენტები"
 
-#: src/Places.cpp:203
+#: src/Places.cpp:205
 msgid "Music"
 msgstr "მუსიკა"
 
-#: src/Places.cpp:215
+#: src/Places.cpp:217
 msgid "Images"
 msgstr "გამოსახულებები"
 
-#: src/Places.cpp:227
+#: src/Places.cpp:229
 msgid "Videos"
 msgstr "ვიდეოები"
 
-#: src/Places.cpp:235
+#: src/Places.cpp:236
+msgid "Network"
+msgstr ""
+
+#: src/Places.cpp:242
 msgid "Trash can"
 msgstr "ნაგვის ყუთი"
 
-#: src/Places.cpp:345 src/Places.cpp:565
+#: src/Places.cpp:352 src/Places.cpp:572
 msgid "File system"
 msgstr "ფაილური სისტემა"
 
-#: src/Places.cpp:1031
+#: src/Places.cpp:1038
 msgid "Bookmark name must not contain the character ';'"
 msgstr "სანიშნეს სახელი არ უნდა შეიცავდეს სიმბოლოს ';'"
 
-#: src/Places.cpp:1036
+#: src/Places.cpp:1043
 msgid "Bookmark icon path name must not contain the character ';'"
 msgstr "სანიშნეს ხატულას ბილიკის სახელი არ უნდა შეიცავდეს სიმბოლოს ';'"
 
-#: src/Places.cpp:1054 src/Places.cpp:1088
+#: src/Places.cpp:1061 src/Places.cpp:1095
 #, c-format
 msgid "Bookmark %s already exists"
 msgstr "სანიშნე %s უკვე არსებობს"
 
-#: src/Places.cpp:1093
+#: src/Places.cpp:1100
 #, c-format
 msgid "Bookmark location %s already exists"
 msgstr "სანიშნეს მდებარეობა %s უკვე არსებობს"
 
-#: src/Preferences.cpp:207
+#: src/Preferences.cpp:209
 msgid "Preferences"
 msgstr "მორგება"
 
-#: src/Preferences.cpp:210
+#: src/Preferences.cpp:212
 msgid "Current Theme"
 msgstr "მიმდინარე თემა"
 
-#: src/Preferences.cpp:211
+#: src/Preferences.cpp:213
 msgid "Applied theme, right click to save"
 msgstr "თემა გადატარებულია. მარჯვენა წკაპი შესანახად"
 
-#: src/Preferences.cpp:230
+#: src/Preferences.cpp:232
 msgid "The default theme"
 msgstr "ნაგულისხმევი თემა"
 
-#: src/Preferences.cpp:236
+#: src/Preferences.cpp:238
 msgid "A light grey theme with white background"
 msgstr "ღია ნაცრისფერი თემა თეთრი ფონით"
 
-#: src/Preferences.cpp:242
+#: src/Preferences.cpp:244
 msgid "A dark theme"
 msgstr "მუქი თემა"
 
-#: src/Preferences.cpp:248
+#: src/Preferences.cpp:250
 msgid "A blue grey theme with white background"
 msgstr "მოლურჯო ნაცრისფერი თემა თეთრი ფონით"
 
-#: src/Preferences.cpp:254
+#: src/Preferences.cpp:256
 msgid "A light blue theme with grey background"
 msgstr "ღია მოლურჯო ნაცრისფერი თემა თეთრი ფონით"
 
-#: src/Preferences.cpp:260
+#: src/Preferences.cpp:262
 msgid "A theme with GNOME colors"
 msgstr "თემა GNOME-ის ფერებით"
 
-#: src/Preferences.cpp:266
+#: src/Preferences.cpp:268
 msgid "A theme with KDE colors"
 msgstr "თემა KDE-ის ფერებით"
 
-#: src/Preferences.cpp:272
+#: src/Preferences.cpp:274
 msgid "A theme with XFCE colors"
 msgstr "თემა XFCE-ის ფერებით"
 
-#: src/Preferences.cpp:293
+#: src/Preferences.cpp:295
 msgid "Custom theme, right click to rename or remove"
 msgstr "მომხმარებლის თემა. მარჯვენა წკაპი სახელის გადასარქმევად, ან წასაშლელად"
 
-#: src/Preferences.cpp:344 src/Properties.cpp:220 src/Properties.cpp:1017
+#: src/Preferences.cpp:347 src/Properties.cpp:220 src/Properties.cpp:1017
 msgid "&General"
 msgstr "&ზოგადი"
 
-#: src/Preferences.cpp:347
+#: src/Preferences.cpp:350
 msgid "Starting"
 msgstr "გაშვება"
 
-#: src/Preferences.cpp:349
+#: src/Preferences.cpp:352
 msgid "Start in home folder"
 msgstr "გაშვება საწყის საქაღალდეში"
 
-#: src/Preferences.cpp:350
+#: src/Preferences.cpp:353
 msgid "Start in current folder"
 msgstr "გაშვება მიმდინარე საქაღალდეში"
 
-#: src/Preferences.cpp:351
+#: src/Preferences.cpp:354
 msgid "Start in last visited folder"
 msgstr "გაშვება ბოლოს გახსნილ საქაღალდეში"
 
-#: src/Preferences.cpp:357
+#: src/Preferences.cpp:360
 msgid "General Options"
 msgstr "ზოგადი პარამეტრები"
 
-#: src/Preferences.cpp:358
+#: src/Preferences.cpp:361
 msgid "Use trash can for file deletion (safe delete)"
 msgstr "ნაგვის ყუთის გამოყენება ფაილების წასაშლელად (უსაფრთხო წაშლა)"
 
-#: src/Preferences.cpp:359
+#: src/Preferences.cpp:362
 msgid "Include a command to bypass the trash can (permanent delete)"
 msgstr "წაშლა ნაგვის ყუთის გამოყენების გარეშე (სამუდამო წაშლა)"
 
-#: src/Preferences.cpp:361
+#: src/Preferences.cpp:364
 msgid "Auto save layout"
 msgstr "განლაგების ავტომატური შენახვა"
 
-#: src/Preferences.cpp:362
+#: src/Preferences.cpp:365
 msgid "Save window position"
 msgstr "ფანჯრის მდებარეობის შენახვა"
 
-#: src/Preferences.cpp:363
+#: src/Preferences.cpp:366
 msgid "Expandable folders in detailed file lists"
 msgstr "გაშლადი საქაღალდეები ფაილების დეტალურ სიებში"
 
-#: src/Preferences.cpp:364
+#: src/Preferences.cpp:367
 msgid "Single click folder open"
 msgstr "ერთი წკაპი საქაღალდის გასახსნელად"
 
-#: src/Preferences.cpp:365
+#: src/Preferences.cpp:368
 msgid "Single click file open"
 msgstr "ერთი წკაპი ფაილის გასახსნელად"
 
-#: src/Preferences.cpp:366
+#: src/Preferences.cpp:369
 msgid "Display tooltips in file and folder lists"
 msgstr "მინიშნებების ჩვენება ფაილისა და საქაღალდის სიებში"
 
-#: src/Preferences.cpp:368
+#: src/Preferences.cpp:371
 msgid "Relative resizing of file lists"
 msgstr "ფაილის სიების ფარდობითი ზომის შეცვლა"
 
-#: src/Preferences.cpp:370
+#: src/Preferences.cpp:373
 msgid "Display a path linker above file lists"
 msgstr "ამწყობის ბილიკის ჩვენება ფაილის სიების სემოდან"
 
-#: src/Preferences.cpp:373
+#: src/Preferences.cpp:376
 msgid "Notify when applications start up"
 msgstr "გაფრთხილება აპლიკაციის გაშვებისას"
 
-#: src/Preferences.cpp:375
+#: src/Preferences.cpp:378
 msgid "Don't execute script files"
 msgstr "სკრიპტის ფაილების არშესრულება"
 
-#: src/Preferences.cpp:381
+#: src/Preferences.cpp:384
 msgid "Folders panel view:"
 msgstr "საქაღალდეების პანელის ხედი:"
 
-#: src/Preferences.cpp:382
+#: src/Preferences.cpp:385
 msgid "Places and tree"
 msgstr "ადგილები და ხე"
 
-#: src/Preferences.cpp:408
+#: src/Preferences.cpp:411
 msgid "Displayed list at startup:"
 msgstr "გაშვებისას ნაჩვენები სია:"
 
-#: src/Preferences.cpp:426
+#: src/Preferences.cpp:429
 msgid ""
 "Date format used in file and folder lists:\n"
 "(Type 'man strftime' in a terminal for help on the format)"
@@ -2887,147 +2972,147 @@ msgstr ""
 "ფაილებისა და საქაღალდეების სიაში გამოყენებული თარიღის ფორმატი:\n"
 "(ფორმატის შესახებ დახმარების მისაღებად ტერმინალში აკრიფეთ 'man strftime')"
 
-#: src/Preferences.cpp:436
+#: src/Preferences.cpp:439
 msgid "Suffix used for file copying in the same folder"
 msgstr "იგივე საქაღალდეში კოპირებისას გამოყენებული ფაილის სუფიქსი"
 
-#: src/Preferences.cpp:443
+#: src/Preferences.cpp:446
 msgid "Suffix added before file extension (ex: file (copy).txt)"
 msgstr "ფაილის გაფართოებამდე დამატებული სუფიქსი (მაგ: ფაილი (ასლი).txt)"
 
-#: src/Preferences.cpp:446
+#: src/Preferences.cpp:449
 msgid "Suffix added after file extension (ex: file.txt.copy)"
 msgstr "ფაილის გაფართოების შემდეგ დამატებული სუფიქსი (მაგ: ფაილი.txt.ასლი)"
 
-#: src/Preferences.cpp:461
+#: src/Preferences.cpp:464
 msgid "&Dialogs"
 msgstr "&დიალოგები"
 
-#: src/Preferences.cpp:463
+#: src/Preferences.cpp:466
 msgid "Confirmations"
 msgstr "დადასტურებები"
 
-#: src/Preferences.cpp:465
+#: src/Preferences.cpp:468
 msgid "Confirm copy/move/rename/symlink"
 msgstr "კოპირების/გადატანის/სახელის გადარქმევის/სიმბმულის დადასტურება"
 
-#: src/Preferences.cpp:466
+#: src/Preferences.cpp:469
 msgid "Confirm drag and drop"
 msgstr "გადათრევა-დაგდების დადასტურება"
 
-#: src/Preferences.cpp:467
+#: src/Preferences.cpp:470
 msgid "Confirm move to trash/restore from trash"
 msgstr "ნაგვის ყუთში გადატანის/ნაგვის ყუთიდან აღდგენის დადასტურება"
 
-#: src/Preferences.cpp:469
+#: src/Preferences.cpp:472
 msgid "Confirm delete"
 msgstr "დაადასტურეთ წაშლა"
 
-#: src/Preferences.cpp:470
+#: src/Preferences.cpp:473
 msgid "Confirm delete non empty folders"
 msgstr "არაცარიელი საქაღალდეების წაშლის დადასტურება"
 
-#: src/Preferences.cpp:472
+#: src/Preferences.cpp:475
 msgid "Confirm overwrite"
 msgstr "გადაწერის დადასტურება"
 
-#: src/Preferences.cpp:473
+#: src/Preferences.cpp:476
 msgid "Confirm execute text files"
 msgstr "ტექსტური ფაილების შესრულების დადასტურება"
 
-#: src/Preferences.cpp:474
+#: src/Preferences.cpp:477
 msgid "Confirm change properties"
 msgstr "თვისებების შეცვლის დადასტურება"
 
-#: src/Preferences.cpp:476 src/SearchWindow.cpp:709
+#: src/Preferences.cpp:479 src/SearchWindow.cpp:709
 msgid "Warnings"
 msgstr "გაფრთხილება"
 
-#: src/Preferences.cpp:477
+#: src/Preferences.cpp:480
 msgid "Warn when setting current folder in search window"
 msgstr "გაფრთხილება ძებნის ფანჯარაში მიმდინარე საქაღალდის დაყენებისას"
 
-#: src/Preferences.cpp:482
+#: src/Preferences.cpp:485
 msgid "Warn when mount points are not responding"
 msgstr "გაფრთხილება, როცა მიმაგრების წერტილები არ პასუხობს"
 
-#: src/Preferences.cpp:486
+#: src/Preferences.cpp:489
 msgid "Delay before warning (seconds):"
 msgstr "დაყოვნება გაფრთხილებამდე (წმ):"
 
-#: src/Preferences.cpp:495
+#: src/Preferences.cpp:498
 msgid "Display mount / unmount success messages"
 msgstr "მიმაგრების / მოხსნის წარმატების შეტყობინებების ჩვენება"
 
-#: src/Preferences.cpp:501
+#: src/Preferences.cpp:504
 msgid "Warn when date preservation failed"
 msgstr "გაფრთხილება, როცა თარიღის შენარჩუნება შეუძლებელია"
 
-#: src/Preferences.cpp:502
+#: src/Preferences.cpp:505
 msgid "Warn if running as root"
 msgstr "გაფრთხილება, როცა გაშვებულია root-ით"
 
-#: src/Preferences.cpp:540
+#: src/Preferences.cpp:543
 msgid "&Settings"
 msgstr "მორგე&ბა"
 
-#: src/Preferences.cpp:547
+#: src/Preferences.cpp:550
 msgid "Tabs"
 msgstr "ჩანართები"
 
-#: src/Preferences.cpp:552
+#: src/Preferences.cpp:555
 msgid "Open new tab in home folder"
 msgstr "ახალი ჩანართის გახსნა საწყის საქაღალდეში"
 
-#: src/Preferences.cpp:553
+#: src/Preferences.cpp:556
 msgid "Always show tab bar"
 msgstr "ჩანართების ზოლის ყოველთვის ჩვენება"
 
-#: src/Preferences.cpp:554
+#: src/Preferences.cpp:557
 msgid "Open new tab in current folder"
 msgstr "ახალი ჩანართის გახსნა მიმდინარე საქაღალდეში"
 
-#: src/Preferences.cpp:555
+#: src/Preferences.cpp:558
 msgid "Restore tabs on startup"
 msgstr "ჩანართების აღდგენა გაშვებისას"
 
-#: src/Preferences.cpp:556
+#: src/Preferences.cpp:559
 msgid "Open new tab in root folder"
 msgstr "ახალი ჩანართის გახსნა ძირითად საქაღალდეში"
 
-#: src/Preferences.cpp:558
+#: src/Preferences.cpp:561
 msgid "Scrolling"
 msgstr "აჩოჩება"
 
-#: src/Preferences.cpp:561
+#: src/Preferences.cpp:564
 msgid "Smooth scrolling in file lists and text windows"
 msgstr "გლუვი გადახვევა ფაილების სიაში და ტექსტის ფანჯრებში"
 
-#: src/Preferences.cpp:565
+#: src/Preferences.cpp:568
 msgid "Mouse scrolling speed:"
 msgstr "თაგუნას გადახვევის სიჩქარე:"
 
-#: src/Preferences.cpp:569
+#: src/Preferences.cpp:572
 msgid "Scrollbar width:"
 msgstr "ჩოჩიას სიგანე:"
 
-#: src/Preferences.cpp:574
+#: src/Preferences.cpp:577
 msgid "Thumbnails"
 msgstr "მინატურები"
 
-#: src/Preferences.cpp:579
+#: src/Preferences.cpp:582
 msgid "Small thumbnails size:"
 msgstr "პატარა მინიატურის ზომა:"
 
-#: src/Preferences.cpp:588
+#: src/Preferences.cpp:591
 msgid "Big thumbnails size:"
 msgstr "დიდი მინიატურის ზომა:"
 
-#: src/Preferences.cpp:597
+#: src/Preferences.cpp:600
 msgid "Automount"
 msgstr "ავტომატური მიმაგრება"
 
-#: src/Preferences.cpp:600
+#: src/Preferences.cpp:603
 msgid ""
 "(Only enable automounting if your system does not have this feature.\n"
 "Changes take effect at next login.)"
@@ -3035,146 +3120,146 @@ msgstr ""
 "(ავტომიმაგრება ჩართეთ მხოლოდ მაშინ, თუ თქვენს სისტემას ეს ფუნქცია არ აქვს.\n"
 "ცვლილებები ძალაში შემდეგი შესვლისას შევა.)"
 
-#: src/Preferences.cpp:602
+#: src/Preferences.cpp:605
 msgid "Enable automounting"
 msgstr "ავტომიმაგრების ჩართვა"
 
-#: src/Preferences.cpp:606
+#: src/Preferences.cpp:609
 msgid "Open new Xfe window when mounting"
 msgstr "Xfe-ის ახალი ფანჯრის გახსნა მიმაგრებისას"
 
-#: src/Preferences.cpp:611
+#: src/Preferences.cpp:614
 msgid "Root Mode"
 msgstr "Root-ის რეჟიმი"
 
-#: src/Preferences.cpp:614
+#: src/Preferences.cpp:617
 msgid "Allow root mode"
 msgstr "\"root\"-ის რეჟიმის დაშვება"
 
-#: src/Preferences.cpp:616
+#: src/Preferences.cpp:619
 msgid "Authentication using pkexec (requires the pkexec package)"
 msgstr "ავთენტიკაცია pkexec-ით (სჭირდება პაკეტი pkexec)"
 
-#: src/Preferences.cpp:619
+#: src/Preferences.cpp:622
 msgid "Authentication using sudo (uses user password)"
 msgstr "ავთენტიკაცია sudo-ით (იყენებს მომხმარებლის პაროლს)"
 
-#: src/Preferences.cpp:622
+#: src/Preferences.cpp:625
 msgid "sudo command:"
 msgstr "sudo-ის ბრძანება:"
 
-#: src/Preferences.cpp:625
+#: src/Preferences.cpp:628
 msgid "Authentication using su (uses root password)"
 msgstr "ავთენტიკაცია su-ით (იყენებს root-ის პაროლს)"
 
-#: src/Preferences.cpp:628
+#: src/Preferences.cpp:631
 msgid "su command:"
 msgstr "su-ის ბრძანება:"
 
-#: src/Preferences.cpp:729 src/XFilePackage.cpp:294
+#: src/Preferences.cpp:732 src/XFilePackage.cpp:294
 msgid "File &List"
 msgstr "ფაი_ლების სია"
 
-#: src/Preferences.cpp:731
+#: src/Preferences.cpp:734
 msgid "Displayed Columns"
 msgstr "ნაჩვენები სვეტები"
 
-#: src/Preferences.cpp:734
+#: src/Preferences.cpp:737
 msgid "(Name column is always displayed)"
 msgstr "(სახელის სვეტი ყოველთვის ნაჩვენებია)"
 
-#: src/Preferences.cpp:822
+#: src/Preferences.cpp:825
 msgid "Column Order"
 msgstr "სვეტების მიმდევრობა"
 
-#: src/Preferences.cpp:825
+#: src/Preferences.cpp:828
 msgid "(Name column is always first)"
 msgstr "(სახელის სვეტი ყოველთვის პირველია)"
 
-#: src/Preferences.cpp:841
+#: src/Preferences.cpp:844
 msgid "\tMove up"
 msgstr "\tაწევა"
 
-#: src/Preferences.cpp:843
+#: src/Preferences.cpp:846
 msgid "\tMove down"
 msgstr "\tდაწევა"
 
-#: src/Preferences.cpp:847
+#: src/Preferences.cpp:850
 msgid "&Programs"
 msgstr "&პროგრამები"
 
-#: src/Preferences.cpp:849
+#: src/Preferences.cpp:852
 msgid "Default Programs"
 msgstr "ნაგულისხმევი პროგრამები"
 
-#: src/Preferences.cpp:853
+#: src/Preferences.cpp:856
 msgid "Text viewer:"
 msgstr "ტექსტის დამთვალიერებელი:"
 
-#: src/Preferences.cpp:856 src/Preferences.cpp:864 src/Preferences.cpp:872
-#: src/Preferences.cpp:880 src/Preferences.cpp:888 src/Preferences.cpp:896
-#: src/Preferences.cpp:904 src/Preferences.cpp:912 src/Preferences.cpp:920
-#: src/Preferences.cpp:928 src/Preferences.cpp:940 src/Preferences.cpp:948
+#: src/Preferences.cpp:859 src/Preferences.cpp:867 src/Preferences.cpp:875
+#: src/Preferences.cpp:883 src/Preferences.cpp:891 src/Preferences.cpp:899
+#: src/Preferences.cpp:907 src/Preferences.cpp:915 src/Preferences.cpp:923
+#: src/Preferences.cpp:931 src/Preferences.cpp:943 src/Preferences.cpp:951
 msgid "\tSelect file..."
 msgstr "\tფაილის არჩევა..."
 
-#: src/Preferences.cpp:861
+#: src/Preferences.cpp:864
 msgid "Text editor:"
 msgstr "ტექსტური რედაქტორი:"
 
-#: src/Preferences.cpp:869
+#: src/Preferences.cpp:872
 msgid "File / folder comparator:"
 msgstr "ფაილის / საქაღალდის შემდარებელი:"
 
-#: src/Preferences.cpp:877
+#: src/Preferences.cpp:880
 msgid "Image editor:"
 msgstr "გამოსახულებების რედაქტორი:"
 
-#: src/Preferences.cpp:885
+#: src/Preferences.cpp:888
 msgid "Image viewer:"
 msgstr "სურათების გამხსნელი:"
 
-#: src/Preferences.cpp:893
+#: src/Preferences.cpp:896
 msgid "Archiver:"
 msgstr "არქივატორი:"
 
-#: src/Preferences.cpp:901
+#: src/Preferences.cpp:904
 msgid "Pdf viewer:"
 msgstr "PDF-ების გამხსნელი:"
 
-#: src/Preferences.cpp:909
+#: src/Preferences.cpp:912
 msgid "Audio player:"
 msgstr "მუსიკის დამკვრელი:"
 
-#: src/Preferences.cpp:917
+#: src/Preferences.cpp:920
 msgid "Video player:"
 msgstr "ვიდეო დამკვრელი:"
 
-#: src/Preferences.cpp:925
+#: src/Preferences.cpp:928
 msgid "Terminal:"
 msgstr "ტერმინალი:"
 
-#: src/Preferences.cpp:933
+#: src/Preferences.cpp:936
 msgid "Volume Management"
 msgstr "ლოგიკური ტომების მართვა"
 
-#: src/Preferences.cpp:937
+#: src/Preferences.cpp:940
 msgid "Mount:"
 msgstr "მიმაგრება:"
 
-#: src/Preferences.cpp:945
+#: src/Preferences.cpp:948
 msgid "Unmount:"
 msgstr "მოხსნა:"
 
-#: src/Preferences.cpp:954
+#: src/Preferences.cpp:957
 msgid "&Appearance"
 msgstr "&გარეგნობა"
 
-#: src/Preferences.cpp:956
+#: src/Preferences.cpp:959
 msgid "Color Theme"
 msgstr "ფერის თემა"
 
-#: src/Preferences.cpp:960
+#: src/Preferences.cpp:963
 msgid ""
 "(Right click on the current theme to save it as a custom theme. Right "
 "click \n"
@@ -3184,471 +3269,471 @@ msgstr ""
 "მარჯვენა წკაპი\n"
 "მორგებულ თემაზე მისი სახელის გადასარქმევად, ან წასაშლელად.)"
 
-#: src/Preferences.cpp:972
+#: src/Preferences.cpp:975
 msgid "Custom Colors"
 msgstr "მომხმარებლის ფერები"
 
-#: src/Preferences.cpp:980
+#: src/Preferences.cpp:983
 msgid "Double click to customize the color"
 msgstr "ორმაგი წკაპი ფერის მოსარგებად"
 
-#: src/Preferences.cpp:982
+#: src/Preferences.cpp:985
 msgid "Base color"
 msgstr "ძირითადი ფერი"
 
-#: src/Preferences.cpp:983
+#: src/Preferences.cpp:986
 msgid "Border color"
 msgstr "საზღვრის ფერი"
 
-#: src/Preferences.cpp:984
+#: src/Preferences.cpp:987
 msgid "Background color"
 msgstr "ფონის ფერი"
 
-#: src/Preferences.cpp:985
+#: src/Preferences.cpp:988
 msgid "Text color"
 msgstr "ტექსტის ფერი"
 
-#: src/Preferences.cpp:986
+#: src/Preferences.cpp:989
 msgid "Selection background color"
 msgstr "მონიშნულის ფონის ფერი"
 
-#: src/Preferences.cpp:987
+#: src/Preferences.cpp:990
 msgid "Selection text color"
 msgstr "მონიშნული ტექსტის ფერი"
 
-#: src/Preferences.cpp:988
+#: src/Preferences.cpp:991
 msgid "File list background color"
 msgstr "ფაილების სიის ფონის ფერი"
 
-#: src/Preferences.cpp:989
+#: src/Preferences.cpp:992
 msgid "File list text color"
 msgstr "ფაილების სიის ტექსტის ფერი"
 
-#: src/Preferences.cpp:990
+#: src/Preferences.cpp:993
 msgid "File list highlight color"
 msgstr "ფაილების სიის გამოკვეთის ფერი"
 
-#: src/Preferences.cpp:991
+#: src/Preferences.cpp:994
 msgid "Progress bar color"
 msgstr "მიმდინარეობის ზოლის ფერი"
 
-#: src/Preferences.cpp:992
+#: src/Preferences.cpp:995
 msgid "Attention color"
 msgstr "ყურადღების მიმქცევი ფერი"
 
-#: src/Preferences.cpp:993
+#: src/Preferences.cpp:996
 msgid "Scrollbar color"
 msgstr "ჩოჩიას ფერი"
 
-#: src/Preferences.cpp:997
+#: src/Preferences.cpp:1000
 msgid "Screen Resolution"
 msgstr "ეკრანის გარჩევადობა"
 
-#: src/Preferences.cpp:999
+#: src/Preferences.cpp:1002
 msgid "DPI:"
 msgstr "DPI:"
 
-#: src/Preferences.cpp:1007
+#: src/Preferences.cpp:1010
 msgid "Icon Theme Path"
 msgstr "ხატულების თემის ბილიკი"
 
-#: src/Preferences.cpp:1012
+#: src/Preferences.cpp:1015
 msgid "\tSelect path..."
 msgstr "\tბილიკის არჩევა ..."
 
-#: src/Preferences.cpp:1019
+#: src/Preferences.cpp:1022
 msgid "&Fonts"
 msgstr "&ფონტები"
 
-#: src/Preferences.cpp:1021
+#: src/Preferences.cpp:1024
 msgid "Fonts"
 msgstr "ფონტები"
 
-#: src/Preferences.cpp:1025
+#: src/Preferences.cpp:1028
 msgid "Normal font:"
 msgstr "ნორმალური ფონტი:"
 
-#: src/Preferences.cpp:1028 src/Preferences.cpp:1035
+#: src/Preferences.cpp:1031 src/Preferences.cpp:1038
 msgid " Select..."
 msgstr " არჩევა..."
 
-#: src/Preferences.cpp:1032
+#: src/Preferences.cpp:1035
 msgid "Text font:"
 msgstr "ტექსტის ფონტი:"
 
-#: src/Preferences.cpp:1040
+#: src/Preferences.cpp:1043
 msgid "&Key Bindings"
 msgstr "&კლავიატურის მალსახმობები"
 
-#: src/Preferences.cpp:1046
+#: src/Preferences.cpp:1049
 msgid "&Modify key bindings..."
 msgstr "კლავიატურის &მალსახმობების შეცვლა..."
 
-#: src/Preferences.cpp:1048
+#: src/Preferences.cpp:1051
 msgid "&Restore default key bindings..."
 msgstr "ნაგულისხმევი კლავიატურის მალსახმობების ა&ღდგენა..."
 
-#: src/Preferences.cpp:1098
+#: src/Preferences.cpp:1115
 msgid "&Save As..."
 msgstr "&შენახვა, როგორც..."
 
-#: src/Preferences.cpp:1139 src/Preferences.cpp:1198
+#: src/Preferences.cpp:1156 src/Preferences.cpp:1215
 msgid "Enter theme name:"
 msgstr "შეიყვანეთ თემის სახელი:"
 
-#: src/Preferences.cpp:1139
+#: src/Preferences.cpp:1156
 msgid "Save current theme"
 msgstr "მიმდინარე თემის შენახვა"
 
-#: src/Preferences.cpp:1148 src/Preferences.cpp:1207
+#: src/Preferences.cpp:1165 src/Preferences.cpp:1224
 msgid "Theme name is empty, operation cancelled"
 msgstr "თემის სახელი ცარიელია. ოპერაცია გაუქმდა"
 
-#: src/Preferences.cpp:1167 src/Preferences.cpp:1226
+#: src/Preferences.cpp:1184 src/Preferences.cpp:1243
 msgid "Theme name already exists, operation cancelled"
 msgstr "თემის სახელი უკვე არსებობს. ოპერაცია გაუქმდა"
 
-#: src/Preferences.cpp:1198
+#: src/Preferences.cpp:1215
 msgid "Rename theme"
 msgstr "თემის სახელის გადარქმევა"
 
-#: src/Preferences.cpp:1286
+#: src/Preferences.cpp:1303
 msgid "Select an icon theme folder or an icon file"
 msgstr "აირჩიეთ ხატულას თემის საქაღალდე, ან ხატულას ფაილი"
 
-#: src/Preferences.cpp:1316
+#: src/Preferences.cpp:1333
 msgid "Select an executable file"
 msgstr "აირჩიეთ გამშვები ფაილი"
 
-#: src/Preferences.cpp:1383
+#: src/Preferences.cpp:1400
 msgid "Change Normal Font"
 msgstr "ნორმალური ფონტის შეცვლა"
 
-#: src/Preferences.cpp:1409
+#: src/Preferences.cpp:1426
 msgid "Change Text Font"
 msgstr "ტექსტის ფონტის შეცვლა"
 
-#: src/Preferences.cpp:1443
+#: src/Preferences.cpp:1460
 msgid "Go to previous folder"
 msgstr "წინა საქაღალდეზე გადასვლა"
 
-#: src/Preferences.cpp:1447
+#: src/Preferences.cpp:1464
 msgid "Go to next folder"
 msgstr "შემდეგ საქაღალდეზე გადასვლა"
 
-#: src/Preferences.cpp:1451
+#: src/Preferences.cpp:1468
 msgid "Go to parent folder"
 msgstr "მშობელ საქაღალდეზე გადასვლა"
 
-#: src/Preferences.cpp:1455
+#: src/Preferences.cpp:1472
 msgid "Go to home folder"
 msgstr "საწყის საქაღალდეზე გადასვლა"
 
-#: src/Preferences.cpp:1459
+#: src/Preferences.cpp:1476
 msgid "Create new file"
 msgstr "ახალი ფაილის შექმნა"
 
-#: src/Preferences.cpp:1463
+#: src/Preferences.cpp:1480
 msgid "Create new folder"
 msgstr "ახალი საქაღალდის შექმნა"
 
-#: src/Preferences.cpp:1467
+#: src/Preferences.cpp:1484
 msgid "Copy to clipboard"
 msgstr "ბუფერში კოპირება"
 
-#: src/Preferences.cpp:1471
+#: src/Preferences.cpp:1488
 msgid "Cut to clipboard"
 msgstr "ამოჭრა გაცვლის ბუფერში"
 
-#: src/Preferences.cpp:1475
+#: src/Preferences.cpp:1492
 msgid "Paste from clipboard"
 msgstr "გაცვლის ბუფერიდან ჩასმა"
 
-#: src/Preferences.cpp:1479
+#: src/Preferences.cpp:1496
 msgid "Big icon list"
 msgstr "დიდი ხატულების სია"
 
-#: src/Preferences.cpp:1483
+#: src/Preferences.cpp:1500
 msgid "Small icon list"
 msgstr "პატარა ხატულების სია"
 
-#: src/Preferences.cpp:1487
+#: src/Preferences.cpp:1504
 msgid "Detailed file list"
 msgstr "დეტალური ფაილების სია"
 
-#: src/Preferences.cpp:1491
+#: src/Preferences.cpp:1508
 msgid "Open file"
 msgstr "ფაილის გახსნა"
 
-#: src/Preferences.cpp:1495
+#: src/Preferences.cpp:1512
 msgid "Quit application"
 msgstr "აპლიკაციიდან გასვლა"
 
-#: src/Preferences.cpp:1499
+#: src/Preferences.cpp:1516
 msgid "Select all"
 msgstr "ყველას მონიშვნა"
 
-#: src/Preferences.cpp:1503
+#: src/Preferences.cpp:1520
 msgid "Deselect all"
 msgstr "მონიშვნის მოხსნა"
 
-#: src/Preferences.cpp:1507
+#: src/Preferences.cpp:1524
 msgid "Invert selection"
 msgstr "მონიშვნის ინვერსია"
 
-#: src/Preferences.cpp:1511
+#: src/Preferences.cpp:1528
 msgid "Display help"
 msgstr "დახმარების ჩვენება"
 
-#: src/Preferences.cpp:1515
+#: src/Preferences.cpp:1532
 msgid "Toggle display hidden files"
 msgstr "დამალული ფაილების ჩვენების გადართვა"
 
-#: src/Preferences.cpp:1519
+#: src/Preferences.cpp:1536
 msgid "Toggle display thumbnails"
 msgstr "მინიატურების ჩვენების გადართვა"
 
-#: src/Preferences.cpp:1523
+#: src/Preferences.cpp:1540
 msgid "Go to working folder"
 msgstr "გადასვლა სამუშაო საქაღალდეში"
 
-#: src/Preferences.cpp:1527
+#: src/Preferences.cpp:1544
 msgid "Close window"
 msgstr "ფანჯრის დახურვა"
 
-#: src/Preferences.cpp:1531
+#: src/Preferences.cpp:1548
 msgid "Print file"
 msgstr "ფაილის დაბეჭდვა"
 
-#: src/Preferences.cpp:1535 src/WriteWindow.cpp:790 src/WriteWindow.cpp:2242
+#: src/Preferences.cpp:1552 src/WriteWindow.cpp:982 src/WriteWindow.cpp:2735
 msgid "Search"
 msgstr "ძებნა"
 
-#: src/Preferences.cpp:1539
+#: src/Preferences.cpp:1556
 msgid "Search previous"
 msgstr "წინას პოვნა"
 
-#: src/Preferences.cpp:1543
+#: src/Preferences.cpp:1560
 msgid "Search next"
 msgstr "შემდეგის პოვნა"
 
-#: src/Preferences.cpp:1547
+#: src/Preferences.cpp:1564
 msgid "Vertical panels"
 msgstr "ვერტიკალური პანელები"
 
-#: src/Preferences.cpp:1551
+#: src/Preferences.cpp:1568
 msgid "Horizontal panels"
 msgstr "ჰორიზონტალური პანელები"
 
-#: src/Preferences.cpp:1561
+#: src/Preferences.cpp:1578
 msgid "Refresh panels"
 msgstr "პანელების განახლება"
 
-#: src/Preferences.cpp:1565
+#: src/Preferences.cpp:1582
 msgid "Create new symbolic link"
 msgstr "ახალი სიმბმულის შექმნა"
 
-#: src/Preferences.cpp:1569
+#: src/Preferences.cpp:1586
 msgid "File properties"
 msgstr "ფაილის თვისებები"
 
-#: src/Preferences.cpp:1573
+#: src/Preferences.cpp:1590
 msgid "Show places"
 msgstr "მდებარეობების ჩვენება"
 
-#: src/Preferences.cpp:1577
+#: src/Preferences.cpp:1594
 msgid "Show tree"
 msgstr "ხის ჩვენება"
 
-#: src/Preferences.cpp:1581
+#: src/Preferences.cpp:1598
 msgid "Move files to trash"
 msgstr "ფაილების გადატანა ნაგვის ყუთში"
 
-#: src/Preferences.cpp:1585
+#: src/Preferences.cpp:1602
 msgid "Restore files from trash"
 msgstr "ფაილების აღდგენა ნაგვის ყუთიდან"
 
-#: src/Preferences.cpp:1593
+#: src/Preferences.cpp:1610
 msgid "Copy file names to clipboard"
 msgstr "ფაილის სახელების კოპირება ბუფერში"
 
-#: src/Preferences.cpp:1597
+#: src/Preferences.cpp:1614
 msgid "Create new window"
 msgstr "ახალი ფანჯრის შექმნა"
 
-#: src/Preferences.cpp:1601
+#: src/Preferences.cpp:1618
 msgid "Create new root window"
 msgstr "ახალი ძირითადი ფანჯრის შექმნა"
 
-#: src/Preferences.cpp:1605 src/XFileExplorer.cpp:5688
+#: src/Preferences.cpp:1622 src/XFileExplorer.cpp:5935
 msgid "Execute command"
 msgstr "ბრძანების შესრულება"
 
-#: src/Preferences.cpp:1609
+#: src/Preferences.cpp:1626
 msgid "Launch terminal"
 msgstr "ტერმინალის გაშვება"
 
-#: src/Preferences.cpp:1614
+#: src/Preferences.cpp:1631
 msgid "Connect to server (Linux only)"
 msgstr "სერვერთან დაკავშირება (მხოლოდ, Linux-ზე)"
 
-#: src/Preferences.cpp:1618
+#: src/Preferences.cpp:1635
 msgid "Mount file system (Linux only)"
 msgstr "ფაილური სისტემის მიმაგრება (მხოლოდ Linux-ზე)"
 
-#: src/Preferences.cpp:1622
+#: src/Preferences.cpp:1639
 msgid "Unmount file system (Linux only)"
 msgstr "ფაილური სისტემის მოხსნა (მხოლოდ Linux-ზე)"
 
-#: src/Preferences.cpp:1626
+#: src/Preferences.cpp:1643
 msgid "One panel mode"
 msgstr "ერთპანელიანი რეჟიმი"
 
-#: src/Preferences.cpp:1630
+#: src/Preferences.cpp:1647
 msgid "Folders and panel mode"
 msgstr "საქაღალდეები და პანელის რეჟიმი"
 
-#: src/Preferences.cpp:1634
+#: src/Preferences.cpp:1651
 msgid "Two panels mode"
 msgstr "ორპანელიანი რეჟიმი"
 
-#: src/Preferences.cpp:1638
+#: src/Preferences.cpp:1655
 msgid "Folders and two panels mode"
 msgstr "საქაღალდეები და ორპანელიანი რეჟიმი"
 
-#: src/Preferences.cpp:1642
+#: src/Preferences.cpp:1659
 msgid "Clear address bar"
 msgstr "მისამართის ზოლის გასუფთავება"
 
-#: src/Preferences.cpp:1646
+#: src/Preferences.cpp:1663
 msgid "Rename files"
 msgstr "ფაილების სახელის გადარქმევა"
 
-#: src/Preferences.cpp:1650
+#: src/Preferences.cpp:1667
 msgid "Copy files to location"
 msgstr "ფაილების კოპირება მდებარეობაზე"
 
-#: src/Preferences.cpp:1654
+#: src/Preferences.cpp:1671
 msgid "Move files to location"
 msgstr "ფაილების გადატანა მდებარეობაზე"
 
-#: src/Preferences.cpp:1658
+#: src/Preferences.cpp:1675
 msgid "Symlink files to location"
 msgstr "ფაილების სიმბმული მდებარეობაზე"
 
-#: src/Preferences.cpp:1662
+#: src/Preferences.cpp:1679
 msgid "Add bookmark"
 msgstr "სანიშნეს დამატება"
 
-#: src/Preferences.cpp:1666
+#: src/Preferences.cpp:1683
 msgid "Synchronize panels"
 msgstr "პანელების სინქრონიზაცია"
 
-#: src/Preferences.cpp:1670
+#: src/Preferences.cpp:1687
 msgid "Switch panels"
 msgstr "პანელების გადართვა"
 
-#: src/Preferences.cpp:1674
+#: src/Preferences.cpp:1691
 msgid "Go to trash can"
 msgstr "ნაგვის ყუთის გახსნა"
 
-#: src/Preferences.cpp:1678 src/XFileExplorer.cpp:6026
+#: src/Preferences.cpp:1695 src/XFileExplorer.cpp:6274
 msgid "Empty trash can"
 msgstr "ნაგვის ყუთის დაცარიელება"
 
-#: src/Preferences.cpp:1682
+#: src/Preferences.cpp:1699
 msgid "View"
 msgstr "ხედი"
 
-#: src/Preferences.cpp:1686
+#: src/Preferences.cpp:1703
 msgid "Edit"
 msgstr "ჩასწორება"
 
-#: src/Preferences.cpp:1694
+#: src/Preferences.cpp:1711
 msgid "Toggle display hidden folders"
 msgstr "დამალული ფაილების ჩვენების გადართვა"
 
-#: src/Preferences.cpp:1698
+#: src/Preferences.cpp:1715
 msgid "Filter files"
 msgstr "ფაილების გაფილტვრა"
 
-#: src/Preferences.cpp:1702
+#: src/Preferences.cpp:1719
 msgid "New tab"
 msgstr "ახალი ჩანართი"
 
-#: src/Preferences.cpp:1712
+#: src/Preferences.cpp:1729
 msgid "View previous image"
 msgstr "წინა გამოსახულების ნახვა"
 
-#: src/Preferences.cpp:1716
+#: src/Preferences.cpp:1733
 msgid "View next image"
 msgstr "შემდეგი გამოსახულების ნახვა"
 
-#: src/Preferences.cpp:1720 src/Preferences.cpp:1728
+#: src/Preferences.cpp:1737 src/Preferences.cpp:1745
 msgid "Zoom to fit window"
 msgstr "ფანჯარაში ჩატევამდე გადიდება"
 
-#: src/Preferences.cpp:1724
+#: src/Preferences.cpp:1741
 msgid "Zoom image to 100%"
 msgstr "გამოსახულების გადიდება 100%-მდე"
 
-#: src/Preferences.cpp:1732
+#: src/Preferences.cpp:1749
 msgid "Rotate image to left"
 msgstr "გამოსახულების მარცხნივ შებრუნება"
 
-#: src/Preferences.cpp:1736
+#: src/Preferences.cpp:1753
 msgid "Rotate image to right"
 msgstr "გამოსახულების მარჯვნივ შებრუნება"
 
-#: src/Preferences.cpp:1740
+#: src/Preferences.cpp:1757
 msgid "Mirror image horizontally"
 msgstr "გამოსახულების ჰორიზონტალური ანარეკლი"
 
-#: src/Preferences.cpp:1744
+#: src/Preferences.cpp:1761
 msgid "Mirror image vertically"
 msgstr "გამოსახულების ვერტიკალური ანარეკლი"
 
-#: src/Preferences.cpp:1754
+#: src/Preferences.cpp:1771
 msgid "Create new document"
 msgstr "ახალი დოკუმენტის შექმნა"
 
-#: src/Preferences.cpp:1758
+#: src/Preferences.cpp:1775
 msgid "Save changes to file"
 msgstr "ცვლილებების ფაილში ჩაწერა"
 
-#: src/Preferences.cpp:1762
+#: src/Preferences.cpp:1779
 msgid "Goto line"
 msgstr "გადასვლა ხაზზე"
 
-#: src/Preferences.cpp:1766
+#: src/Preferences.cpp:1783
 msgid "Undo last change"
 msgstr "ბოლო ცვლილების დაბრუნება"
 
-#: src/Preferences.cpp:1770
+#: src/Preferences.cpp:1787
 msgid "Redo last change"
 msgstr "ბოლო ცვლილების გამეორება"
 
-#: src/Preferences.cpp:1774
+#: src/Preferences.cpp:1791
 msgid "Replace string"
 msgstr "სტრიქონის ჩანაცვლება"
 
-#: src/Preferences.cpp:1778
+#: src/Preferences.cpp:1795
 msgid "Toggle word wrap mode"
 msgstr "სიტყვის გადატანის რეჟიმის გადართვა"
 
-#: src/Preferences.cpp:1782
+#: src/Preferences.cpp:1799
 msgid "Toggle line numbers mode"
 msgstr "ხაზის ნომრების რეჟიმის გადართვა"
 
-#: src/Preferences.cpp:1786
+#: src/Preferences.cpp:1803
 msgid "Toggle lower case mode"
 msgstr "პატარა ასოებიანი რეჟიმის გადართვა"
 
-#: src/Preferences.cpp:1790
+#: src/Preferences.cpp:1807
 msgid "Toggle upper case mode"
 msgstr "დიდიასოებიანი რეჟიმის გადართვა"
 
-#: src/Preferences.cpp:1810
+#: src/Preferences.cpp:1827
 msgid ""
 "Do you really want to restore the default key bindings?\n"
 "\n"
@@ -3658,17 +3743,17 @@ msgstr ""
 "\n"
 "ყველა თქვენს მიერ შეტანილი ცვლილება დაიკარგება!"
 
-#: src/Preferences.cpp:1811
+#: src/Preferences.cpp:1828
 msgid "Restore default key bindings"
 msgstr "ნაგულისხმევი კლავიატურის მალსახმობების აღდგენა"
 
-#: src/Preferences.cpp:1949 src/XFileExplorer.cpp:4025
+#: src/Preferences.cpp:1966 src/XFileExplorer.cpp:4033
 msgid "Unable to update the Xfe automounter autostart file."
 msgstr ""
 "Xfe-ის ავტომიმაგრების პროგრამის ავტომატური გაშვების ფაილის განახლება "
 "შეუძლებელია."
 
-#: src/Preferences.cpp:2691
+#: src/Preferences.cpp:2708
 msgid ""
 "Preferences will be changed after restart.\n"
 "Restart X File Explorer now?"
@@ -3872,13 +3957,13 @@ msgid "Deletion Date:"
 msgstr "წაშლის თარიღი:"
 
 #: src/Properties.cpp:855 src/Properties.cpp:2182 src/Properties.cpp:2261
-#: src/XFileExplorer.cpp:6012
+#: src/XFileExplorer.cpp:6260
 #, c-format
 msgid "%s (%lu bytes)"
 msgstr "%s (%lu ბაიტი)"
 
 #: src/Properties.cpp:857 src/Properties.cpp:2184 src/Properties.cpp:2263
-#: src/XFileExplorer.cpp:6014
+#: src/XFileExplorer.cpp:6262
 #, c-format
 msgid "%s (%llu bytes)"
 msgstr "%s (%llu ბაიტი)"
@@ -4143,23 +4228,23 @@ msgstr "სახე&ლის კოპირება"
 msgid "Refresh Panel"
 msgstr "პანელის განახლება"
 
-#: src/SearchPanel.cpp:240 src/XFileExplorer.cpp:1298
+#: src/SearchPanel.cpp:240 src/XFileExplorer.cpp:1300
 msgid "Copy Selected Files to Clipboard"
 msgstr "მონიშნული ფაილების კოპირება ბუფერში"
 
-#: src/SearchPanel.cpp:247 src/XFileExplorer.cpp:1314
+#: src/SearchPanel.cpp:247 src/XFileExplorer.cpp:1316
 msgid "Cut Selected Files to Clipboard"
 msgstr "მონიშნული ფაილების ამოჭრა ბუფერში"
 
-#: src/SearchPanel.cpp:254 src/XFileExplorer.cpp:1331
+#: src/SearchPanel.cpp:254 src/XFileExplorer.cpp:1333
 msgid "Show Properties of Selected Files"
 msgstr "მონიშნული ფაილის თვისებების ჩვენება"
 
-#: src/SearchPanel.cpp:277 src/XFileExplorer.cpp:1338
+#: src/SearchPanel.cpp:277 src/XFileExplorer.cpp:1340
 msgid "Move Selected Files to Trash Can"
 msgstr "მონიშნული ფაილების გადატანა ნაგვის ყუთში"
 
-#: src/SearchPanel.cpp:284 src/XFileExplorer.cpp:1348
+#: src/SearchPanel.cpp:284 src/XFileExplorer.cpp:1350
 msgid "Delete Selected Files"
 msgstr "მონიშნული ფაილების წაშლა"
 
@@ -4181,8 +4266,8 @@ msgstr ""
 "პროგრამა %s აღმოჩენილი არაა. აღწერეთ ფაილების შემდარებელი პროგრამა მორგების "
 "დიალოგში!"
 
-#: src/SearchPanel.cpp:2504 src/XFileExplorer.cpp:1723
-#: src/XFileExplorer.cpp:1755
+#: src/SearchPanel.cpp:2504 src/XFileExplorer.cpp:1729
+#: src/XFileExplorer.cpp:1761
 msgid "I&gnore Case"
 msgstr "რეგისტრის &იგნორირება"
 
@@ -4198,31 +4283,31 @@ msgstr "&პაკეტების გამოთხოვა "
 msgid "&Go to Parent Folder"
 msgstr "მშობელ საქაღალდეზე &გადასვლა"
 
-#: src/SearchPanel.cpp:3829
+#: src/SearchPanel.cpp:3845
 #, c-format
 msgid "Copy %s items"
 msgstr "%s ელემენტის კოპირება"
 
-#: src/SearchPanel.cpp:3845
+#: src/SearchPanel.cpp:3861
 #, c-format
 msgid "Move %s items"
 msgstr "%s ელემენტის გადატანა"
 
-#: src/SearchPanel.cpp:3861
+#: src/SearchPanel.cpp:3877
 #, c-format
 msgid "Symlink %s items"
 msgstr "%s ელემენტის სიმბმული"
 
-#: src/SearchPanel.cpp:3903
+#: src/SearchPanel.cpp:3919
 msgid ""
 "Character '/' is not allowed in file or folder names, operation cancelled"
 msgstr "საქაღალდის სახელში სიმბოლოს / გამოყენება დაუშვებელია. ოპერაცია გაუქმდა"
 
-#: src/SearchPanel.cpp:3979
+#: src/SearchPanel.cpp:3995
 msgid "You must enter an absolute path!"
 msgstr "უნდა შეიყვანოთ აბსოლუტური ბილიკი!"
 
-#: src/SearchPanel.cpp:4275
+#: src/SearchPanel.cpp:4299
 msgid ""
 "Multiple renaming of folders is not supported in Search Panel\n"
 "\n"
@@ -4233,30 +4318,30 @@ msgstr ""
 "\n"
 "=> საქაღალდეებზე მონიშვნა მოიხსნება"
 
-#: src/SearchPanel.cpp:4658
+#: src/SearchPanel.cpp:4692
 msgid "0 item"
 msgstr "0 ელემენტი"
 
-#: src/SearchPanel.cpp:4731
+#: src/SearchPanel.cpp:4765
 msgid "1 item"
 msgstr "1 ელემენტი"
 
-#: src/SearchPanel.cpp:4745 src/SearchPanel.cpp:4764
+#: src/SearchPanel.cpp:4779 src/SearchPanel.cpp:4798
 #, c-format
 msgid "%s items (%s folders, %s files)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი)"
 
-#: src/SearchPanel.cpp:4749
+#: src/SearchPanel.cpp:4783
 #, c-format
 msgid "%s items (%s folder, %s file)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი)"
 
-#: src/SearchPanel.cpp:4754
+#: src/SearchPanel.cpp:4788
 #, c-format
 msgid "%s items (%s folder, %s files)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი)"
 
-#: src/SearchPanel.cpp:4759
+#: src/SearchPanel.cpp:4793
 #, c-format
 msgid "%s items (%s folders, %s file)"
 msgstr "%s ელემენტი (%s საქაღალდე, %s ფაილი)"
@@ -4309,7 +4394,7 @@ msgstr "მინ. ზომა:"
 msgid "Filter by minimum file size (kBytes)"
 msgstr "გაფილტვრა ფაილის მინიმალური ზომით (კბაიტი)"
 
-#: src/SearchWindow.cpp:152 src/SearchWindow.cpp:157 src/xfeutils.cpp:1067
+#: src/SearchWindow.cpp:152 src/SearchWindow.cpp:157 src/xfeutils.cpp:1198
 msgid "kB"
 msgstr "კბ"
 
@@ -4469,7 +4554,7 @@ msgstr "მარ&ჯვნივ გაწევა"
 msgid "&Close Tab"
 msgstr "&ჩანართის დახურვა"
 
-#: src/TextWindow.cpp:30 src/TextWindow.cpp:59 src/WriteWindow.cpp:851
+#: src/TextWindow.cpp:30 src/TextWindow.cpp:59 src/WriteWindow.cpp:1043
 msgid "&Close"
 msgstr "&დახურვა"
 
@@ -4541,390 +4626,397 @@ msgstr "ხაზის ნომრების ფონი:"
 msgid "Line numbers foreground:"
 msgstr "ხაზის ნომრების წინა პლანი:"
 
-#: src/WriteWindow.cpp:633 src/XFileExplorer.cpp:1591 src/XFileArchive.cpp:222
-#: src/XFileImage.cpp:336 src/XFilePackage.cpp:204
+#: src/WriteWindow.cpp:838 src/XFileExplorer.cpp:1597 src/XFileArchive.cpp:222
+#: src/XFileImage.cpp:374 src/XFilePackage.cpp:204
 msgid "&File"
 msgstr "&ფაილი"
 
-#: src/WriteWindow.cpp:645 src/foxhacks.cpp:815
+#: src/WriteWindow.cpp:850 src/foxhacks.cpp:815
 msgid "&Search"
 msgstr "&ძებნა"
 
-#: src/WriteWindow.cpp:649 src/XFileArchive.cpp:226 src/XFileImage.cpp:348
+#: src/WriteWindow.cpp:854 src/XFileArchive.cpp:226 src/XFileImage.cpp:386
 #: src/XFilePackage.cpp:208
 msgid "&Preferences"
 msgstr "&პარამეტრები"
 
-#: src/WriteWindow.cpp:653
-msgid "&Window"
-msgstr "&ფანჯარა"
+#: src/WriteWindow.cpp:858
+#, fuzzy
+#| msgid "Tabs"
+msgid "&Tabs"
+msgstr "ჩანართები"
 
-#: src/WriteWindow.cpp:657 src/XFileExplorer.cpp:1869
-#: src/XFileExplorer.cpp:1876 src/XFileExplorer.cpp:6389
-#: src/XFileExplorer.cpp:6400 src/XFileArchive.cpp:230 src/XFileImage.cpp:352
+#: src/WriteWindow.cpp:862 src/XFileExplorer.cpp:1875
+#: src/XFileExplorer.cpp:1882 src/XFileExplorer.cpp:6637
+#: src/XFileExplorer.cpp:6648 src/XFileArchive.cpp:230 src/XFileImage.cpp:390
 #: src/XFilePackage.cpp:212
 msgid "&Help"
 msgstr "&დახმარება"
 
-#: src/WriteWindow.cpp:690
+#: src/WriteWindow.cpp:883
 msgid "  Lines:"
 msgstr "  ხაზები:"
 
-#: src/WriteWindow.cpp:698
+#: src/WriteWindow.cpp:891
 msgid "  Col:"
 msgstr "  სვტ:"
 
-#: src/WriteWindow.cpp:706
+#: src/WriteWindow.cpp:899
 msgid "  Line:"
 msgstr "  ხაზი:"
 
-#: src/WriteWindow.cpp:710
+#: src/WriteWindow.cpp:903
 msgid "New"
 msgstr "ახალი"
 
-#: src/WriteWindow.cpp:710 src/WriteWindow.cpp:830
+#: src/WriteWindow.cpp:903 src/WriteWindow.cpp:1022
 msgid "Create new document."
 msgstr "ახალი დოკუმენტის შექმნა."
 
-#: src/WriteWindow.cpp:715 src/XFileImage.cpp:864
+#: src/WriteWindow.cpp:908 src/XFileImage.cpp:902
 msgid "Open"
 msgstr "გახსნა"
 
-#: src/WriteWindow.cpp:715 src/WriteWindow.cpp:836
+#: src/WriteWindow.cpp:908 src/WriteWindow.cpp:1028
 msgid "Open document file."
 msgstr "დოკუმენტის ფაილის გახსნა."
 
-#: src/WriteWindow.cpp:720
+#: src/WriteWindow.cpp:913
 msgid "Save"
 msgstr "შენახვა"
 
-#: src/WriteWindow.cpp:720
+#: src/WriteWindow.cpp:913
 msgid "Save document."
 msgstr "დოკუმენტის შენახვა."
 
-#: src/WriteWindow.cpp:724
+#: src/WriteWindow.cpp:917
 msgid "Close"
 msgstr "დახურვა"
 
-#: src/WriteWindow.cpp:724
+#: src/WriteWindow.cpp:917
 msgid "Close document file."
 msgstr "დოკუმენტის ფაილის დახურვა."
 
-#: src/WriteWindow.cpp:733 src/WriteWindow.cpp:2023 src/XFileImage.cpp:869
-#: src/XFileImage.cpp:1993
+#: src/WriteWindow.cpp:926 src/WriteWindow.cpp:2449 src/XFileImage.cpp:907
+#: src/XFileImage.cpp:2031
 msgid "Print"
 msgstr "ბეჭდვა"
 
-#: src/WriteWindow.cpp:733 src/WriteWindow.cpp:858
+#: src/WriteWindow.cpp:926 src/WriteWindow.cpp:1050
 msgid "Print document."
 msgstr "დოკუმენტის დაბეჭდვა."
 
-#: src/WriteWindow.cpp:737
+#: src/WriteWindow.cpp:930
 msgid "Quit"
 msgstr "გასვლა"
 
-#: src/WriteWindow.cpp:737 src/WriteWindow.cpp:878
+#: src/WriteWindow.cpp:930 src/WriteWindow.cpp:1070
 msgid "Quit X File Write."
 msgstr "X ფაილში ჩაწერიდან გასვლა."
 
-#: src/WriteWindow.cpp:747 src/WriteWindow.cpp:901
+#: src/WriteWindow.cpp:940 src/WriteWindow.cpp:1093
 msgid "Copy selection to clipboard."
 msgstr "მონიშნულის კოპირება ბუფერში."
 
-#: src/WriteWindow.cpp:752
+#: src/WriteWindow.cpp:945
 msgid "Cut"
 msgstr "ამოჭრა"
 
-#: src/WriteWindow.cpp:752 src/WriteWindow.cpp:907
+#: src/WriteWindow.cpp:945 src/WriteWindow.cpp:1099
 msgid "Cut selection to clipboard."
 msgstr "მონიშნული ბუფერში ამოიჭრა."
 
-#: src/WriteWindow.cpp:758
+#: src/WriteWindow.cpp:950
 msgid "Paste"
 msgstr "ჩასმა"
 
-#: src/WriteWindow.cpp:758
+#: src/WriteWindow.cpp:950
 msgid "Paste clipboard."
 msgstr "ბუფერიდან ჩასმა."
 
-#: src/WriteWindow.cpp:768 src/WriteWindow.cpp:2443
+#: src/WriteWindow.cpp:959 src/WriteWindow.cpp:2951
 msgid "Goto Line"
 msgstr "გადასვლა ხაზზე"
 
-#: src/WriteWindow.cpp:768 src/WriteWindow.cpp:932
+#: src/WriteWindow.cpp:959 src/WriteWindow.cpp:1124
 msgid "Goto line number."
 msgstr "გადასვლა ხაზის ნომერზე."
 
-#: src/WriteWindow.cpp:777
+#: src/WriteWindow.cpp:968
 msgid "Undo"
 msgstr "გაუქმება"
 
-#: src/WriteWindow.cpp:777 src/WriteWindow.cpp:885
+#: src/WriteWindow.cpp:968 src/WriteWindow.cpp:1077
 msgid "Undo last change."
 msgstr "ბოლო ცვლილების დაბრუნება."
 
-#: src/WriteWindow.cpp:782
+#: src/WriteWindow.cpp:973
 msgid "Redo"
 msgstr "გამეორება"
 
-#: src/WriteWindow.cpp:782 src/WriteWindow.cpp:891
+#: src/WriteWindow.cpp:973 src/WriteWindow.cpp:1083
 msgid "Redo last undo."
 msgstr "ბოლო დაბრუნების გამეორება."
 
-#: src/WriteWindow.cpp:790
+#: src/WriteWindow.cpp:982
 msgid "Search text."
 msgstr "ტექსტში ძებნა."
 
-#: src/WriteWindow.cpp:796
+#: src/WriteWindow.cpp:988
 msgid "Search Selection Backward"
 msgstr "მონიშნულის ძებნა უკან"
 
-#: src/WriteWindow.cpp:796 src/WriteWindow.cpp:966
+#: src/WriteWindow.cpp:988 src/WriteWindow.cpp:1157
 msgid "Search backward for selected text."
 msgstr "მონიშნული ტექსტის ძებნა უკანა მიმართულებით."
 
-#: src/WriteWindow.cpp:803
+#: src/WriteWindow.cpp:995
 msgid "Search Selection Forward"
 msgstr "მონიშნულის ძებნა წინ"
 
-#: src/WriteWindow.cpp:803 src/WriteWindow.cpp:972
+#: src/WriteWindow.cpp:995 src/WriteWindow.cpp:1163
 msgid "Search forward for selected text."
 msgstr "მონიშნული ტექსტის ძებნა წინა მიმართულებით."
 
-#: src/WriteWindow.cpp:813
+#: src/WriteWindow.cpp:1005
 msgid "Word Wrap On"
 msgstr "სიტყვების გადატანა ჩართულია"
 
-#: src/WriteWindow.cpp:813
+#: src/WriteWindow.cpp:1005
 msgid "Set word wrap on."
 msgstr "სიტყვების გადატანის ჩართვა."
 
-#: src/WriteWindow.cpp:814
+#: src/WriteWindow.cpp:1006
 msgid "Word Wrap Off"
 msgstr "სიტყვების გადატანა გამორთულია"
 
-#: src/WriteWindow.cpp:814
+#: src/WriteWindow.cpp:1006
 msgid "Set word wrap off."
 msgstr "სიტყვების გადატანის გამორთვა."
 
-#: src/WriteWindow.cpp:819
+#: src/WriteWindow.cpp:1011
 msgid "Show Line Numbers"
 msgstr "ხაზის ნომრების ჩვენება"
 
-#: src/WriteWindow.cpp:819
+#: src/WriteWindow.cpp:1011
 msgid "Show line numbers."
 msgstr "ხაზის ნომრების ჩვენება."
 
-#: src/WriteWindow.cpp:820
+#: src/WriteWindow.cpp:1012
 msgid "Hide Line Numbers"
 msgstr "ხაზის ნომრების დამალვა"
 
-#: src/WriteWindow.cpp:820
+#: src/WriteWindow.cpp:1012
 msgid "Hide line numbers."
 msgstr "ხაზის ნომრების დამალვა."
 
-#: src/WriteWindow.cpp:830
+#: src/WriteWindow.cpp:1022
 msgid "&New"
 msgstr "&ახალი"
 
-#: src/WriteWindow.cpp:836 src/XFileArchive.cpp:240 src/XFileImage.cpp:941
+#: src/WriteWindow.cpp:1028 src/XFileArchive.cpp:240 src/XFileImage.cpp:979
 #: src/XFilePackage.cpp:222
 msgid "&Open..."
 msgstr "&გახსნა..."
 
-#: src/WriteWindow.cpp:842
+#: src/WriteWindow.cpp:1034
 msgid "Save changes to file."
 msgstr "ცვლილებების შენახვა ფაილში."
 
-#: src/WriteWindow.cpp:847
+#: src/WriteWindow.cpp:1039
 msgid "Save &As..."
 msgstr "შენახვ&ა, როგორც..."
 
-#: src/WriteWindow.cpp:847
+#: src/WriteWindow.cpp:1039
 msgid "Save document to another file."
 msgstr "დოკუმენტის შენახვა სხვა ფაილში."
 
-#: src/WriteWindow.cpp:851
+#: src/WriteWindow.cpp:1043
 msgid "Close document."
 msgstr "დოკუმენტის დახურვა."
 
-#: src/WriteWindow.cpp:858 src/XFileImage.cpp:947
+#: src/WriteWindow.cpp:1050 src/XFileImage.cpp:985
 msgid "&Print..."
 msgstr "&ბეჭდვა…"
 
-#: src/WriteWindow.cpp:872 src/XFileArchive.cpp:255 src/XFileImage.cpp:961
+#: src/WriteWindow.cpp:1064 src/XFileArchive.cpp:255 src/XFileImage.cpp:999
 #: src/XFilePackage.cpp:237
 msgid "&Clear Recent Files"
 msgstr "ბ&ოლო ფაილების გასუფთავება"
 
-#: src/WriteWindow.cpp:885 src/WriteWindow.cpp:939
+#: src/WriteWindow.cpp:1077 src/WriteWindow.cpp:1131
 msgid "&Undo"
 msgstr "&დაბრუნება"
 
-#: src/WriteWindow.cpp:891 src/WriteWindow.cpp:940
+#: src/WriteWindow.cpp:1083 src/WriteWindow.cpp:1132
 msgid "&Redo"
 msgstr "გამეო&რება"
 
-#: src/WriteWindow.cpp:896
+#: src/WriteWindow.cpp:1088
 msgid "Revert to &saved"
 msgstr "შენა&ხულზე დაბრუნება"
 
-#: src/WriteWindow.cpp:896
+#: src/WriteWindow.cpp:1088
 msgid "Revert to saved document."
 msgstr "დაბრუნება შენახულ დოკუმენტზე."
 
-#: src/WriteWindow.cpp:907 src/WriteWindow.cpp:943
+#: src/WriteWindow.cpp:1099 src/WriteWindow.cpp:1135
 msgid "Cu&t"
 msgstr "ამო&ჭრა"
 
-#: src/WriteWindow.cpp:913
+#: src/WriteWindow.cpp:1105
 msgid "Paste from clipboard."
 msgstr "ბუფერიდან ჩასმა."
 
-#: src/WriteWindow.cpp:920
+#: src/WriteWindow.cpp:1112
 msgid "Lo&wercase"
 msgstr "&პატარა ასოებზე"
 
-#: src/WriteWindow.cpp:920
+#: src/WriteWindow.cpp:1112
 msgid "Change to lowercase."
 msgstr "შეცვლა პატარა ასოებზე."
 
-#: src/WriteWindow.cpp:926
+#: src/WriteWindow.cpp:1118
 msgid "Upp&ercase"
 msgstr "დიდ ასო&ებზე"
 
-#: src/WriteWindow.cpp:926
+#: src/WriteWindow.cpp:1118
 msgid "Change to uppercase."
 msgstr "შეცვლა დიდ ასოებზე."
 
-#: src/WriteWindow.cpp:932
+#: src/WriteWindow.cpp:1124
 msgid "&Goto Line..."
 msgstr "&გადასვლა ხაზზე..."
 
-#: src/WriteWindow.cpp:945
+#: src/WriteWindow.cpp:1137
 msgid "Select &All"
 msgstr "ყველაფრის &მონიშვნა"
 
-#: src/WriteWindow.cpp:948 src/XFileArchive.cpp:268 src/XFileImage.cpp:1079
+#: src/WriteWindow.cpp:1140 src/XFileArchive.cpp:268 src/XFileImage.cpp:1117
 #: src/XFilePackage.cpp:250
 msgid "&Toolbar"
 msgstr "&ხელსაწყოთა ზოლი"
 
-#: src/WriteWindow.cpp:948 src/XFileImage.cpp:1079
+#: src/WriteWindow.cpp:1140 src/XFileImage.cpp:1117
 msgid "Display toolbar."
 msgstr "ხელსაწყოთა ზოლის ჩვენება."
 
-#: src/WriteWindow.cpp:949
+#: src/WriteWindow.cpp:1141
 msgid "&Status Line"
 msgstr "&სტატუსის ხაზი"
 
-#: src/WriteWindow.cpp:949
+#: src/WriteWindow.cpp:1141
 msgid "Display status line."
 msgstr "სტატუსის ხაზის ჩვენება."
 
-#: src/WriteWindow.cpp:954
+#: src/WriteWindow.cpp:1145
 msgid "&Search..."
 msgstr "&ძებნა..."
 
-#: src/WriteWindow.cpp:954
+#: src/WriteWindow.cpp:1145
 msgid "Search for a string."
 msgstr "სტრიქონის ძებნა."
 
-#: src/WriteWindow.cpp:960
+#: src/WriteWindow.cpp:1151
 msgid "&Replace..."
 msgstr "&ჩანაცვლება..."
 
-#: src/WriteWindow.cpp:960
+#: src/WriteWindow.cpp:1151
 msgid "Search for a string and replace with another."
 msgstr "სტრიქონის ძებნა და სხვით ჩანაცვლება."
 
-#: src/WriteWindow.cpp:966
+#: src/WriteWindow.cpp:1157
 msgid "Search Sel. &Backward"
 msgstr "მონიშნ. უკან ძე&ბნა"
 
-#: src/WriteWindow.cpp:972
+#: src/WriteWindow.cpp:1163
 msgid "Search Sel. &Forward"
 msgstr "მონიშნ. &წინ ძებნა"
 
-#: src/WriteWindow.cpp:980
+#: src/WriteWindow.cpp:1171
 msgid "&Word Wrap"
 msgstr "სიტ&ყვების გადატანა"
 
-#: src/WriteWindow.cpp:980
+#: src/WriteWindow.cpp:1171
 msgid "Toggle word wrap mode."
 msgstr "სიტყვის გადატანის რეჟიმის გადართვა."
 
-#: src/WriteWindow.cpp:986
+#: src/WriteWindow.cpp:1177
 msgid "&Line Numbers"
 msgstr "&ხაზის ნომრები"
 
-#: src/WriteWindow.cpp:986
+#: src/WriteWindow.cpp:1177
 msgid "Toggle line numbers mode."
 msgstr "ხაზის ნომრების რეჟიმის გადართვა."
 
-#: src/WriteWindow.cpp:991
+#: src/WriteWindow.cpp:1182
 msgid "&Overstrike"
 msgstr "გადა&ხაზვა"
 
-#: src/WriteWindow.cpp:991
+#: src/WriteWindow.cpp:1182
 msgid "Toggle overstrike mode."
 msgstr "გადახაზვის რეჟიმის გადართვა."
 
-#: src/WriteWindow.cpp:994
+#: src/WriteWindow.cpp:1185
 msgid "&Font..."
 msgstr "ფონტი..."
 
-#: src/WriteWindow.cpp:994
+#: src/WriteWindow.cpp:1185
 msgid "Change text font."
 msgstr "ტექსტის ფონტის შეცვლა."
 
-#: src/WriteWindow.cpp:995
+#: src/WriteWindow.cpp:1186
 msgid "&More Preferences..."
 msgstr "&მეტი პარამეტრი..."
 
-#: src/WriteWindow.cpp:995
+#: src/WriteWindow.cpp:1186
 msgid "Change other options."
 msgstr "სხვა პარამეტრების შეცვლა."
 
-#: src/WriteWindow.cpp:1052
+#: src/WriteWindow.cpp:1196
 msgid "&About X File Write"
 msgstr "X File Write-ის შეს&ახებ"
 
-#: src/WriteWindow.cpp:1052
+#: src/WriteWindow.cpp:1196
 msgid "About X File Write."
 msgstr "X File Write-ის შესახებ."
 
-#: src/WriteWindow.cpp:1199 src/WriteWindow.cpp:1315 src/XFileArchive.cpp:2055
-#: src/XFileImage.cpp:1697 src/XFileImage.cpp:1816 src/XFilePackage.cpp:705
+#: src/WriteWindow.cpp:1441 src/WriteWindow.cpp:1554 src/XFileArchive.cpp:2055
+#: src/XFileImage.cpp:1735 src/XFileImage.cpp:1854 src/XFilePackage.cpp:705
 #, c-format
 msgid "Unable to open file: %s"
 msgstr "ფაილის გახსნის შეცდომა: %s"
 
-#: src/WriteWindow.cpp:1207 src/WriteWindow.cpp:1322
+#: src/WriteWindow.cpp:1449 src/WriteWindow.cpp:1561
 #, c-format
 msgid "File is too big: %s"
 msgstr "ფაილი მეტისმეტად დიდია: %s"
 
-#: src/WriteWindow.cpp:1215
+#: src/WriteWindow.cpp:1457
 #, c-format
 msgid "File is too big: %s (%d bytes)"
 msgstr "ფაილი მეტისმეტად დიდია: %s (%d ბაიტი)"
 
-#: src/WriteWindow.cpp:1228 src/XFileArchive.cpp:2055
+#: src/WriteWindow.cpp:1470 src/XFileArchive.cpp:2055
 msgid "Error Loading File"
 msgstr "ფაილის ჩატვირთვის შეცდომა"
 
-#: src/WriteWindow.cpp:1228
+#: src/WriteWindow.cpp:1470
 #, c-format
 msgid "Unable to read file: %s"
 msgstr "ფაილის წაკითხვის პრობლემა: %s"
 
-#: src/WriteWindow.cpp:1296 src/WriteWindow.cpp:1351
+#: src/WriteWindow.cpp:1522
+#, c-format
+msgid "The file is already open in another tab: %s"
+msgstr ""
+
+#: src/WriteWindow.cpp:1535 src/WriteWindow.cpp:1590
 #, c-format
 msgid "Unable to save file: %s"
 msgstr "ფაილის შენახვის შეცდომა: %s"
 
-#: src/WriteWindow.cpp:1303
+#: src/WriteWindow.cpp:1542
 #, c-format
 msgid ""
 "Not enough space left on device, unable to save file: %s\n"
@@ -4937,21 +5029,22 @@ msgstr ""
 "=> მონაცემების დაკარგვის თავიდან ასაცილებლად ეს ფაილი, გასვლამდე, სხვა "
 "ადგილას შეინახეთ!"
 
-#: src/WriteWindow.cpp:1344
+#: src/WriteWindow.cpp:1583
 #, c-format
 msgid "File: %s truncated."
 msgstr "ფაილი: %s წაკვეთილია."
 
-#: src/WriteWindow.cpp:1366 src/XFileWrite.cpp:402 src/XFileWrite.cpp:416
+#: src/WriteWindow.cpp:1606 src/WriteWindow.cpp:2320 src/XFileWrite.cpp:403
+#: src/XFileWrite.cpp:415
 msgid "untitled"
 msgstr "უსახელო"
 
-#: src/WriteWindow.cpp:1374
+#: src/WriteWindow.cpp:1622
 #, c-format
 msgid "untitled%d"
 msgstr "უსათაურო%d"
 
-#: src/WriteWindow.cpp:1623
+#: src/WriteWindow.cpp:1930
 #, c-format
 msgid ""
 "X File Write Version %s is a simple text editor.\n"
@@ -4960,73 +5053,79 @@ msgstr ""
 "X File Write ვერსიით %s მარტივი ტექსტური რედაქტორია.\n"
 "\n"
 
-#: src/WriteWindow.cpp:1625
+#: src/WriteWindow.cpp:1932
 msgid "About X File Write"
 msgstr "X File Write-ის შესახებ"
 
-#: src/WriteWindow.cpp:1648
+#: src/WriteWindow.cpp:1956
 msgid "Change Font"
 msgstr "ფონტის შეცვლა"
 
-#: src/WriteWindow.cpp:1689
+#: src/WriteWindow.cpp:1999
 msgid "Text Files"
 msgstr "ტექსტური ფაილები"
 
-#: src/WriteWindow.cpp:1690
+#: src/WriteWindow.cpp:2000
 msgid "C Source Files"
 msgstr "C-ის წყარო ფაილები"
 
-#: src/WriteWindow.cpp:1691 src/WriteWindow.cpp:1692 src/WriteWindow.cpp:1693
+#: src/WriteWindow.cpp:2001 src/WriteWindow.cpp:2002 src/WriteWindow.cpp:2003
 msgid "C++ Source Files"
 msgstr "C++-ის წყარო ფაილები"
 
-#: src/WriteWindow.cpp:1694
+#: src/WriteWindow.cpp:2004
 msgid "C/C++ Header Files"
 msgstr "C/C++-ის თავსართი ფაილები"
 
-#: src/WriteWindow.cpp:1695 src/WriteWindow.cpp:1696
+#: src/WriteWindow.cpp:2005 src/WriteWindow.cpp:2006
 msgid "HTML Files"
 msgstr "HTML ფაილები"
 
-#: src/WriteWindow.cpp:1697
+#: src/WriteWindow.cpp:2007
 msgid "PHP Files"
 msgstr "PHP-ის ფაილები"
 
-#: src/WriteWindow.cpp:1700 src/XFilePackage.cpp:359
+#: src/WriteWindow.cpp:2010 src/XFilePackage.cpp:359
 msgid "Open Document"
 msgstr "დოკუმენტის გახსნა"
 
-#: src/WriteWindow.cpp:1819
+#: src/WriteWindow.cpp:2087
 msgid "Unsaved Document"
 msgstr "შეუნახავი დოკუმენტი"
 
-#: src/WriteWindow.cpp:1820
+#: src/WriteWindow.cpp:2088
 #, c-format
 msgid "Save %s to file?"
 msgstr "შევინახო %s ფაილში?"
 
-#: src/WriteWindow.cpp:1830 src/WriteWindow.cpp:1893
+#: src/WriteWindow.cpp:2098 src/WriteWindow.cpp:2227
 msgid "Save Document"
 msgstr "დოკუმენტის შენახვა"
 
-#: src/WriteWindow.cpp:1840 src/WriteWindow.cpp:1903
+#: src/WriteWindow.cpp:2108 src/WriteWindow.cpp:2237
 msgid "Overwrite Document"
 msgstr "დოკუმენტის თავზე გადაწერა"
 
-#: src/WriteWindow.cpp:1841 src/WriteWindow.cpp:1904
+#: src/WriteWindow.cpp:2109 src/WriteWindow.cpp:2238
 #, c-format
 msgid "Overwrite existing document: %s?"
 msgstr "გადავაწერო თავზე არსებულ დოკუმენტს: %s?"
 
-#: src/WriteWindow.cpp:1992
+#: src/WriteWindow.cpp:2407
+#, fuzzy
+#| msgid "Quit X File Write."
+msgid "X File Write"
+msgstr "X ფაილში ჩაწერიდან გასვლა."
+
+#: src/WriteWindow.cpp:2413
 msgid " (changed)"
 msgstr " (შეიცვალა)"
 
-#: src/WriteWindow.cpp:2002
+#: src/WriteWindow.cpp:2423
 msgid " (read only)"
 msgstr " (მხოლოდ-კითხვადი)"
 
-#: src/WriteWindow.cpp:2022 src/XFileImage.cpp:1993
+#: src/WriteWindow.cpp:2448 src/XFileImage.cpp:2031
 msgid ""
 "Print command: \n"
 "(ex: lpr -P <printer>)"
@@ -5034,23 +5133,23 @@ msgstr ""
 "ბეჭდვის ბრძანება: \n"
 "(მაგ: lpr -P <printer>)"
 
-#: src/WriteWindow.cpp:2114
+#: src/WriteWindow.cpp:2542
 msgid "READ ONLY"
 msgstr "მხოლოდ წაკითხვადი"
 
-#: src/WriteWindow.cpp:2119
+#: src/WriteWindow.cpp:2547
 msgid "OVR"
 msgstr "გადაწ"
 
-#: src/WriteWindow.cpp:2119
+#: src/WriteWindow.cpp:2547
 msgid "INS"
 msgstr "INS"
 
-#: src/WriteWindow.cpp:2221
+#: src/WriteWindow.cpp:2708
 msgid "File Was Changed"
 msgstr "ფაილი შეიცვალა"
 
-#: src/WriteWindow.cpp:2222
+#: src/WriteWindow.cpp:2709
 #, c-format
 msgid ""
 "%s\n"
@@ -5059,362 +5158,360 @@ msgstr ""
 "%s\n"
 "შეიცვალა სხვა პროგრამის მიერ. ჩაიტვირთოს დისკიდან თავიდან?"
 
-#: src/WriteWindow.cpp:2286
+#: src/WriteWindow.cpp:2784
 msgid "Replace"
 msgstr "ჩანაცვლება"
 
-#: src/WriteWindow.cpp:2443
+#: src/WriteWindow.cpp:2951
 msgid "&Goto line number:"
 msgstr "&გადასვლა ხაზის ნომერზე:"
 
-#: src/XFileExplorer.cpp:1278
+#: src/XFileExplorer.cpp:1280
 msgid "Refresh Panels"
 msgstr "პანელების განახლება"
 
-#: src/XFileExplorer.cpp:1284
+#: src/XFileExplorer.cpp:1286
 msgid "Create New File"
 msgstr "ახალი ფაილის შექმნა"
 
-#: src/XFileExplorer.cpp:1288
+#: src/XFileExplorer.cpp:1290
 msgid "Create New Folder"
 msgstr "ახალი საქაღალდის შექმნა"
 
-#: src/XFileExplorer.cpp:1292
+#: src/XFileExplorer.cpp:1294
 msgid "Create New Symlink"
 msgstr "ახალი სიმბმულის შექმნა"
 
-#: src/XFileExplorer.cpp:1326
+#: src/XFileExplorer.cpp:1328
 msgid "Paste From Clipboard"
 msgstr "ბუფერიდან ჩასმა"
 
-#: src/XFileExplorer.cpp:1343
+#: src/XFileExplorer.cpp:1345
 msgid "Restore Selected Files From Trash Can"
 msgstr "მონიშნული ფაილების აღდგენა ნაგვის ყუთიდან"
 
-#: src/XFileExplorer.cpp:1353
+#: src/XFileExplorer.cpp:1355
 msgid "Launch Xfe"
 msgstr "Xfe-ის გაშვება"
 
-#: src/XFileExplorer.cpp:1361
+#: src/XFileExplorer.cpp:1363
 msgid "Execute Command"
 msgstr "ბრძანების შესრულება"
 
-#: src/XFileExplorer.cpp:1365
+#: src/XFileExplorer.cpp:1367
 msgid "Launch Terminal"
 msgstr "ტერმინალის გაშვება"
 
-#: src/XFileExplorer.cpp:1369
+#: src/XFileExplorer.cpp:1371
 msgid "Search Files and Folders..."
 msgstr "ფაილებისა და საქაღალდეების ძებნა..."
 
-#: src/XFileExplorer.cpp:1378
+#: src/XFileExplorer.cpp:1380
 msgid "Mount"
 msgstr "მიმაგრება"
 
-#: src/XFileExplorer.cpp:1391
+#: src/XFileExplorer.cpp:1393
 msgid "Connect to Server..."
 msgstr "სერვერთან დაკავშირება..."
 
-#: src/XFileExplorer.cpp:1401
+#: src/XFileExplorer.cpp:1403
 msgid "Show One File Panel"
 msgstr "ერთი ფაილის პანელის ჩვენება"
 
-#: src/XFileExplorer.cpp:1409
+#: src/XFileExplorer.cpp:1411
 msgid "Show Folder Panel and File Panel"
 msgstr "საქაღალდის პანელისა და ფაილის პანელის ჩვენება"
 
-#: src/XFileExplorer.cpp:1417
+#: src/XFileExplorer.cpp:1419
 msgid "Show Two File Panels"
 msgstr "ორი ფაილის პანელის ჩვენება"
 
-#: src/XFileExplorer.cpp:1425
+#: src/XFileExplorer.cpp:1427
 msgid "Show Folder Panel and Two File Panels"
 msgstr "საქაღალდის პანელის და ორი ფაილის პანელის ჩვენება"
 
-#: src/XFileExplorer.cpp:1435 src/XFileImage.cpp:594
+#: src/XFileExplorer.cpp:1437 src/XFileImage.cpp:632
 msgid "Vertical Panels"
 msgstr "ვერტიკალური პანელები"
 
-#: src/XFileExplorer.cpp:1443 src/XFileImage.cpp:602
+#: src/XFileExplorer.cpp:1445 src/XFileImage.cpp:640
 msgid "Horizontal Panels"
 msgstr "ჰორიზონტალური პანელები"
 
-#: src/XFileExplorer.cpp:1475
+#: src/XFileExplorer.cpp:1477
 msgid "Clear Address Bar"
 msgstr "მისამართის ზოლის გასუფთავება"
 
-#: src/XFileExplorer.cpp:1497
+#: src/XFileExplorer.cpp:1503
 msgid "New Fo&lder..."
 msgstr "ახალი საქა&ღალდე..."
 
-#: src/XFileExplorer.cpp:1509
+#: src/XFileExplorer.cpp:1515
 msgid "Go &Home"
 msgstr "საწ&ყისზე გადასვლა"
 
-#: src/XFileExplorer.cpp:1515
+#: src/XFileExplorer.cpp:1521
 msgid "&Refresh"
 msgstr "&განახლება"
 
-#: src/XFileExplorer.cpp:1535
+#: src/XFileExplorer.cpp:1541
 msgid "&Copy to..."
 msgstr "&კოპირება..."
 
-#: src/XFileExplorer.cpp:1547
+#: src/XFileExplorer.cpp:1553
 msgid "&Symlink to..."
 msgstr "&სიმბმული სადამდე..."
 
-#: src/XFileExplorer.cpp:1616
+#: src/XFileExplorer.cpp:1622
 msgid "&Select All"
 msgstr "ყვე&ლაფრის მონიშვნა"
 
-#: src/XFileExplorer.cpp:1622
+#: src/XFileExplorer.cpp:1628
 msgid "&Deselect All"
 msgstr "მონიშვნის &მოხსნა"
 
-#: src/XFileExplorer.cpp:1628
+#: src/XFileExplorer.cpp:1634
 msgid "&Invert Selection"
 msgstr "მონიშვნის &ინვერსია"
 
-#: src/XFileExplorer.cpp:1635
+#: src/XFileExplorer.cpp:1641
 msgid "P&references"
 msgstr "მო&რგება"
 
-#: src/XFileExplorer.cpp:1641
+#: src/XFileExplorer.cpp:1647
 msgid "&General Toolbar"
 msgstr "ზო&გადი ხელსაწყოთა პანელი"
 
-#: src/XFileExplorer.cpp:1642
+#: src/XFileExplorer.cpp:1648
 msgid "&Tools Toolbar"
 msgstr "&ხელსაწყოთა ზოლი"
 
-#: src/XFileExplorer.cpp:1643
+#: src/XFileExplorer.cpp:1649
 msgid "&Panel Toolbar"
 msgstr "&პანელის ხელსაწყოთა ზოლი"
 
-#: src/XFileExplorer.cpp:1644
+#: src/XFileExplorer.cpp:1650
 msgid "&Address Bar"
 msgstr "მის&ამართის ზოლი"
 
-#: src/XFileExplorer.cpp:1645
+#: src/XFileExplorer.cpp:1651
 msgid "&Status Bar"
 msgstr "&სტატუსის ზოლი"
 
-#: src/XFileExplorer.cpp:1649
+#: src/XFileExplorer.cpp:1655
 msgid "&One Panel"
 msgstr "&ერთი პანელი"
 
-#: src/XFileExplorer.cpp:1653
+#: src/XFileExplorer.cpp:1659
 msgid "Folde&rs and Panel"
 msgstr "სა&ქაღალდეები და პანელი"
 
-#: src/XFileExplorer.cpp:1657
+#: src/XFileExplorer.cpp:1663
 msgid "Two &Panels"
 msgstr "ორი &პანელი"
 
-#: src/XFileExplorer.cpp:1661
+#: src/XFileExplorer.cpp:1667
 msgid "Fold&ers and Two Panels"
 msgstr "საქაღალდ&ეები და ორი პანელი"
 
-#: src/XFileExplorer.cpp:1667 src/XFileImage.cpp:1064
+#: src/XFileExplorer.cpp:1673 src/XFileImage.cpp:1102
 msgid "&Vertical Panels"
 msgstr "&ვერტიკალური პანელები"
 
-#: src/XFileExplorer.cpp:1671 src/XFileImage.cpp:1068
+#: src/XFileExplorer.cpp:1677 src/XFileImage.cpp:1106
 msgid "&Horizontal Panels"
 msgstr "&ჰორიზონტალური პანელები"
 
-#: src/XFileExplorer.cpp:1679
+#: src/XFileExplorer.cpp:1685
 msgid "&Add Bookmark"
 msgstr "სანიშნეს &დამატება"
 
-#: src/XFileExplorer.cpp:1685
+#: src/XFileExplorer.cpp:1691
 msgid "&Remove All Bookmarks"
 msgstr "&ყველა სანიშნეს წაშლა"
 
-#: src/XFileExplorer.cpp:1695
+#: src/XFileExplorer.cpp:1701
 msgid "&Bookmarks"
 msgstr "სანიშნეე&ბი"
 
-#: src/XFileExplorer.cpp:1699
+#: src/XFileExplorer.cpp:1705
 msgid "&Filter..."
 msgstr "&ფილტრი..."
 
-#: src/XFileExplorer.cpp:1701 src/XFileExplorer.cpp:1733
-#: src/XFileImage.cpp:1037
+#: src/XFileExplorer.cpp:1707 src/XFileExplorer.cpp:1739
+#: src/XFileImage.cpp:1075
 msgid "&Thumbnails"
 msgstr "მინია&ტურები"
 
-#: src/XFileExplorer.cpp:1703 src/XFileExplorer.cpp:1735
-#: src/XFileImage.cpp:1045
+#: src/XFileExplorer.cpp:1709 src/XFileExplorer.cpp:1741
+#: src/XFileImage.cpp:1083
 msgid "&Big Icons"
 msgstr "დიდი ხატულე&ბი"
 
-#: src/XFileExplorer.cpp:1713 src/XFileExplorer.cpp:1745
+#: src/XFileExplorer.cpp:1719 src/XFileExplorer.cpp:1751
 msgid "T&ype"
 msgstr "&ტიპი"
 
-#: src/XFileExplorer.cpp:1715 src/XFileExplorer.cpp:1747
+#: src/XFileExplorer.cpp:1721 src/XFileExplorer.cpp:1753
 msgid "D&ate"
 msgstr "თ&არიღი"
 
-#: src/XFileExplorer.cpp:1716 src/XFileExplorer.cpp:1748
+#: src/XFileExplorer.cpp:1722 src/XFileExplorer.cpp:1754
 msgid "Us&er"
 msgstr "მომხმარ&ებელი"
 
-#: src/XFileExplorer.cpp:1717 src/XFileExplorer.cpp:1749
+#: src/XFileExplorer.cpp:1723 src/XFileExplorer.cpp:1755
 msgid "Gr&oup"
 msgstr "&ჯგუფი"
 
-#: src/XFileExplorer.cpp:1724
+#: src/XFileExplorer.cpp:1730
 msgid "Fol&ders First"
 msgstr "ჯერ საქაღალ&დეები"
 
-#: src/XFileExplorer.cpp:1727 src/XFileExplorer.cpp:5477
-#: src/XFileExplorer.cpp:5536
+#: src/XFileExplorer.cpp:1733 src/XFileExplorer.cpp:5414
 msgid "&Left Panel"
 msgstr "&მარცხენა პანელი"
 
-#: src/XFileExplorer.cpp:1731
+#: src/XFileExplorer.cpp:1737
 msgid "&Filter"
 msgstr "&ფილტრი"
 
-#: src/XFileExplorer.cpp:1756
+#: src/XFileExplorer.cpp:1762
 msgid "&Folders First"
 msgstr "&ჯერ საქაღალდეები"
 
-#: src/XFileExplorer.cpp:1759 src/XFileExplorer.cpp:5476
-#: src/XFileExplorer.cpp:5535
+#: src/XFileExplorer.cpp:1765 src/XFileExplorer.cpp:5415
 msgid "&Right Panel"
 msgstr "მ&არჯვენა პანელი"
 
-#: src/XFileExplorer.cpp:1767
+#: src/XFileExplorer.cpp:1773
 msgid "&Scripts"
 msgstr "&სკრიპტები"
 
-#: src/XFileExplorer.cpp:1772
+#: src/XFileExplorer.cpp:1778
 msgid "&New Tab"
 msgstr "&ახალი ჩანართი"
 
-#: src/XFileExplorer.cpp:1777
+#: src/XFileExplorer.cpp:1783
 msgid "Remove &All Tabs"
 msgstr "ყველ&ა ჩანართის მოცილება"
 
-#: src/XFileExplorer.cpp:1787
+#: src/XFileExplorer.cpp:1793
 msgid "New &Root Window"
 msgstr "ახალი ძირითადი ფანჯა&რა"
 
-#: src/XFileExplorer.cpp:1795
+#: src/XFileExplorer.cpp:1801
 msgid "E&xecute Command..."
 msgstr "ბრ&ძანების შესრულება..."
 
-#: src/XFileExplorer.cpp:1801
+#: src/XFileExplorer.cpp:1807
 msgid "&Terminal"
 msgstr "&ტერმინალი"
 
-#: src/XFileExplorer.cpp:1807
+#: src/XFileExplorer.cpp:1813
 msgid "&Synchronize Panels"
 msgstr "პანელების &სინქრონიზაცია"
 
-#: src/XFileExplorer.cpp:1814
+#: src/XFileExplorer.cpp:1820
 msgid "Sw&itch Panels"
 msgstr "პანელებ&ის გადართვა"
 
-#: src/XFileExplorer.cpp:1822
+#: src/XFileExplorer.cpp:1828
 msgid "Search &Files..."
 msgstr "&ფაილების ძებნა..."
 
-#: src/XFileExplorer.cpp:1841
+#: src/XFileExplorer.cpp:1847
 msgid "&Connect to Server..."
 msgstr "&სერვერთან დაკავშირება..."
 
-#: src/XFileExplorer.cpp:1845
+#: src/XFileExplorer.cpp:1851
 msgid "&Tools"
 msgstr "&ხელსაწყოები"
 
-#: src/XFileExplorer.cpp:1850
+#: src/XFileExplorer.cpp:1856
 msgid "&Go to Trash"
 msgstr "&გადასვლა ნაგვის ყუთზე"
 
-#: src/XFileExplorer.cpp:1856
+#: src/XFileExplorer.cpp:1862
 msgid "&Trash Size"
 msgstr "ნაგვის &ყუთის ზომა"
 
-#: src/XFileExplorer.cpp:1858
+#: src/XFileExplorer.cpp:1864
 msgid "&Empty Trash"
 msgstr "&სანაგვე ყუთის დაცარიელება"
 
-#: src/XFileExplorer.cpp:1864 src/XFileExplorer.cpp:6386
+#: src/XFileExplorer.cpp:1870 src/XFileExplorer.cpp:6634
 msgid "T&rash"
 msgstr "ნაგვის &ყუთი"
 
-#: src/XFileExplorer.cpp:1875
+#: src/XFileExplorer.cpp:1881
 msgid "&About X File Explorer"
 msgstr "X File Explorer-ის შეს&ახებ"
 
-#: src/XFileExplorer.cpp:3788
+#: src/XFileExplorer.cpp:3796
 msgid "Running Xfe as root!"
 msgstr "Xfe გაშვებულია root-ით!"
 
-#: src/XFileExplorer.cpp:3832
+#: src/XFileExplorer.cpp:3840
 #, c-format
 msgid "Can't create Xfe config folder %s: %s"
 msgstr "ვერ შევქმენი Xfe-ის კონფიგურაციის საქაღალდე %s: %s"
 
-#: src/XFileExplorer.cpp:3837
+#: src/XFileExplorer.cpp:3845
 #, c-format
 msgid "Can't create Xfe config folder %s"
 msgstr "ვერ შევქმენი Xfe-ის კონფიგურაციის საქაღალდე %s"
 
-#: src/XFileExplorer.cpp:3859
+#: src/XFileExplorer.cpp:3867
 msgid "No global xferc file found! Please select a configuration file..."
 msgstr "გლობალური xferc ფაილი აღმოჩენილი არა! აირჩიეთ კონფიგურაციის ფაილი..."
 
-#: src/XFileExplorer.cpp:3863
+#: src/XFileExplorer.cpp:3871
 msgid "XFE configuration file"
 msgstr "XFE-ის კონფიგურაციის ფაილი"
 
-#: src/XFileExplorer.cpp:3876
+#: src/XFileExplorer.cpp:3884
 msgid "Xfe cannot run without a global xferc configuration file"
 msgstr "Xfe-ს არ შეუძლია, კონფიგურაციის ფაილის xferc გარეშე გაეშვას"
 
-#: src/XFileExplorer.cpp:3899 src/XFileExplorer.cpp:6058
+#: src/XFileExplorer.cpp:3907 src/XFileExplorer.cpp:6306
 #, c-format
 msgid "Can't create trash can 'files' folder %s: %s"
 msgstr "ვერ შევქმენი ნაგვის ყუთში 'files' საქაღალდე %s: %s"
 
-#: src/XFileExplorer.cpp:3904 src/XFileExplorer.cpp:6063
+#: src/XFileExplorer.cpp:3912 src/XFileExplorer.cpp:6311
 #, c-format
 msgid "Can't create trash can 'files' folder %s"
 msgstr "ვერ შევქმენი ნაგვის ყუთში 'files' საქაღალდე %s"
 
-#: src/XFileExplorer.cpp:3923 src/XFileExplorer.cpp:6079
+#: src/XFileExplorer.cpp:3931 src/XFileExplorer.cpp:6327
 #, c-format
 msgid "Can't create trash can 'info' folder %s: %s"
 msgstr "ვერ შევქმენი ნაგვის ყუთში 'info' საქაღალდე %s: %s"
 
-#: src/XFileExplorer.cpp:3928 src/XFileExplorer.cpp:6084
+#: src/XFileExplorer.cpp:3936 src/XFileExplorer.cpp:6332
 #, c-format
 msgid "Can't create trash can 'info' folder %s"
 msgstr "ვერ შევქმენი ნაგვის ყუთში 'info' საქაღალდე %s"
 
-#: src/XFileExplorer.cpp:4659
+#: src/XFileExplorer.cpp:4712
 msgid "Confirm Remove Bookmarks"
 msgstr "სანიშნეების წაშლის დადასტურება"
 
-#: src/XFileExplorer.cpp:4660
+#: src/XFileExplorer.cpp:4713
 msgid "Do you really want to remove all bookmarks?"
 msgstr "მართლა გნებავთ ყველა სანიშნეს წაშლა?"
 
-#: src/XFileExplorer.cpp:5013
+#: src/XFileExplorer.cpp:5232
 msgid "Help"
 msgstr "დახმარება"
 
-#: src/XFileExplorer.cpp:5042
+#: src/XFileExplorer.cpp:5261
 #, c-format
 msgid "X File Explorer Version %s"
 msgstr "X File Explorer ვერსია %s"
 
-#: src/XFileExplorer.cpp:5045
+#: src/XFileExplorer.cpp:5264
 msgid ""
 "X Win Commander by Maxim Baranov\n"
 "\n"
@@ -5422,11 +5519,11 @@ msgstr ""
 "X Win Commander მაქსიმ ბარანოვისგან\n"
 "\n"
 
-#: src/XFileExplorer.cpp:5046
+#: src/XFileExplorer.cpp:5265
 msgid "FOX Toolkit by Jeroen van der Zijp\n"
 msgstr "FOX Toolkit-ი Jeroen van der Zijp-სგან\n"
 
-#: src/XFileExplorer.cpp:5051
+#: src/XFileExplorer.cpp:5270
 msgid ""
 "\n"
 "Translators\n"
@@ -5492,52 +5589,60 @@ msgstr ""
 "შვედური: Anders F. Bjorklund\n"
 "თურქული: erkaN\n"
 
-#: src/XFileExplorer.cpp:5084
+#: src/XFileExplorer.cpp:5303
 msgid "About X File Explorer"
 msgstr "X File Explorer-ის შესახებ"
 
-#: src/XFileExplorer.cpp:5444 src/XFileExplorer.cpp:5498
+#: src/XFileExplorer.cpp:5409
 msgid "&Panel"
 msgstr "&პანელი"
 
-#: src/XFileExplorer.cpp:5688
+#: src/XFileExplorer.cpp:5414
+#, fuzzy
+#| msgid "Two &Panels"
+msgid "To&p Panel"
+msgstr "ორი &პანელი"
+
+#: src/XFileExplorer.cpp:5415
+#, fuzzy
+#| msgid "&Left Panel"
+msgid "B&ottom Panel"
+msgstr "&მარცხენა პანელი"
+
+#: src/XFileExplorer.cpp:5935
 msgid "Execute the command:"
 msgstr "ბრძანების შესრულება:"
 
-#: src/XFileExplorer.cpp:5689
+#: src/XFileExplorer.cpp:5936
 msgid "Console mode"
 msgstr "კონსოლის რეჟიმი"
 
-#: src/XFileExplorer.cpp:5865
+#: src/XFileExplorer.cpp:6112
 msgid "Enter the user password:"
 msgstr "შეიყვანეთ მომხმარებლის პაროლი:"
 
-#: src/XFileExplorer.cpp:5872
+#: src/XFileExplorer.cpp:6119
 msgid "Enter the root password:"
 msgstr "შეიყვანეთ root-ის პაროლი:"
 
-#: src/XFileExplorer.cpp:5940
-msgid "Connect to Server"
-msgstr "სერვერთან დაკავშირება"
-
-#: src/XFileExplorer.cpp:5955
+#: src/XFileExplorer.cpp:6203
 msgid "Search Files and Folders"
 msgstr "ფაილებისა და საქაღალდეების ძებნა"
 
-#: src/XFileExplorer.cpp:6016
+#: src/XFileExplorer.cpp:6264
 #, c-format
 msgid "%u files, %u subfolders"
 msgstr "%u ფაილი, %u ქვესაქაღალდე"
 
-#: src/XFileExplorer.cpp:6022
+#: src/XFileExplorer.cpp:6270
 msgid "Do you really want to empty the trash can?"
 msgstr "მართლა გნებავთ ნაგვის ყუთის გასუფთავება?"
 
-#: src/XFileExplorer.cpp:6022
+#: src/XFileExplorer.cpp:6270
 msgid " in "
 msgstr " ნაგვის ყუთში "
 
-#: src/XFileExplorer.cpp:6024
+#: src/XFileExplorer.cpp:6272
 msgid ""
 "\n"
 "\n"
@@ -5547,7 +5652,7 @@ msgstr ""
 "\n"
 "ყველა ელემენტი საბოლოოდ დაიკარგება!"
 
-#: src/XFileExplorer.cpp:6131
+#: src/XFileExplorer.cpp:6379
 #, c-format
 msgid ""
 "Trash size: %s (%s files, %s subfolders)\n"
@@ -5558,26 +5663,26 @@ msgstr ""
 "\n"
 "ცვლილების თარიღი: %s"
 
-#: src/XFileExplorer.cpp:6133
+#: src/XFileExplorer.cpp:6381
 msgid "Trash size"
 msgstr "ნაგვის ყუთის ზომა"
 
-#: src/XFileExplorer.cpp:6141
+#: src/XFileExplorer.cpp:6389
 #, c-format
 msgid "Trash can 'files' folder %s is not readable!"
 msgstr "ნაგვის ყუთში 'files' საქაღალდის %s წაკითხვა შეუძლებელია!"
 
-#: src/XFileExplorer.cpp:6737 src/XFileExplorer.cpp:6811
+#: src/XFileExplorer.cpp:6985 src/XFileExplorer.cpp:7059
 #, c-format
 msgid "Command not found: %s"
 msgstr "ბრძანება ვერ ვიპოვე: %s"
 
-#: src/XFileExplorer.cpp:6817
+#: src/XFileExplorer.cpp:7065
 #, c-format
 msgid "Invalid file association: %s"
 msgstr "არასწორი ფაილის ასოციაცია: %s"
 
-#: src/XFileExplorer.cpp:6824
+#: src/XFileExplorer.cpp:7072
 #, c-format
 msgid "File association not found: %s"
 msgstr "ფაილის ასოციაცია აღმოჩენილი არაა: %s"
@@ -5586,7 +5691,7 @@ msgstr "ფაილის ასოციაცია აღმოჩენი�
 msgid "Open Archive File"
 msgstr "არქივის ფაილის გახსნა"
 
-#: src/XFileArchive.cpp:255 src/XFileImage.cpp:961 src/XFilePackage.cpp:237
+#: src/XFileArchive.cpp:255 src/XFileImage.cpp:999 src/XFilePackage.cpp:237
 msgid "Clear recent file menu."
 msgstr "უახლესი ფაილების ისტორიის გაწმენდა."
 
@@ -5811,14 +5916,14 @@ msgstr ""
 "\n"
 
 #: src/XFileArchive.cpp:2352 src/XFileArchive.cpp:2360
-#: src/XFileArchive.cpp:2368 src/XFileImage.cpp:3465 src/XFileImage.cpp:3473
-#: src/XFileImage.cpp:3481 src/XFilePackage.cpp:981 src/XFilePackage.cpp:989
+#: src/XFileArchive.cpp:2368 src/XFileImage.cpp:3515 src/XFileImage.cpp:3523
+#: src/XFileImage.cpp:3531 src/XFilePackage.cpp:981 src/XFilePackage.cpp:989
 #: src/XFilePackage.cpp:997 src/XFileWrite.cpp:354 src/XFileWrite.cpp:362
 #: src/XFileWrite.cpp:370 src/main.cpp:565 src/main.cpp:573 src/main.cpp:581
 msgid "Error loading icons"
 msgstr "ხატულების ჩატვირთვის შეცდომა"
 
-#: src/XFileArchive.cpp:2353 src/XFileImage.cpp:3466 src/XFilePackage.cpp:982
+#: src/XFileArchive.cpp:2353 src/XFileImage.cpp:3516 src/XFilePackage.cpp:982
 #: src/XFileWrite.cpp:355 src/main.cpp:566
 msgid ""
 "Icon path doesn't exist, default icon path was selected.\n"
@@ -5830,7 +5935,7 @@ msgstr ""
 "Xfe-დან შეამოწმეთ თქვენი ხატულას ბილიკი დიალოგში ჩასწორება / მორგება / "
 "გარეგნობა..."
 
-#: src/XFileArchive.cpp:2361 src/XFileImage.cpp:3474 src/XFilePackage.cpp:990
+#: src/XFileArchive.cpp:2361 src/XFileImage.cpp:3524 src/XFilePackage.cpp:990
 #: src/XFileWrite.cpp:363 src/main.cpp:574
 msgid ""
 "Unable to load some icons, default icon theme was selected.\n"
@@ -5843,7 +5948,7 @@ msgstr ""
 "Xfe-დან შეამოწმეთ თქვენი ხატულების თემა დიალოგში ჩასწორება / მორგება / "
 "გარეგნობა..."
 
-#: src/XFileArchive.cpp:2369 src/XFileImage.cpp:3482 src/XFilePackage.cpp:998
+#: src/XFileArchive.cpp:2369 src/XFileImage.cpp:3532 src/XFilePackage.cpp:998
 #: src/XFileWrite.cpp:371 src/main.cpp:582
 msgid ""
 "Unable to load default icons, no icons can be shown.\n"
@@ -5854,279 +5959,279 @@ msgstr ""
 "\n"
 "შეამოწმეთ Xfe-ის ფაილები..."
 
-#: src/XFileImage.cpp:183
+#: src/XFileImage.cpp:221
 msgid "GIF Image"
 msgstr "GIF გამოსახულება"
 
-#: src/XFileImage.cpp:184
+#: src/XFileImage.cpp:222
 msgid "BMP Image"
 msgstr "BMP გამოსახულება"
 
-#: src/XFileImage.cpp:185
+#: src/XFileImage.cpp:223
 msgid "XPM Image"
 msgstr "XPM გამოსახულება"
 
-#: src/XFileImage.cpp:186
+#: src/XFileImage.cpp:224
 msgid "PCX Image"
 msgstr "PCX გამოსახულება"
 
-#: src/XFileImage.cpp:187
+#: src/XFileImage.cpp:225
 msgid "ICO Image"
 msgstr "ICO გამოსახულება"
 
-#: src/XFileImage.cpp:188
+#: src/XFileImage.cpp:226
 msgid "RGB Image"
 msgstr "RGB გამოსახულება"
 
-#: src/XFileImage.cpp:189
+#: src/XFileImage.cpp:227
 msgid "XBM Image"
 msgstr "XBM გამოსახულება"
 
-#: src/XFileImage.cpp:190
+#: src/XFileImage.cpp:228
 msgid "TARGA Image"
 msgstr "TARGA გამოსახულება"
 
-#: src/XFileImage.cpp:191
+#: src/XFileImage.cpp:229
 msgid "PPM Image"
 msgstr "PPM გამოსახულება"
 
-#: src/XFileImage.cpp:192
+#: src/XFileImage.cpp:230
 msgid "PNG Image"
 msgstr "PNG გამოსახულება"
 
-#: src/XFileImage.cpp:193 src/XFileImage.cpp:194
+#: src/XFileImage.cpp:231 src/XFileImage.cpp:232
 msgid "JPEG Image"
 msgstr "JPEG გამოსახულება"
 
-#: src/XFileImage.cpp:195 src/XFileImage.cpp:196
+#: src/XFileImage.cpp:233 src/XFileImage.cpp:234
 msgid "TIFF Image"
 msgstr "TIFF გამოსახულება"
 
-#: src/XFileImage.cpp:340
+#: src/XFileImage.cpp:378
 msgid "&Image"
 msgstr "&გამოსახულება"
 
-#: src/XFileImage.cpp:864 src/XFileImage.cpp:941
+#: src/XFileImage.cpp:902 src/XFileImage.cpp:979
 msgid "Open image file."
 msgstr "გამოსახულების ფაილის გახსნა."
 
-#: src/XFileImage.cpp:869 src/XFileImage.cpp:947
+#: src/XFileImage.cpp:907 src/XFileImage.cpp:985
 msgid "Print image file."
 msgstr "გამოსახულების ფაილის დაბეჭდვა."
 
-#: src/XFileImage.cpp:877
+#: src/XFileImage.cpp:915
 msgid "Previous"
 msgstr "წინა"
 
-#: src/XFileImage.cpp:877 src/XFileImage.cpp:975
+#: src/XFileImage.cpp:915 src/XFileImage.cpp:1013
 msgid "View previous image."
 msgstr "წინა გამოსახულების ნახვა."
 
-#: src/XFileImage.cpp:882
+#: src/XFileImage.cpp:920
 msgid "Next"
 msgstr "შემდეგი"
 
-#: src/XFileImage.cpp:882 src/XFileImage.cpp:981
+#: src/XFileImage.cpp:920 src/XFileImage.cpp:1019
 msgid "View next image."
 msgstr "შემდეგი გამოსახულების ნახვა."
 
-#: src/XFileImage.cpp:891
+#: src/XFileImage.cpp:929
 msgid "Zoom out"
 msgstr "დაპატარავება"
 
-#: src/XFileImage.cpp:891 src/XFileImage.cpp:990
+#: src/XFileImage.cpp:929 src/XFileImage.cpp:1028
 msgid "Zoom out image."
 msgstr "გამოსახულების დაპატარავება."
 
-#: src/XFileImage.cpp:897
+#: src/XFileImage.cpp:935
 msgid "Zoom in"
 msgstr "გადიდება"
 
-#: src/XFileImage.cpp:897 src/XFileImage.cpp:988
+#: src/XFileImage.cpp:935 src/XFileImage.cpp:1026
 msgid "Zoom in image."
 msgstr "გამოსახულების გადიდება."
 
-#: src/XFileImage.cpp:904
+#: src/XFileImage.cpp:942
 msgid "Zoom 100%"
 msgstr "გადიდება 100%"
 
-#: src/XFileImage.cpp:904 src/XFileImage.cpp:994
+#: src/XFileImage.cpp:942 src/XFileImage.cpp:1032
 msgid "Zoom image to 100%."
 msgstr "გამოსახულების გადიდება 100%-მდე."
 
-#: src/XFileImage.cpp:909
+#: src/XFileImage.cpp:947
 msgid "Zoom to Fit"
 msgstr "გადიდება მოსარგებად"
 
-#: src/XFileImage.cpp:909 src/XFileImage.cpp:1000
+#: src/XFileImage.cpp:947 src/XFileImage.cpp:1038
 msgid "Zoom to fit window."
 msgstr "გამოსახულების გადიდება ფანჯარაში ჩატევამდე."
 
-#: src/XFileImage.cpp:917
+#: src/XFileImage.cpp:955
 msgid "Rotate Left"
 msgstr "მარცხნივ შებრუნება"
 
-#: src/XFileImage.cpp:917
+#: src/XFileImage.cpp:955
 msgid "Rotate left image."
 msgstr "გამოსახულების მარცხნივ შებრუნება."
 
-#: src/XFileImage.cpp:922
+#: src/XFileImage.cpp:960
 msgid "Rotate Right"
 msgstr "მარჯვნივ შებრუნება"
 
-#: src/XFileImage.cpp:922
+#: src/XFileImage.cpp:960
 msgid "Rotate right image."
 msgstr "გამოსახულების მარჯვნივ შებრუნება."
 
-#: src/XFileImage.cpp:928
+#: src/XFileImage.cpp:966
 msgid "Mirror Horizontally"
 msgstr "ჰორიზონტალური ანარეკლი"
 
-#: src/XFileImage.cpp:928
+#: src/XFileImage.cpp:966
 msgid "Mirror image horizontally."
 msgstr "გამოსახულების ჰორიზონტალური ანარეკლი."
 
-#: src/XFileImage.cpp:933
+#: src/XFileImage.cpp:971
 msgid "Mirror Vertically"
 msgstr "ვერტიკალური ანარეკლი"
 
-#: src/XFileImage.cpp:933
+#: src/XFileImage.cpp:971
 msgid "Mirror image vertically."
 msgstr "გამოსახულების ვერტიკალური ანარეკლი."
 
-#: src/XFileImage.cpp:968
+#: src/XFileImage.cpp:1006
 msgid "Quit Xfi."
 msgstr "გასვლა Xfi-დან."
 
-#: src/XFileImage.cpp:975
+#: src/XFileImage.cpp:1013
 msgid "&Previous"
 msgstr "&წინა"
 
-#: src/XFileImage.cpp:981
+#: src/XFileImage.cpp:1019
 msgid "&Next"
 msgstr "&შემდეგი"
 
-#: src/XFileImage.cpp:988
+#: src/XFileImage.cpp:1026
 msgid "Zoom &in"
 msgstr "გად&იდება"
 
-#: src/XFileImage.cpp:990
+#: src/XFileImage.cpp:1028
 msgid "Zoom &out"
 msgstr "&დაპატარავება"
 
-#: src/XFileImage.cpp:994
+#: src/XFileImage.cpp:1032
 msgid "Zoo&m 100%"
 msgstr "გადიდება 100%-მდე"
 
-#: src/XFileImage.cpp:1000
+#: src/XFileImage.cpp:1038
 msgid "Zoom to Fit &Window"
 msgstr "გადიდება ფანჯარაში &ჩატევამდე"
 
-#: src/XFileImage.cpp:1006
+#: src/XFileImage.cpp:1044
 msgid "Rotate &Right"
 msgstr "მარჯვნივ &შებრუნება"
 
-#: src/XFileImage.cpp:1006
+#: src/XFileImage.cpp:1044
 msgid "Rotate right."
 msgstr "მარჯვნივ მოტრიალება."
 
-#: src/XFileImage.cpp:1012
+#: src/XFileImage.cpp:1050
 msgid "Rotate &Left"
 msgstr "&მარცხნივ შებრუნება"
 
-#: src/XFileImage.cpp:1012
+#: src/XFileImage.cpp:1050
 msgid "Rotate left."
 msgstr "მარცხნივ მოტრიალება."
 
-#: src/XFileImage.cpp:1018
+#: src/XFileImage.cpp:1056
 msgid "Mirror &Horizontally"
 msgstr "&ჰორიზონტალური ანარეკლი"
 
-#: src/XFileImage.cpp:1018
+#: src/XFileImage.cpp:1056
 msgid "Mirror horizontally."
 msgstr "ჰორიზონტალური ანარეკლი."
 
-#: src/XFileImage.cpp:1024
+#: src/XFileImage.cpp:1062
 msgid "Mirror &Vertically"
 msgstr "&ვერტიკალურ ანარეკლი"
 
-#: src/XFileImage.cpp:1024
+#: src/XFileImage.cpp:1062
 msgid "Mirror vertically."
 msgstr "ვერტიკალური ანარეკლი."
 
-#: src/XFileImage.cpp:1031
+#: src/XFileImage.cpp:1069
 msgid "Show hidden files and folders."
 msgstr "დამალული ფაილებისა და საქაღალდეების ჩვენება."
 
-#: src/XFileImage.cpp:1037
+#: src/XFileImage.cpp:1075
 msgid "Show image thumbnails."
 msgstr "გამოსახულების მინიატურების ჩვენება."
 
-#: src/XFileImage.cpp:1045
+#: src/XFileImage.cpp:1083
 msgid "Display folders with big icons."
 msgstr "საქაღალდეების ჩვენება დიდი ხატულებით."
 
-#: src/XFileImage.cpp:1051
+#: src/XFileImage.cpp:1089
 msgid "Display folders with small icons."
 msgstr "საქაღალდეების ჩვენება პატარა ხატულებით."
 
-#: src/XFileImage.cpp:1057
+#: src/XFileImage.cpp:1095
 msgid "Display detailed folder listing."
 msgstr "საქაღალდის დეტალური ჩამონათვალის ჩვენება."
 
-#: src/XFileImage.cpp:1073
+#: src/XFileImage.cpp:1111
 msgid "Autosize icon names."
 msgstr "ხატულას სახელების ავტოზომა."
 
-#: src/XFileImage.cpp:1074
+#: src/XFileImage.cpp:1112
 msgid "View icons row-wise."
 msgstr "ხატულების დათვალიერება მწკრივებში."
 
-#: src/XFileImage.cpp:1075
+#: src/XFileImage.cpp:1113
 msgid "View icons column-wise."
 msgstr "ხატულების დათვალიერება სვეტებში."
 
-#: src/XFileImage.cpp:1080
+#: src/XFileImage.cpp:1118
 msgid "&File List"
 msgstr "&ფაილების სია"
 
-#: src/XFileImage.cpp:1080
+#: src/XFileImage.cpp:1118
 msgid "Display file list."
 msgstr "ფაილების სიის ჩვენება."
 
-#: src/XFileImage.cpp:1081
+#: src/XFileImage.cpp:1119
 msgid "File List &Before"
 msgstr "ჯერ ფაილე&ბის ჩამოთვლა"
 
-#: src/XFileImage.cpp:1081
+#: src/XFileImage.cpp:1119
 msgid "Display file list before image window."
 msgstr "გამოსახულების ფანჯრამდე ფაილების სიის ჩვენება."
 
-#: src/XFileImage.cpp:1083
+#: src/XFileImage.cpp:1121
 msgid "&Filter Images"
 msgstr "სურათების გა&ფილტვრა"
 
-#: src/XFileImage.cpp:1083
+#: src/XFileImage.cpp:1121
 msgid "List only image files."
 msgstr "მხოლოდ, გამოსახულების ფაილების ჩამოთვლა."
 
-#: src/XFileImage.cpp:1084
+#: src/XFileImage.cpp:1122
 msgid "Fit &Window When Opening"
 msgstr "ფან&ჯარაში ჩატევა გახსნისას"
 
-#: src/XFileImage.cpp:1084
+#: src/XFileImage.cpp:1122
 msgid "Zoom to fit window when opening an image."
 msgstr "ფანჯარაში ჩატევამდე გადიდება გამოსახულების გახსნისას."
 
-#: src/XFileImage.cpp:1089
+#: src/XFileImage.cpp:1127
 msgid "&About X File Image"
 msgstr "X File Image-ის შეს&ახებ"
 
-#: src/XFileImage.cpp:1089
+#: src/XFileImage.cpp:1127
 msgid "About X File Image."
 msgstr "X File Image-ის შესახებ."
 
-#: src/XFileImage.cpp:1675
+#: src/XFileImage.cpp:1713
 #, c-format
 msgid ""
 "X File Image Version %s is a simple image viewer.\n"
@@ -6135,24 +6240,24 @@ msgstr ""
 "X File Image ვერსიით %s მარტივი სურათების დათვალიერების პროგრამაა.\n"
 "\n"
 
-#: src/XFileImage.cpp:1677
+#: src/XFileImage.cpp:1715
 msgid "About X File Image"
 msgstr "X File Image-ის შესახებ"
 
-#: src/XFileImage.cpp:1764 src/XFileImage.cpp:1780
+#: src/XFileImage.cpp:1802 src/XFileImage.cpp:1818
 msgid "Error Loading Image"
 msgstr "გამოსახულების ჩატვირთვის შეცდომა"
 
-#: src/XFileImage.cpp:1764
+#: src/XFileImage.cpp:1802
 #, c-format
 msgid "Unsupported type: %s"
 msgstr "მხარდაუჭერელი ტიპი: %s"
 
-#: src/XFileImage.cpp:1781
+#: src/XFileImage.cpp:1819
 msgid "Unable to load image, the file may be corrupted"
 msgstr "გამოსახულების ჩატვირთვა შეუძლებელია. შეიძლება, ფაილი დაზიანებულია"
 
-#: src/XFileImage.cpp:1846
+#: src/XFileImage.cpp:1884
 msgid ""
 "Change will be taken into account after restart.\n"
 "Restart X File Image now?"
@@ -6160,11 +6265,11 @@ msgstr ""
 "ცვლილებები ძალაში გადატვირთვის შემდეგ შევა.\n"
 "გნებავთ X File Image-ის ახლა გადატვირთვა?"
 
-#: src/XFileImage.cpp:1964
+#: src/XFileImage.cpp:2002
 msgid "Open Image"
 msgstr "გამოსახულების გახსნა"
 
-#: src/XFileImage.cpp:3285
+#: src/XFileImage.cpp:3335
 msgid ""
 "\n"
 "Usage: xfi [options] [image] \n"
@@ -6282,7 +6387,7 @@ msgstr ""
 "გაშვებისას გნებავთ.\n"
 "\n"
 
-#: src/XFileWrite.cpp:213
+#: src/XFileWrite.cpp:214
 msgid ""
 "\n"
 "Usage: xfw [options] [file1] [file2] [file3]...\n"
@@ -7664,44 +7769,49 @@ msgstr "%s-ის გასვება"
 msgid "Error: Can't execute command %s"
 msgstr "შეცდომა: ვერ შევასრულე ბრძანება %s"
 
-#: src/xfeutils.cpp:1055
+#: src/xfeutils.cpp:1080 src/xfeutils.cpp:1164
+#, c-format
+msgid "Error: Can't close folder %s\n"
+msgstr "შეცდომა: ვერ დავხურე საქაღალდე %s\n"
+
+#: src/xfeutils.cpp:1186
 msgid "GB"
 msgstr "გბ"
 
-#: src/xfeutils.cpp:1061
+#: src/xfeutils.cpp:1192
 msgid "MB"
 msgstr "მბ"
 
-#: src/xfeutils.cpp:1072
+#: src/xfeutils.cpp:1203
 msgid "bytes"
 msgstr "ბაიტი"
 
-#: src/xfeutils.cpp:1278
+#: src/xfeutils.cpp:1409
 #, c-format
 msgid "Error: %s\n"
 msgstr "შეცდომა: %s\n"
 
-#: src/xfeutils.cpp:1640
+#: src/xfeutils.cpp:1771
 #, c-format
 msgid "Error: Can't read group list: %s"
 msgstr "შეცდომა: ჯგუფების სიის წაკითხვა შეუძლებელია: %s"
 
-#: src/xfeutils.cpp:1644
+#: src/xfeutils.cpp:1775
 #, c-format
 msgid "Error: Can't read group list"
 msgstr "შეცდომა: ჯგუფების სიის წაკითხვა შეუძლებელია"
 
-#: src/xfeutils.cpp:2126
+#: src/xfeutils.cpp:2257
 #, c-format
 msgid "%u h %u min %u s"
 msgstr "%u სთ %u წთ %u წმ"
 
-#: src/xfeutils.cpp:2130
+#: src/xfeutils.cpp:2261
 #, c-format
 msgid "%u min %u s"
 msgstr "%u წთ %u წმ"
 
-#: src/xfeutils.cpp:2134
+#: src/xfeutils.cpp:2265
 #, c-format
 msgid "%u s"
 msgstr "%u წმ"
@@ -7778,6 +7888,19 @@ msgstr "Xfe-ის გაშვება root-ით"
 #: org.xfe.root.policy.in.in:12
 msgid "Authentication is required to run Xfe as root"
 msgstr "Xfe-ის root მომხმარებლით გასაშვებად ავთენტიკაცია გჭირდებათ"
+
+#, fuzzy
+#~| msgid "&Backward"
+#~ msgid "&Back"
+#~ msgstr "&უკან"
+
+#, fuzzy
+#~| msgid "File system"
+#~ msgid "File System"
+#~ msgstr "ფაილური სისტემა"
+
+#~ msgid "&Window"
+#~ msgstr "&ფანჯარა"
 
 #, c-format
 #~ msgid "%u file, %u subfolder"

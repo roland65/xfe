@@ -304,7 +304,7 @@ TreeItem* DirList::createItem(const FXString& text, FXIcon* oi, FXIcon* ci, void
  * @return 0 if equal, negative if p<q, positive if p>q
  * If jmp has an invalid value returns 0 and errno will be EINVAL
  */
-static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool igncase, FXbool asc)
+static inline int compare_nolocale(char* p, char* q, FXbool igncase, FXbool asc)
 {
     // Compare names
 
@@ -332,20 +332,13 @@ static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool ignc
 
     // Compare strings
     int ret = 0;
-    if (natsort)
+    if (igncase)
     {
-        ret = xf_comparenat(p, q, igncase);
+        ret = comparecase(p, q);
     }
     else
     {
-        if (igncase)
-        {
-            ret = comparecase(p, q);
-        }
-        else
-        {
-            ret = compare(p, q);
-        }
+        ret = compare(p, q);
     }
 
     // Restore saved characters
@@ -372,7 +365,7 @@ static inline int compare_nolocale(char* p, char* q, FXbool natsort, FXbool ignc
  * @return 0 if equal, negative if p<q, positive if p>q
  * If jmp has an invalid value returns 0 and errno will be EINVAL
  */
-static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool natsort, FXbool igncase, FXbool asc)
+static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool igncase, FXbool asc)
 {
     // Compare names
 
@@ -400,20 +393,13 @@ static inline int compare_locale(wchar_t* p, wchar_t* q, FXbool natsort, FXbool 
 
     // Compare wide strings
     int ret = 0;
-    if (natsort)
+    if (igncase)
     {
-        ret = xf_comparewnat(p, q, igncase);
+        ret = comparecase(p, q);
     }
     else
     {
-        if (igncase)
-        {
-            ret = comparecase(p, q);
-        }
-        else
-        {
-            ret = compare(p, q);
-        }
+        ret = compare(p, q);
     }
 
     // Restore saved characters
@@ -448,6 +434,14 @@ int DirList::compareItem(const FXTreeItem* pa, const FXTreeItem* pb, FXbool nats
     char* p = (char*)a->label.text();
     char* q = (char*)b->label.text();
 
+    if (natsort)
+    {
+        a->nameSortKey.set(a->label, igncase);
+        b->nameSortKey.set(b->label, igncase);
+        const int result = a->nameSortKey.compare(b->nameSortKey);
+        return asc ? result : -result;
+    }
+
     // Prepare wide char strings
     wchar_t* wa = NULL;
     wchar_t* wb = NULL;
@@ -456,7 +450,7 @@ int DirList::compareItem(const FXTreeItem* pa, const FXTreeItem* pb, FXbool nats
     an = mbstowcs(NULL, (const char*)p, 0);
     if (an == (size_t)-1)
     {
-        return compare_nolocale(p, q, natsort, igncase, asc); // If error, fall back to no locale comparison
+        return compare_nolocale(p, q, igncase, asc); // If error, fall back to no locale comparison
     }
     wa = (wchar_t*)calloc(an + 1, sizeof(wchar_t));
     if (wa == NULL)
@@ -469,7 +463,7 @@ int DirList::compareItem(const FXTreeItem* pa, const FXTreeItem* pb, FXbool nats
     if (bn == (size_t)-1)
     {
         free(wa);
-        return compare_nolocale(p, q, natsort, igncase, asc); // If error, fall back to no locale comparison
+        return compare_nolocale(p, q, igncase, asc); // If error, fall back to no locale comparison
     }
     wb = (wchar_t*)calloc(bn + 1, sizeof(wchar_t));
     if (wb == NULL)
@@ -481,7 +475,7 @@ int DirList::compareItem(const FXTreeItem* pa, const FXTreeItem* pb, FXbool nats
     mbstowcs(wb, q, bn + 1);
 
     // Perform comparison based on the current locale
-    int ret = compare_locale(wa, wb, natsort, igncase, asc);
+    int ret = compare_locale(wa, wb, igncase, asc);
 
     // Free memory
     if (wa != NULL)
@@ -690,6 +684,13 @@ long DirList::onCmdDragReject(FXObject* sender, FXSelector sel, void* ptr)
 // Handle drag-and-drop drop
 long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (File::transferInProgress())
+    {
+        dropFinished(DRAG_REJECT);
+        File::warnTransferInProgress(this);
+        return 0;
+    }
+
     FXuchar* data;
     FXuint len;
     FXbool showdialog = true;
@@ -730,21 +731,14 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
     // This is done before displaying the popup menu to fix a drag and drop problem with konqueror and dolphin file managers
     FXbool dnd = getDNDData(FROM_DRAGNDROP, urilistType, data, len);
 
-    int xx, yy;
-    DirItem* item = NULL;
-
     // Display the dnd dialog if the control or shift key were not pressed
     if (confirm_dnd && !ctrlshiftkey)
     {
-        // Get item
-        FXuint state;
-        getCursorPosition(xx, yy, state);
-        item = (DirItem*)getItemAt(xx, yy);
-
         // Display a popup to select the drag type
         dropaction = DRAG_REJECT;
         FXMenuPane menu(this);
         int x, y;
+        FXuint state;
         getRoot()->getCursorPosition(x, y, state);
         new FXMenuCommand(&menu, _("Copy Here"), minicopyicon, this, DirList::ID_DRAG_COPY);
         new FXMenuCommand(&menu, _("Move Here"), minimoveicon, this, DirList::ID_DRAG_MOVE);
@@ -787,41 +781,38 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             num = num - 1;
         }
 
+        const FXDragAction action = dropaction;
+        const FXString targetdir = dropdirectory;
         // File object
-        if (dropaction == DRAG_COPY)
+        if (action == DRAG_COPY)
         {
             f = new File(this, _("Copy Files"), COPY, num);
             f->create();
         }
-        else if (dropaction == DRAG_MOVE)
+        else if (action == DRAG_MOVE)
         {
             f = new File(this, _("Move Files"), MOVE, num);
             f->create();
         }
-        else if (dropaction == DRAG_LINK)
+        else if (action == DRAG_LINK)
         {
             f = new File(this, _("Symlink Files"), SYMLINK, num);
             f->create();
         }
         else
         {
-            // Deselect item
-            if (item)
-            {
-                item->setSelected(FALSE);
-            }
             FXFREE(&data);
             return 0;
         }
 
-        // Target directory
-        FXString targetdir = dropdirectory;
+        // Release the source's drag grab before dispatching normal UI events in the worker wait loop.
+        dropFinished(action);
 
         // Get total source size
         FXString hsourcesize;
         FXulong sourcesize = 0, tstart = 0;
 
-        if (dropaction == DRAG_COPY || dropaction == DRAG_MOVE)
+        if (action == DRAG_COPY || action == DRAG_MOVE)
         {
             hsourcesize = f->sourcesize(buf, &sourcesize, true, targetdir);
             tstart = xf_getcurrenttime();
@@ -830,13 +821,13 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             if (f->isCancelled())
             {
                 f->hideProgressDialog();
-                if (dropaction == DRAG_COPY)
+                if (action == DRAG_COPY)
                 {
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                    f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 }
                 else
                 {
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                    f->warnTransferCancelled(_("Move file operation cancelled!"));
                 }
                 goto out;
             }
@@ -861,7 +852,7 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
 
                 FXIcon* icon = NULL;
                 FXString title, message;
-                if (dropaction == DRAG_COPY)
+                if (action == DRAG_COPY)
                 {
                     title = _("Copy");
                     icon = bigcopyicon;
@@ -874,7 +865,7 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                         message.format(_("Copy %s files/folders from: %s"), FXStringVal(num).text(), sourcedir.text());
                     }
                 }
-                else if (dropaction == DRAG_MOVE)
+                else if (action == DRAG_MOVE)
                 {
                     title = _("Move");
                     icon = bigmoveicon;
@@ -887,7 +878,7 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                         message.format(_("Move %s files/folders from: %s"), FXStringVal(num).text(), sourcedir.text());
                     }
                 }
-                else if ((dropaction == DRAG_LINK) && (num == 1))
+                else if ((action == DRAG_LINK) && (num == 1))
                 {
                     title = _("Symlink");
                     icon = biglinktoicon;
@@ -913,10 +904,9 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             }
 
             f->showProgressDialog();
-            getApp()->beginWaitCursor();
 
             // Move the source file
-            if (dropaction == DRAG_MOVE)
+            if (action == DRAG_MOVE)
             {
                 // If target file is located at trash location, also create the corresponding trashinfo file
                 // Do it silently and don't report any error if it fails
@@ -963,8 +953,7 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 // If action is cancelled in progress dialog
                 if (f->isCancelled())
                 {
-                    f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                    f->warnTransferCancelled(_("Move file operation cancelled!"));
                     break;
                 }
 
@@ -972,7 +961,7 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 setDirectory(sourcedir, false);
             }
             // Copy the source file
-            else if (dropaction == DRAG_COPY)
+            else if (action == DRAG_COPY)
             {
                 // If target file is located at trash location, also create the corresponding trashinfo file
                 // Do it silently and don't report any error if it fails
@@ -1010,13 +999,12 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
                 // If action is cancelled in progress dialog
                 if (f->isCancelled())
                 {
-                    f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                    f->warnTransferCancelled(_("Copy file operation cancelled!"));
                     break;
                 }
             }
             // Link the source file (no progress dialog in this case)
-            else if (dropaction == DRAG_LINK)
+            else if (action == DRAG_LINK)
             {
                 // Link file
                 f->create();
@@ -1028,17 +1016,10 @@ long DirList::onDNDDrop(FXObject* sender, FXSelector sel, void* ptr)
             }
             p = q;
 
-            getApp()->endWaitCursor();
         }
 out:
         delete f;
         FXFREE(&data);
-
-        // Deselect item
-        if (item)
-        {
-            item->setSelected(FALSE);
-        }
 
         // Force a refresh of the DirList
         onCmdRefresh(0, 0, 0);
@@ -1822,8 +1803,19 @@ void DirList::scan(FXbool force)
                 // Get the mod date of the item
                 FXTime newdate = (FXTime)FXMAX(info.st_mtime, info.st_ctime);
 
-                // Forced, date was changed, or failed to get proper date and counter expired
-                if (force || (item->date != newdate) || (counter == 0))
+                // Editing .hidden can leave the directory timestamp unchanged.
+                FXTime hiddenfiledate = 0;
+                if (!force && !shownHiddenFiles())
+                {
+                    FXString hiddenpath = FXPath::absolute(pathname, ".hidden");
+                    if (xf_stat(hiddenpath.text(), &info) == 0)
+                    {
+                        hiddenfiledate = xf_stat_time(info);
+                    }
+                }
+
+                // Refresh when the directory or its .hidden file changes.
+                if (force || item->date != newdate || item->hiddenfiledate != hiddenfiledate || counter == 0)
                 {
                     // And do the refresh
 #if defined(linux)
@@ -1952,6 +1944,13 @@ void DirList::listChildItems(DirItem* par)
     po = &oldlist;
     pn = &newlist;
 
+    std::set<FXString> hiddennames;
+    par->hiddenfiledate = 0;
+    if (!shownHiddenFiles())
+    {
+        par->hiddenfiledate = xf_read_hidden_names(FXPath::absolute(directory, ".hidden"), hiddennames);
+    }
+
     // Get directory stream pointer
     dirp = opendir(directory.text());
 
@@ -1971,7 +1970,7 @@ void DirList::listChildItems(DirItem* par)
             }
 
             // Hidden file or directory normally not shown
-            if ((name[0] == '.') && !(options & DIRLIST_SHOWHIDDEN))
+            if (!shownHiddenFiles() && (name[0] == '.' || hiddennames.count(name)))
             {
                 continue;
             }

@@ -1,6 +1,8 @@
 #ifndef DIRLIST_H
 #define DIRLIST_H
 
+#include "xfeutils.h"
+
 struct FileAssoc;
 class FileDict;
 class DirList;
@@ -28,11 +30,13 @@ class FXAPI DirItem : public FXTreeItem
     FXDECLARE(DirItem)
     friend class DirList;
 protected:
+    mutable FilenameSortKey nameSortKey;
     FileAssoc* assoc = NULL;                        // File association
     DirItem* link = NULL;                           // Link to next item
     DirItem* list = NULL;                           // List of child items
     FXulong size = 0;                               // File size (if a file)
     FXTime date = 0;                                // Time of item
+    FXTime hiddenfiledate = 0;                      // Time of the .hidden file inside this folder
     FXString tdata;                                 // Tooltip data
 protected:
     DirItem()

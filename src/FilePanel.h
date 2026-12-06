@@ -24,6 +24,20 @@ class FilePanel : public FXVerticalFrame
 protected:
     FilePanel* current = NULL;
     FileList* list = NULL;
+    class NetworkRequest;
+    NetworkRequest* networkRequest = NULL;
+    std::vector<NetworkRequest*> networkRequests;
+    FXVerticalFrame* networkView = NULL;
+    FXLabel* networkStatus = NULL;
+    FXIconList* networkList = NULL;
+    FXString networkLocation;
+    FXString networkSource;
+    std::vector<FXString> networkUris;
+    void closeNetwork();
+    void cancelNetworkRequest();
+    void browseNetwork(const FXString& uri, const FXString& source = FXString::null);
+    void syncNetworkListStyle();
+    void alignNetworkList();
     FilePanel* next = NULL;
     DirPanel* dirpanel = NULL;
     PathLinker* pathlink = NULL;
@@ -166,6 +180,8 @@ public:
         ID_PKG_UNINSTALL,
 #endif
         ID_RENAME_APPLY,
+        ID_NETWORK_READY,
+        ID_NETWORK_OPEN,
         ID_LAST,
     };
 public:
@@ -203,6 +219,7 @@ public:
     long onCmdExtract(FXObject*, FXSelector, void*);
     long onCmdExtractToFolder(FXObject*, FXSelector, void*);
     long onCmdExtractHere(FXObject*, FXSelector, void*);
+    void refreshAfterTransfer();
     long onCmdRefresh(FXObject*, FXSelector, void*);
     long onCmdSelect(FXObject*, FXSelector, void*);
     long onCmdPopupMenu(FXObject*, FXSelector, void*);
@@ -299,10 +316,16 @@ public:
     }
 
     // Set current directory
-    void setDirectory(FXString pathname, FXbool notify = false)
-    {
-        list->setDirectory(pathname, notify);
-    }
+    void setDirectory(FXString pathname, FXbool notify = false);
+    long onNetworkReady(FXObject*, FXSelector, void*);
+    long onNetworkOpen(FXObject*, FXSelector, void*);
+    long onNetworkBack(FXObject*, FXSelector, void*);
+
+    void showNetwork();
+    static bool secretToolRunning();
+    bool browsingNetwork() const { return !networkLocation.empty(); }
+    const FXString& getNetworkLocation() const { return networkLocation; }
+
 
     // Get current directory
     FXString getDirectory(void) const
@@ -409,7 +432,14 @@ public:
     // Set focus on file list
     void setFocusOnList(void)
     {
-        list->setFocus();
+        if (browsingNetwork())
+        {
+            networkList->setFocus();
+        }
+        else
+        {
+            list->setFocus();
+        }
     }
 
     // Is panel active?

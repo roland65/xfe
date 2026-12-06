@@ -121,6 +121,8 @@ FXString getHeaderName(FXuint id)
 FXDEFMAP(PreferencesBox) PreferencesMap[] =
 {
     FXMAPFUNC(SEL_COMMAND, PreferencesBox::ID_ACCEPT, PreferencesBox::onCmdAccept),
+    FXMAPFUNC(SEL_CHANGED, PreferencesBox::ID_CATEGORY, PreferencesBox::onCmdCategory),
+    FXMAPFUNC(SEL_COMMAND, PreferencesBox::ID_CATEGORY, PreferencesBox::onCmdCategory),
     FXMAPFUNC(SEL_COMMAND, PreferencesBox::ID_CANCEL, PreferencesBox::onCmdCancel),
     FXMAPFUNC(SEL_COMMAND, PreferencesBox::ID_BROWSE_TXTEDIT, PreferencesBox::onCmdBrowse),
     FXMAPFUNC(SEL_COMMAND, PreferencesBox::ID_BROWSE_TXTVIEW, PreferencesBox::onCmdBrowse),
@@ -323,8 +325,7 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
 
     // Contents
     FXHorizontalFrame* contents = new FXHorizontalFrame(this,
-                                                        LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FILL_Y |
-                                                        PACK_UNIFORM_WIDTH);
+                                                        LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
 
     // Accept
     FXButton* ok = new FXButton(buttons, _("&Accept"), NULL, this, PreferencesBox::ID_ACCEPT,
@@ -337,12 +338,14 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     new FXButton(buttons, _("&Cancel"), NULL, this, PreferencesBox::ID_CANCEL,
                  FRAME_GROOVE | LAYOUT_RIGHT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 20, 20);
 
-    // Switcher
-    FXTabBook* tabbook = new FXTabBook(contents, NULL, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y | LAYOUT_RIGHT | FRAME_NONE);
+    FXList* categories = new FXList(contents, this, ID_CATEGORY,
+                                    LIST_BROWSESELECT | FRAME_SUNKEN | FRAME_THICK | HSCROLLER_NEVER |
+                                    LAYOUT_FIX_WIDTH | LAYOUT_FILL_Y);
+    pages = new FXSwitcher(contents, LAYOUT_FILL_X | LAYOUT_FILL_Y, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    // First tab - General options
-    new FXTabItem(tabbook, _("&General"), NULL);
-    FXVerticalFrame* general = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // General options
+    categories->appendItem(stripHotKey(_("&General")));
+    FXVerticalFrame* general = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
 
     FXGroupBox* group = new FXGroupBox(general, _("Starting"), GROUPBOX_TITLE_LEFT | FRAME_GROOVE |
                                        LAYOUT_FILL_X | LAYOUT_FILL_Y);
@@ -425,7 +428,7 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     new FXLabel(matrix,
                 _("Date format used in file and folder lists:\n(Type 'man strftime' in a terminal for help on the format)"),
                 NULL, JUSTIFY_LEFT);
-    timeformat = new FXTextField(matrix, 15, NULL, 0, TEXTFIELD_NORMAL | LAYOUT_FILL_COLUMN | LAYOUT_FILL_X);
+    timeformat = new FXTextField(matrix, 30, NULL, 0, TEXTFIELD_NORMAL | LAYOUT_FILL_COLUMN | LAYOUT_FILL_X);
     oldtimeformat = getApp()->reg().readStringEntry("SETTINGS", "time_format", DEFAULT_TIME_FORMAT);
     timeformat->setText(oldtimeformat);
 
@@ -434,7 +437,7 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     new FXFrame(matrix, JUSTIFY_LEFT);
 
     new FXLabel(matrix, _("Suffix used for file copying in the same folder"), NULL, JUSTIFY_LEFT);
-    copysuffix = new FXTextField(matrix, 15, NULL, 0, TEXTFIELD_NORMAL | LAYOUT_FILL_COLUMN | LAYOUT_FILL_X);
+    copysuffix = new FXTextField(matrix, 30, NULL, 0, TEXTFIELD_NORMAL | LAYOUT_FILL_COLUMN | LAYOUT_FILL_X);
     oldcopysuffix = getApp()->reg().readStringEntry("OPTIONS", "copysuffix", DEFAULT_COPY_SUFFIX);
     copysuffix->setText(oldcopysuffix);
 
@@ -457,9 +460,9 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
         copysuffix_after->setCheck(true);
     }
 
-    // Second tab - Dialogs
-    new FXTabItem(tabbook, _("&Dialogs"), NULL);
-    FXVerticalFrame* dialogs = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Dialogs
+    categories->appendItem(stripHotKey(_("&Dialogs")));
+    FXVerticalFrame* dialogs = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     group = new FXGroupBox(dialogs, _("Confirmations"),
                            GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
     ask = new FXCheckButton(group, _("Confirm copy/move/rename/symlink") + FXString(" "));
@@ -536,9 +539,9 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
         root_warning->setCheck(root_warn);
     }
 
-    // Third tab - Settings
-    new FXTabItem(tabbook, _("&Settings"), NULL);
-    FXVerticalFrame* settings = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Settings
+    categories->appendItem(stripHotKey(_("&Settings")));
+    FXVerticalFrame* settings = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
 
     startdirmode = getApp()->reg().readUnsignedEntry("OPTIONS", "startdir_mode", START_HOMEDIR) + ID_START_HOMEDIR;
     oldstartdirmode = startdirmode;
@@ -725,9 +728,9 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     FXbool no_script = getApp()->reg().readUnsignedEntry("OPTIONS", "no_script", false);
     noscript->setCheck(no_script);
 
-    // Fourth tab - Columns order
-    new FXTabItem(tabbook, _("File &List"), NULL);
-    FXVerticalFrame* columns = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Columns order
+    categories->appendItem(stripHotKey(_("File &List")));
+    FXVerticalFrame* columns = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     group = new FXGroupBox(columns, _("Displayed Columns"),
                            GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
     FXVerticalFrame* frame = new FXVerticalFrame(group, LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X);
@@ -843,9 +846,9 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     listcol_down = new FXButton(frame, _("\tMove down"), minidownicon, this, ID_LISTCOL_DOWN,
                                 FRAME_GROOVE | LAYOUT_LEFT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 10, 10);
 
-    // Fifth tab - Programs
-    new FXTabItem(tabbook, _("&Programs"), NULL);
-    FXVerticalFrame* programs = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Programs
+    categories->appendItem(stripHotKey(_("&Programs")));
+    FXVerticalFrame* programs = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     group = new FXGroupBox(programs, _("Default Programs"),
                            GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
     matrix = new FXMatrix(group, 3, MATRIX_BY_COLUMNS | LAYOUT_SIDE_TOP | LAYOUT_FILL_X | LAYOUT_FILL_Y);
@@ -950,9 +953,9 @@ PreferencesBox::PreferencesBox(FXWindow* win, FXColor listbackcolor, FXColor lis
     oldumountcmd = getApp()->reg().readStringEntry("PROGS", "unmount", DEFAULT_UMOUNTCMD);
     umountcmd->setText(oldumountcmd);
 
-    // Sixth tab - Appearance
-    new FXTabItem(tabbook, _("&Appearance"), NULL);
-    FXVerticalFrame* visual = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Appearance
+    categories->appendItem(stripHotKey(_("&Appearance")));
+    FXVerticalFrame* visual = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     FXGroupBox* themes = new FXGroupBox(visual, _("Color Theme"),
                                         GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
 
@@ -1015,9 +1018,9 @@ on a custom theme to rename or remove it.)"), NULL, JUSTIFY_LEFT, 0, 0, 0, 0, 0,
     oldiconpath = xf_realpath(getApp()->reg().readStringEntry("SETTINGS", "iconpath", defaulticonpath.text()));
     iconpath->setText(oldiconpath);
 
-    // Seventh tab - Fonts
-    new FXTabItem(tabbook, _("&Fonts"), NULL);
-    FXVerticalFrame* fonts = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Fonts
+    categories->appendItem(stripHotKey(_("&Fonts")));
+    FXVerticalFrame* fonts = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     FXGroupBox* fgroup = new FXGroupBox(fonts, _("Fonts"),
                                         GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
 
@@ -1036,9 +1039,9 @@ on a custom theme to rename or remove it.)"), NULL, JUSTIFY_LEFT, 0, 0, 0, 0, 0,
     oldtextfont = getApp()->reg().readStringEntry("SETTINGS", "textfont", DEFAULT_TEXT_FONT);
     textfont->setText(oldtextfont);
 
-    // Eighth tab - Key bindings
-    new FXTabItem(tabbook, _("&Key Bindings"), NULL);
-    FXVerticalFrame* keybindings = new FXVerticalFrame(tabbook, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
+    // Key bindings
+    categories->appendItem(stripHotKey(_("&Key Bindings")));
+    FXVerticalFrame* keybindings = new FXVerticalFrame(pages, FRAME_NONE, 0, 0, 0, 0, 0, 0, 10, 0);
     FXGroupBox* kbgroup = new FXGroupBox(keybindings, _("Key Bindings"),
                                          GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
 
@@ -1048,8 +1051,22 @@ on a custom theme to rename or remove it.)"), NULL, JUSTIFY_LEFT, 0, 0, 0, 0, 0,
     new FXButton(kbpack, _("&Restore default key bindings..."), minireloadicon, this, ID_RESTORE_KEYBINDINGS,
                  FRAME_GROOVE | ICON_BEFORE_TEXT | LAYOUT_SIDE_TOP | LAYOUT_FILL_X);    //,0,0,0,0,20,20);
 
+    categories->setWidth(categories->getContentWidth() + categories->getDefaultWidth() + 100);
+    categories->setCurrentItem(0);
+
     // Reset restarted flag
     getApp()->reg().writeUnsignedEntry("SETTINGS", "restarted", false);
+}
+
+
+long PreferencesBox::onCmdCategory(FXObject* sender, FXSelector, void*)
+{
+    const FXint category = static_cast<FXList*>(sender)->getCurrentItem();
+    if (category >= 0)
+    {
+        pages->setCurrent(category);
+    }
+    return 1;
 }
 
 

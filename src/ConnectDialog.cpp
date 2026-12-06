@@ -34,6 +34,7 @@ FXDEFMAP(ConnectDialog) ConnectDialogMap[] =
     FXMAPFUNC(SEL_COMMAND, ConnectDialog::ID_CANCEL, ConnectDialog::onCmdCancel),
     FXMAPFUNC(SEL_UPDATE, ConnectDialog::ID_SAVE_PASSWD, ConnectDialog::onUpdSavePasswd),
     FXMAPFUNC(SEL_COMMAND, ConnectDialog::ID_SERVER_TYPE, ConnectDialog::onCmdServerType),
+    FXMAPFUNC(SEL_COMMAND, ConnectDialog::ID_PASSWD, ConnectDialog::onPasswordEnter),
     FXMAPFUNC(SEL_UPDATE, ConnectDialog::ID_ACCEPT, ConnectDialog::onUpdAccept),
 };
 
@@ -161,7 +162,11 @@ void ConnectDialog::create()
     DialogBox::create();
 
     // Set focus to the first empty field
-    if (server->getText() == "")
+    if (discovered)
+    {
+        user->CursorEnd();
+    }
+    else if (server->getText() == "")
     {
         server->CursorEnd();
     }
@@ -205,6 +210,11 @@ ConnectDialog::~ConnectDialog()
 long ConnectDialog::onCmdAccept(FXObject* sender, FXSelector sel, void* ptr)
 {
     DialogBox::onCmdAccept(sender, sel, ptr);
+    if (discovered)
+    {
+        return 1;
+    }
+
 
     // SMB server
     if (servertype->getText() == _("Windows share"))
@@ -241,11 +251,10 @@ long ConnectDialog::smbMount(void)
             // secret-tool utility not found
             if (ret.find("secret-tool: not found") != -1)
             {
-                MessageBox::error(this, BOX_OK, _("Error"), _("Password cannot be retrieved because the secret-tool utility\
+                MessageBox::warning(this, BOX_OK, _("Warning"), _("Password cannot be retrieved because the secret-tool utility\
  was not found on your system.\n\nPlease install the package that provides secret-tool\
  (libsecret-tools on Debian based systems, libsecret on RedHat based systems)..."));
                 execute(PLACEMENT_OWNER);
-                return 1;                
             }
 
             // Secret found
@@ -311,6 +320,7 @@ Please install gio and gvfs to be able to connect to a server..."));
     }
 
     // Connection succeeded, enter mount point
+    rememberManualConnection("smb");
     FXString gvfspath = "/run/user/" + FXStringVal(FXSystem::user()) + "/gvfs";
     FXString mntpath = gvfspath + PATHSEPSTRING + "smb-share:domain=" + domain->getText() +
            ",server=" + server->getText().lower() +
@@ -371,11 +381,10 @@ long ConnectDialog::sftpMount(void)
             // secret-tool utility not found
             if (ret.find("secret-tool: not found") != -1)
             {
-                MessageBox::error(this, BOX_OK, _("Error"), _("Password cannot be retrieved because the secret-tool utility\
+                MessageBox::warning(this, BOX_OK, _("Warning"), _("Password cannot be retrieved because the secret-tool utility\
  was not found on your system.\n\nPlease install the package that provides secret-tool\
  (libsecret-tools on Debian based systems, libsecret on RedHat based systems)..."));
                 execute(PLACEMENT_OWNER);
-                return 1;                
             }
 
             // Secret found
@@ -447,6 +456,7 @@ Please install gio and gvfs to be able to connect to a server..."));
     }
 
     // Connection succeeded, enter mount point
+    rememberManualConnection("sftp");
     FXString gvfspath = "/run/user/" + FXStringVal(FXSystem::user()) + "/gvfs";
     
     FXString mntpath;
@@ -520,6 +530,118 @@ FXuint ConnectDialog::execute(FXuint placement)
 }
 
 
+static void rememberConnection(FXApp* app, const char* section, const FXString& scheme, const FXString& host,
+                               FXint port, const FXString& share, const FXString& login, const FXString& domain)
+{
+    auto& settings = app->reg();
+    settings.writeStringEntry(section, "scheme", scheme.text());
+    settings.writeStringEntry(section, "server", host.text());
+    settings.writeIntEntry(section, "port", port);
+    settings.writeStringEntry(section, "share", share.text());
+    settings.writeStringEntry(section, "user", login.text());
+    settings.writeStringEntry(section, "domain", domain.text());
+}
+
+
+void ConnectDialog::rememberManualConnection(const char* scheme)
+{
+    rememberConnection(getApp(), "LAST CONNECTION", scheme, server->getText(), port->getValue(),
+                       share->getText(), user->getText(), domain->getText());
+}
+
+
+void ConnectDialog::rememberDiscoveredConnection(FXApp* app, const FXString& scheme, const FXString& host,
+                                                 FXint servicePort, const FXString& shareName,
+                                                 const FXString& login, const FXString& domainName)
+{
+    rememberConnection(app, "LAST DISCOVERED CONNECTION", scheme, host, servicePort, shareName, login, domainName);
+}
+
+
+void ConnectDialog::restoreLastConnection()
+{
+    const char* section = "LAST CONNECTION";
+    auto& settings = getApp()->reg();
+    const FXString scheme = settings.readStringEntry(section, "scheme", "");
+    if (scheme == "smb" || scheme == "sftp")
+    {
+        servertype->setCurrentItem(scheme == "smb" ? 0 : 1);
+        onCmdServerType(NULL, 0, NULL);
+        server->setText(settings.readStringEntry(section, "server", ""));
+        port->setValue(settings.readIntEntry(section, "port", scheme == "smb" ? 0 : 22));
+        share->setText(settings.readStringEntry(section, "share", ""));
+        user->setText(settings.readStringEntry(section, "user", ""));
+        domain->setText(settings.readStringEntry(section, "domain", ""));
+    }
+}
+
+
+void ConnectDialog::setDiscoveredServer(const FXString& scheme, const FXString& host, FXint servicePort,
+                                        const FXString& shareName)
+{
+    discovered = true;
+    if (scheme == "ftp")
+    {
+        servertype->appendItem("FTP");
+        servertype->setCurrentItem(2);
+    }
+    else
+    {
+        servertype->setCurrentItem(scheme == "smb" ? 0 : 1);
+    }
+    onCmdServerType(NULL, 0, NULL);
+    server->setText(host);
+    share->setText(shareName);
+    if (scheme == "smb")
+    {
+        // Discovery can identify a server without advertising a login or domain.
+        // Keep connection history when available and offer editable defaults otherwise.
+        if (domain->getText().empty())
+        {
+            domain->setText("WORKGROUP");
+        }
+        if (user->getText().empty())
+        {
+            user->setText(FXSystem::userName(FXSystem::user()));
+        }
+    }
+    if (scheme == "ftp")
+    {
+        sharelabel->hide();
+        share->hide();
+        domainlabel->hide();
+        domain->hide();
+    }
+    if (scheme != "smb" || servicePort > 0)
+    {
+        portlabel->enable();
+        port->enable();
+        port->setValue(servicePort > 0 ? servicePort : (scheme == "ftp" ? 21 : 22));
+    }
+    const char* section = "LAST DISCOVERED CONNECTION";
+    auto& settings = getApp()->reg();
+    if (scheme == settings.readStringEntry(section, "scheme", "") &&
+        host == settings.readStringEntry(section, "server", "") &&
+        port->getValue() == settings.readIntEntry(section, "port", -1) &&
+        shareName == settings.readStringEntry(section, "share", ""))
+    {
+        user->setText(settings.readStringEntry(section, "user", ""));
+        domain->setText(settings.readStringEntry(section, "domain", ""));
+    }
+    servertype->disable();
+    server->disable();
+    port->disable();
+    share->disable();
+    passwd->setTextStyle(passwd->getTextStyle() | TEXTFIELD_ENTER_ONLY);
+}
+
+
+long ConnectDialog::onPasswordEnter(FXObject* sender, FXSelector sel, void* ptr)
+{
+    return discovered ? onCmdAccept(sender, sel, ptr) : 0;
+}
+
+
 // Update save password check button
 long ConnectDialog::onUpdSavePasswd(FXObject* sender, FXSelector sel, void* ptr)
 {
@@ -569,8 +691,11 @@ long ConnectDialog::onCmdServerType(FXObject* sender, FXSelector sel, void* ptr)
         domain->hide();
     }
 
-    // Force widget redrawing (don't know how to do it the right way)
-    resize(getWidth() - 1, getHeight() - 1);
+    // Refresh the layout if the dialog has already been created.
+    if (id())
+    {
+        resize(getWidth() - 1, getHeight() - 1);
+    }
 
     return 1;
 }
@@ -579,6 +704,12 @@ long ConnectDialog::onCmdServerType(FXObject* sender, FXSelector sel, void* ptr)
 // Update accept button
 long ConnectDialog::onUpdAccept(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (discovered)
+    {
+        acceptbtn->enable();
+        return 1;
+    }
+
     if (servertype->getText() == _("Windows share"))
     {
         // Disable button if server name or share name are empty

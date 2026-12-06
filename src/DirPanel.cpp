@@ -834,6 +834,12 @@ long DirPanel::onCmdGotoPlace(FXObject*, FXSelector, void*)
     // Place location
     FXString directory = placeslist->getItemPathname(key);
 
+    if (directory == "network:///")
+    {
+        static_cast<XFileExplorer*>(mainWindow)->getCurrentPanel()->showNetwork();
+        return 1;
+    }
+
     // Permission problem or does not exist
     if (!xf_existfile(directory))
     {
@@ -902,7 +908,7 @@ long DirPanel::onCmdPlaceProperties(FXObject*, FXSelector, void*)
 long DirPanel::onUpdPlaces(FXObject* sender, FXSelector, void*)
 {
     FilePanel* currentpanel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
-    FXString currentdir = currentpanel->getDirectory();
+    FXString currentdir = currentpanel->browsingNetwork() ? "network:///" : currentpanel->getDirectory();
 
     placeslist->deselectAll();
 
@@ -1569,6 +1575,11 @@ long DirPanel::onCmdPopupMenuPlaces(FXObject* sender, FXSelector sel, void* ptr)
     {
         FXString key = placeslist->getItemText(item);
         FXString directory = placeslist->getItemPathname(key);
+        if (directory == "network:///")
+        {
+            return 1;
+        }
+
 
         // Permission problem or does not exist
         if (!xf_existfile(directory))
@@ -2354,6 +2365,12 @@ long DirPanel::onCmdCopyName(FXObject*, FXSelector sel, void*)
 // Paste file(s) from clipboard
 long DirPanel::onCmdPaste(FXObject*, FXSelector sel, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     FXString clipboard; // Incoming clipboard data must not replace our owned URI list.
     FXuchar* data;
     FXuint len;
@@ -2686,6 +2703,12 @@ long DirPanel::onAcceptRename(FXObject*, FXSelector, void*)
 // Copy/Move/Rename/Symlink directory
 long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     if (FXSELID(sel) == ID_DIR_RENAME && sender != renamefield)
     {
         if (sender && sender->isMemberOf(FXMETACLASS(FXMenuCommand)))
@@ -2978,6 +3001,9 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
     FXulong sourcesize = 0, tstart = 0;
 
     // One source
+    char* nextSource = NULL;
+    const bool modelessTransfer = command == "copy" || command == "move";
+
     File* f;
     int ret = 0;
     f = NULL;
@@ -2991,7 +3017,10 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
         }
 
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -3006,8 +3035,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
 
@@ -3045,8 +3073,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
         }
@@ -3078,8 +3105,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
 
@@ -3126,8 +3152,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
         }
@@ -3143,7 +3168,10 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             exit(EXIT_FAILURE);
         }
 
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
     }
     // Multiple sources
@@ -3151,7 +3179,10 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
     else if (num > 1)
     {
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -3166,8 +3197,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
         }
@@ -3183,8 +3213,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
         }
@@ -3214,7 +3243,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
         {
             // Stop refreshing the file list and directory size if file operation is long and has many files
             // This avoids flickering and speeds up things a bit
-            if (stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
+            if (!modelessTransfer && stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
             {
                 // Force a last refresh if current panel is destination
                 if (currentpanel->getDirectory() == targetdir)
@@ -3243,9 +3272,12 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
             //~ source = src.section('\n', i);
 
             // NB: src string is altered by strtok()
-            char* token;
-            (i == 0 ? token = strtok((char*)src.text(), "\n") : token = strtok(NULL, "\n"));
-            source = FXString(token);
+            const char* token = strtok_r(i == 0 ? &src[0] : NULL, "\n", &nextSource);
+            if (!token)
+            {
+                break;
+            }
+            source = token;
 
             // An empty file name corresponds to the ".." file (why?)
             // Don't perform any file operation on it!
@@ -3288,8 +3320,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                        f->warnTransferCancelled(_("Copy file operation cancelled!"));
                         break;
                     }
                 }
@@ -3340,8 +3371,7 @@ long DirPanel::onCmdDirMan(FXObject* sender, FXSelector sel, void* ptr)
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                        f->warnTransferCancelled(_("Move file operation cancelled!"));
                         break;
                     }
                 }
@@ -3381,7 +3411,10 @@ out:
         nextpanel->setAllowRefresh(true);
         setAllowDirsizeRefresh(true);
 
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
     }
 
@@ -3399,6 +3432,12 @@ out:
 // Delete directory
 long DirPanel::onCmdDirDelete(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     // Current item
     DirItem* item = (DirItem*)dirlist->getCurrentItem();
     FXString pathname = dirlist->getItemPathname((TreeItem*)item);
@@ -3471,9 +3510,13 @@ long DirPanel::onCmdDirDelete(FXObject*, FXSelector, void*)
             }
 
             // Return to parent directory in DirList and FileList
-            dirlist->setDirectory(parentdir, true);
-            ((XFileExplorer*)mainWindow)->getCurrentPanel()->setDirectory(parentdir);
-            ((XFileExplorer*)mainWindow)->getCurrentPanel()->updatePath();
+            FilePanel* panel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
+            const FXString dir = panel->getDirectory();
+            if (!xf_existfile(pathname) && (dir == pathname || dir.left(pathname.length() + 1) == pathname + PATHSEPSTRING))
+            {
+                panel->setDirectory(parentdir);
+                panel->updatePath();
+            }
         }
     }
     // If we have permission to write
@@ -3497,9 +3540,13 @@ long DirPanel::onCmdDirDelete(FXObject*, FXSelector, void*)
             MessageBox::warning(this, BOX_OK, _("Warning"), _("Delete folder operation cancelled!"));
         }
         // Return to parent directory in DirList and FileList
-        dirlist->setDirectory(parentdir, true);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->setDirectory(parentdir);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->updatePath();
+        FilePanel* panel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
+        const FXString dir = panel->getDirectory();
+        if (!xf_existfile(pathname) && (dir == pathname || dir.left(pathname.length() + 1) == pathname + PATHSEPSTRING))
+        {
+            panel->setDirectory(parentdir);
+            panel->updatePath();
+        }
     }
 
 end:
@@ -3515,6 +3562,12 @@ end:
 // Move directory to trash can
 long DirPanel::onCmdDirTrash(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     // Current item
     DirItem* item = (DirItem*)dirlist->getCurrentItem();
     FXString pathname = dirlist->getItemPathname((TreeItem*)item);
@@ -3578,14 +3631,17 @@ long DirPanel::onCmdDirTrash(FXObject*, FXSelector, void*)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move to trash folder operation cancelled!"));
+                f->warnTransferCancelled(_("Move to trash folder operation cancelled!"));
             }
 
             // Return to parent directory in DirList and FileList
-            dirlist->setDirectory(parentdir, true);
-            ((XFileExplorer*)mainWindow)->getCurrentPanel()->setDirectory(parentdir);
-            ((XFileExplorer*)mainWindow)->getCurrentPanel()->updatePath();
+            FilePanel* panel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
+            const FXString dir = panel->getDirectory();
+            if (!xf_existfile(pathname) && (dir == pathname || dir.left(pathname.length() + 1) == pathname + PATHSEPSTRING))
+            {
+                panel->setDirectory(parentdir);
+                panel->updatePath();
+            }
         }
     }
     // If we have permission to write
@@ -3610,13 +3666,16 @@ long DirPanel::onCmdDirTrash(FXObject*, FXSelector, void*)
         // If action is cancelled in progress dialog
         if (f->isCancelled())
         {
-            f->hideProgressDialog();
-            MessageBox::warning(this, BOX_OK, _("Warning"), _("Move to trash folder operation cancelled!"));
+            f->warnTransferCancelled(_("Move to trash folder operation cancelled!"));
         }
         // Return to parent directory in DirList and FileList
-        dirlist->setDirectory(parentdir, true);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->setDirectory(parentdir);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->updatePath();
+        FilePanel* panel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
+        const FXString dir = panel->getDirectory();
+        if (!xf_existfile(pathname) && (dir == pathname || dir.left(pathname.length() + 1) == pathname + PATHSEPSTRING))
+        {
+            panel->setDirectory(parentdir);
+            panel->updatePath();
+        }
     }
     delete f;
 
@@ -3630,6 +3689,12 @@ long DirPanel::onCmdDirTrash(FXObject*, FXSelector, void*)
 // Restore directory from trash can
 long DirPanel::onCmdDirRestore(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     // Current item
     DirItem* item = (DirItem*)dirlist->getCurrentItem();
     FXString pathname = dirlist->getItemPathname((TreeItem*)item);
@@ -3689,7 +3754,6 @@ long DirPanel::onCmdDirRestore(FXObject*, FXSelector, void*)
         MessageBox box(this, _("Confirm Restore"), message, bigrestoreicon, BOX_OK_CANCEL | DECOR_TITLE | DECOR_BORDER);
         if (box.execute(PLACEMENT_CURSOR) != BOX_CLICKED_OK)
         {
-            getApp()->endWaitCursor();
             delete f;
             return 0;
         }
@@ -3764,15 +3828,18 @@ long DirPanel::onCmdDirRestore(FXObject*, FXSelector, void*)
         // If action is cancelled in progress dialog
         if (f->isCancelled())
         {
-            f->hideProgressDialog();
-            MessageBox::warning(this, BOX_OK, _("Warning"), _("Restore from trash file operation cancelled!"));
+            f->warnTransferCancelled(_("Restore from trash file operation cancelled!"));
             goto end;
         }
 
         // Return to parent directory in DirList and FileList
-        dirlist->setDirectory(parentdir, true);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->setDirectory(parentdir);
-        ((XFileExplorer*)mainWindow)->getCurrentPanel()->updatePath();
+        FilePanel* panel = ((XFileExplorer*)mainWindow)->getCurrentPanel();
+        const FXString dir = panel->getDirectory();
+        if (!xf_existfile(pathname) && (dir == pathname || dir.left(pathname.length() + 1) == pathname + PATHSEPSTRING))
+        {
+            panel->setDirectory(parentdir);
+            panel->updatePath();
+        }
     }
 
 end:

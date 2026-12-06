@@ -8,6 +8,10 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/time.h>
+#include <signal.h>
+#include <sys/wait.h>
+#include <algorithm>
+#include <gio/gio.h>
 
 #include <fx.h>
 #include <fxkeys.h>
@@ -34,7 +38,413 @@
 #include "ExecuteBox.h"
 #include "PathLinker.h"
 #include "FilePanel.h"
+#include "ConnectDialog.h"
 
+
+static volatile sig_atomic_t secretToolChildren = 0;
+
+bool FilePanel::secretToolRunning()
+{
+    return secretToolChildren != 0;
+}
+
+// GIO callbacks run on the GUI thread, through the FOX timeout below.
+class FilePanel::NetworkRequest
+{
+public:
+    NetworkRequest(FilePanel* panel, const FXString& uri) :
+        owner(panel), file(g_file_new_for_uri(uri.text())), cancel(g_cancellable_new())
+    {
+        panel->networkRequests.push_back(this);
+        panel->networkRequest = this;
+        panel->getApp()->addTimeout(panel, ID_NETWORK_READY, 25);
+    }
+
+    ~NetworkRequest()
+    {
+        if (enumerator)
+        {
+            g_object_unref(enumerator);
+        }
+        g_object_unref(file);
+        g_object_unref(cancel);
+    }
+
+    void browse()
+    {
+        xf_setwaitcursor(owner->getApp(), BEGIN_CURSOR);
+        waitingForDiscovery = true;
+        g_file_enumerate_children_async(file,
+            G_FILE_ATTRIBUTE_STANDARD_NAME "," G_FILE_ATTRIBUTE_STANDARD_DISPLAY_NAME ","
+            G_FILE_ATTRIBUTE_STANDARD_TARGET_URI "," G_FILE_ATTRIBUTE_STANDARD_TYPE,
+            G_FILE_QUERY_INFO_NONE, G_PRIORITY_DEFAULT, cancel, enumerated, this);
+    }
+
+    void endDiscoveryWait()
+    {
+        if (waitingForDiscovery)
+        {
+            waitingForDiscovery = false;
+            xf_setwaitcursor(owner->getApp(), END_CURSOR);
+        }
+    }
+
+    void connect()
+    {
+        if (password.empty())
+        {
+            GSubprocess* tool = startSecretTool(false);
+            if (tool)
+            {
+                g_subprocess_communicate_async(tool, NULL, NULL, passwordLookedUp, this);
+                return;
+            }
+        }
+        mount();
+    }
+
+    void mount()
+    {
+        GMountOperation* operation = g_mount_operation_new();
+        g_signal_connect(operation, "ask-password", G_CALLBACK(askPassword), this);
+        g_signal_connect(operation, "ask-question", G_CALLBACK(askQuestion), this);
+        g_file_mount_enclosing_volume(file, G_MOUNT_MOUNT_NONE, operation, cancel, mounted, this);
+        g_object_unref(operation);
+    }
+
+    FilePanel* owner;
+    GFile* file;
+    GCancellable* cancel;
+    GSubprocess* secretTool = NULL;
+    FXString user, password, domain;
+    FXString scheme, host, share;
+    FXint port = 0;
+    bool savePassword = false;
+    bool browseShares = false;
+
+private:
+    bool waitingForDiscovery = false;
+    GFileEnumerator* enumerator = NULL;
+    bool suppliedCredentials = false;
+    bool suppliedPassword = false;
+
+    GSubprocess* startSecretTool(bool store)
+    {
+        std::vector<const gchar*> args{"secret-tool", store ? "store" : "lookup"};
+        if (store)
+        {
+            args.push_back(scheme == "smb" ? "--label=SMB Share" :
+                           scheme == "sftp" ? "--label=SSH Share" : "--label=FTP Server");
+        }
+        args.insert(args.end(), {"sharetype", scheme.text(), "server", host.text(), "user", user.text()});
+        const FXString portText = FXStringVal(port);
+        if (scheme == "smb")
+        {
+            args.insert(args.end(), {"share", share.text(), "domain", domain.text()});
+        }
+        if (scheme != "smb" || (port > 0 && port != 445))
+        {
+            args.insert(args.end(), {"port", portText.text()});
+        }
+        args.push_back(NULL);
+        const auto flags = static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDERR_SILENCE |
+                           (store ? G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_SILENCE :
+                                    G_SUBPROCESS_FLAGS_STDOUT_PIPE));
+        ++secretToolChildren;
+        secretTool = g_subprocess_newv(args.data(), flags, NULL);
+        if (!secretTool)
+        {
+            releaseSecretTool();
+        }
+        return secretTool;
+    }
+
+    void releaseSecretTool()
+    {
+        g_clear_object(&secretTool);
+        if (--secretToolChildren == 0)
+        {
+            while (waitpid(-1, NULL, WNOHANG) > 0)
+            {
+            }
+        }
+    }
+
+    static void passwordLookedUp(GObject* source, GAsyncResult* result, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        GSubprocess* tool = G_SUBPROCESS(source);
+        GBytes* output = NULL;
+        const bool ok = g_subprocess_communicate_finish(tool, result, &output, NULL, NULL);
+        if (ok && g_subprocess_get_successful(tool) && output)
+        {
+            gsize length = 0;
+            const auto* bytes = static_cast<const gchar*>(g_bytes_get_data(output, &length));
+            if (length)
+            {
+                request->password.assign(bytes, length);
+            }
+        }
+        if (output)
+        {
+            g_bytes_unref(output);
+        }
+        request->releaseSecretTool();
+        if (request->active())
+        {
+            request->mount();
+        }
+        else
+        {
+            request->finish(FXString::null);
+        }
+    }
+
+    static void passwordStored(GObject* source, GAsyncResult* result, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        GSubprocess* tool = G_SUBPROCESS(source);
+        const bool ok = g_subprocess_communicate_finish(tool, result, NULL, NULL, NULL);
+        const bool saved = ok && g_subprocess_get_successful(tool);
+        request->releaseSecretTool();
+        if (!saved)
+        {
+            request->warnPasswordSave();
+        }
+        request->openMounted();
+    }
+
+    void warnPasswordSave()
+    {
+        if (active())
+        {
+                MessageBox::warning(owner->getShell(), BOX_OK, _("Warning"), _("Password cannot be saved because the secret-tool utility\
+ was not found on your system.\n\nPlease install the package that provides secret-tool\
+ (libsecret-tools on Debian based systems, libsecret on RedHat based systems)..."));
+
+        }
+    }
+
+    bool active() const { return owner && owner->networkRequest == this; }
+
+    void finish(const FXString& message, const FXString& path = FXString::null)
+    {
+        if (owner)
+        {
+            endDiscoveryWait();
+            auto& requests = owner->networkRequests;
+            requests.erase(std::find(requests.begin(), requests.end(), this));
+            if (active())
+            {
+                owner->networkRequest = NULL;
+                owner->networkStatus->setText(message);
+                if (!path.empty())
+                {
+                    owner->setDirectory(path, true);
+                    if (owner->isActive())
+                    {
+                        owner->dirpanel->setDirectory(path, true);
+                        owner->setFocusOnList();
+                    }
+                }
+            }
+        }
+        delete this;
+    }
+
+    void fail(GError* error)
+    {
+        FXString message;
+        if (g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED) &&
+            g_file_has_uri_scheme(file, "network"))
+        {
+            message = _("Network discovery is unavailable. Check that the GVfs network backend is installed.");
+        }
+        else if (error)
+        {
+            message = error->message;
+        }
+        g_clear_error(&error);
+        finish(message);
+    }
+
+    void readBatch()
+    {
+        g_file_enumerator_next_files_async(enumerator, 32, G_PRIORITY_DEFAULT, cancel, read, this);
+    }
+
+    static void enumerated(GObject* source, GAsyncResult* result, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        GError* error = NULL;
+        request->enumerator = g_file_enumerate_children_finish(G_FILE(source), result, &error);
+        if (!request->enumerator)
+        {
+            request->fail(error);
+            return;
+        }
+        request->readBatch();
+    }
+
+    static void read(GObject* source, GAsyncResult* result, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        GError* error = NULL;
+        GList* entries = g_file_enumerator_next_files_finish(G_FILE_ENUMERATOR(source), result, &error);
+        if (!entries)
+        {
+            if (error)
+            {
+                request->fail(error);
+                return;
+            }
+            request->finish(request->active() && request->owner->networkUris.empty() ?
+                            _("No network locations found.") : FXString::null);
+            return;
+        }
+
+        if (request->active())
+        {
+            auto* panel = request->owner;
+            for (GList* entry = entries; entry; entry = entry->next)
+            {
+                GFileInfo* info = G_FILE_INFO(entry->data);
+                const char* target = g_file_info_get_attribute_string(info, G_FILE_ATTRIBUTE_STANDARD_TARGET_URI);
+                gchar* childUri = NULL;
+                if (!target)
+                {
+                    GFile* child = g_file_get_child(request->file, g_file_info_get_name(info));
+                    childUri = g_file_get_uri(child);
+                    g_object_unref(child);
+                    target = childUri;
+                }
+                if (target && std::find(panel->networkUris.begin(), panel->networkUris.end(), FXString(target)) ==
+                              panel->networkUris.end())
+                {
+                    const char* label = g_file_info_get_display_name(info);
+                    panel->networkList->appendItem(label ? label : target, bignetdriveicon, mininetdriveicon);
+                    panel->networkUris.emplace_back(target);
+                }
+                g_free(childUri);
+            }
+        }
+        g_list_free_full(entries, g_object_unref);
+        if (request->active())
+        {
+            request->readBatch();
+        }
+        else
+        {
+            request->finish(FXString::null);
+        }
+    }
+
+    static void askPassword(GMountOperation* operation, const gchar*, const gchar* defaultUser,
+                            const gchar* defaultDomain, GAskPasswordFlags flags, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        if (!request->active() || request->suppliedCredentials)
+        {
+            g_mount_operation_reply(operation, G_MOUNT_OPERATION_ABORTED);
+            return;
+        }
+        request->suppliedCredentials = true;
+        if ((flags & G_ASK_PASSWORD_ANONYMOUS_SUPPORTED) && request->user.empty() && request->password.empty())
+        {
+            g_mount_operation_set_anonymous(operation, TRUE);
+        }
+        else
+        {
+            g_mount_operation_set_username(operation, request->user.empty() && defaultUser ? defaultUser : request->user.text());
+            g_mount_operation_set_domain(operation, request->domain.empty() && defaultDomain ?
+                                         defaultDomain : request->domain.text());
+            g_mount_operation_set_password(operation, request->password.text());
+            request->suppliedPassword = (flags & G_ASK_PASSWORD_NEED_PASSWORD) && !request->password.empty();
+        }
+        g_mount_operation_reply(operation, G_MOUNT_OPERATION_HANDLED);
+    }
+
+    static void askQuestion(GMountOperation* operation, const gchar* message, const gchar* const* choices,
+                            gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        if (request->active() && choices && choices[0] && choices[1] && !choices[2])
+        {
+            const FXuint answer = MessageBox::question(request->owner->getShell(), BOX_YES_NO,
+                _("Connect to Server"), "%s\n\n%s: %s\n%s: %s", message, _("Yes"), choices[0], _("No"), choices[1]);
+            g_mount_operation_set_choice(operation, answer == BOX_CLICKED_YES ? 0 : 1);
+            g_mount_operation_reply(operation, G_MOUNT_OPERATION_HANDLED);
+        }
+        else
+        {
+            g_mount_operation_reply(operation, G_MOUNT_OPERATION_ABORTED);
+        }
+    }
+
+    static void mounted(GObject* source, GAsyncResult* result, gpointer data)
+    {
+        auto* request = static_cast<NetworkRequest*>(data);
+        GError* error = NULL;
+        const bool ok = g_file_mount_enclosing_volume_finish(G_FILE(source), result, &error);
+        const bool alreadyMounted = g_error_matches(error, G_IO_ERROR, G_IO_ERROR_ALREADY_MOUNTED);
+        const bool browseOnly = request->browseShares && g_error_matches(error, G_IO_ERROR, G_IO_ERROR_NOT_SUPPORTED);
+        if (!ok && !alreadyMounted && !browseOnly)
+        {
+            request->fail(error);
+            return;
+        }
+        g_clear_error(&error);
+
+        if (ok && request->active() && request->savePassword && request->suppliedPassword)
+        {
+            GSubprocess* tool = request->startSecretTool(true);
+            if (tool)
+            {
+                GBytes* input = g_bytes_new(request->password.text(), request->password.length());
+                g_subprocess_communicate_async(tool, input, NULL, passwordStored, request);
+                g_bytes_unref(input);
+                return;
+            }
+            request->warnPasswordSave();
+        }
+        request->openMounted();
+    }
+
+    void openMounted()
+    {
+        if (active())
+        {
+            ConnectDialog::rememberDiscoveredConnection(owner->getApp(), scheme, host, port, share, user, domain);
+        }
+        if (browseShares && active())
+        {
+            owner->networkLocation = browseUri;
+            gchar* uri = g_file_get_uri(file);
+            owner->networkSource = uri;
+            g_free(uri);
+            owner->pathtext->setText(browseUri);
+            owner->networkList->clearItems();
+            owner->networkUris.clear();
+            owner->networkStatus->setText(_("Looking for network shares…"));
+            browse();
+            return;
+        }
+        gchar* path = active() ? g_file_get_path(file) : NULL;
+        FXString localPath = path ? path : "";
+        g_free(path);
+        if (localPath.empty())
+        {
+            finish(_("The connection is mounted, but GVfs did not expose a local folder."));
+        }
+        else
+        {
+            finish(FXString::null, localPath);
+        }
+    }
+
+public:
+    FXString browseUri;
+};
 
 // Duration (in ms) before we can stop refreshing the file list
 // Used for file operations on a large list of files
@@ -76,6 +486,11 @@ extern FXStringDict* mtdevices;
 // Map
 FXDEFMAP(FilePanel) FilePanelMap[] =
 {
+    FXMAPFUNC(SEL_TIMEOUT, FilePanel::ID_NETWORK_READY, FilePanel::onNetworkReady),
+    FXMAPFUNC(SEL_CLICKED, FilePanel::ID_NETWORK_OPEN, FilePanel::onNetworkOpen),
+    FXMAPFUNC(SEL_DOUBLECLICKED, FilePanel::ID_NETWORK_OPEN, FilePanel::onNetworkOpen),
+    FXMAPFUNC(SEL_KEYPRESS, FilePanel::ID_NETWORK_OPEN, FilePanel::onKeyPress),
+    FXMAPFUNC(SEL_FOCUSIN, FilePanel::ID_NETWORK_OPEN, FilePanel::onCmdFocus),
     FXMAPFUNC(SEL_CLIPBOARD_LOST, 0, FilePanel::onClipboardLost),
     FXMAPFUNC(SEL_CLIPBOARD_GAINED, 0, FilePanel::onClipboardGained),
     FXMAPFUNC(SEL_CLIPBOARD_REQUEST, 0, FilePanel::onClipboardRequest),
@@ -176,7 +591,51 @@ FXDEFMAP(FilePanel) FilePanelMap[] =
 
 
 // Object implementation
-FXIMPLEMENT(FilePanel, FXVerticalFrame, FilePanelMap, ARRAYNUMBER(FilePanelMap))
+FXObject* FilePanel::manufacture()
+{
+    return new FilePanel;
+}
+const FXMetaClass FilePanel::metaClass("FilePanel", FilePanel::manufacture, &FXVerticalFrame::metaClass,
+                                       FilePanelMap, ARRAYNUMBER(FilePanelMap), sizeof(FilePanel::FXMapEntry));
+
+long FilePanel::handle(FXObject* sender, FXSelector sel, void* ptr)
+{
+    const FXMapEntry* entry = static_cast<const FXMapEntry*>(metaClass.search(sel));
+    const auto type = FXSELTYPE(sel);
+    const auto id = FXSELID(sel);
+    if (browsingNetwork() && entry && (type == SEL_COMMAND || type == SEL_UPDATE) &&
+        id >= ID_FILELIST && id < ID_NETWORK_READY)
+    {
+        switch (id)
+        {
+        case ID_DIRECTORY_UP:
+        case ID_GO_HOME:
+        case ID_GO_TRASH:
+        case ID_REFRESH:
+            if (type == SEL_UPDATE)
+            {
+                sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_ENABLE), NULL);
+                return 1;
+            }
+            break;
+        case ID_STATUS:
+            syncNetworkListStyle();
+            alignNetworkList();
+            return 1;
+        case ID_SHOW_BIG_ICONS:
+        case ID_SHOW_MINI_ICONS:
+        case ID_SHOW_DETAILS:
+            break;
+        default:
+            if (type == SEL_UPDATE)
+            {
+                sender->handle(this, FXSEL(SEL_COMMAND, FXWindow::ID_DISABLE), NULL);
+            }
+            return 1;
+        }
+    }
+    return entry ? (this->*entry->func)(sender, sel, ptr) : FXVerticalFrame::handle(sender, sel, ptr);
+}
 
 
 // Construct
@@ -218,6 +677,16 @@ FilePanel::FilePanel(FXWindow* owner, const char* nm, FXComposite* p, DirPanel* 
 
     list = new FileList(owner, cont2, ic, nc, this, ID_FILELIST, showthumbs, deldate_size, origpath_size,
                         options);
+
+    networkView = new FXVerticalFrame(cont2, LAYOUT_FILL_X | LAYOUT_FILL_Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    networkStatus = new FXLabel(networkView, "", NULL, LAYOUT_FILL_X | JUSTIFY_LEFT);
+    networkList = new FXIconList(networkView, this, ID_NETWORK_OPEN,
+                                 FX::ICONLIST_SINGLESELECT | LAYOUT_FILL_X | LAYOUT_FILL_Y);
+    networkList->appendHeader(_("Name"), NULL, 360);
+    networkList->setTextColor(listforecolor);
+    networkList->setBackColor(listbackcolor);
+    networkView->hide();
+
 
     // Set list headers size
     for (FXuint i = 0; i < nbCols; i++)
@@ -327,6 +796,7 @@ FilePanel::FilePanel(FXWindow* owner, const char* nm, FXComposite* p, DirPanel* 
     if (single_click == SINGLE_CLICK_DIR_FILE)
     {
         list->setDefaultCursor(getApp()->getDefaultCursor(DEF_HAND_CURSOR));
+        networkList->setDefaultCursor(getApp()->getDefaultCursor(DEF_HAND_CURSOR));
     }
 
     // Home and trahscan locations
@@ -397,6 +867,18 @@ void FilePanel::create()
 // Destructor
 FilePanel::~FilePanel()
 {
+    getApp()->removeTimeout(this, ID_NETWORK_READY);
+    for (auto* request : networkRequests)
+    {
+        request->endDiscoveryWait();
+        request->owner = NULL;
+        if (request->secretTool)
+        {
+            g_subprocess_force_exit(request->secretTool);
+        }
+        g_cancellable_cancel(request->cancel);
+    }
+
     delete list;
     // current and next borrow this panel and its peer; the window owns both.
     delete statuslabel;
@@ -416,6 +898,242 @@ FilePanel::~FilePanel()
     delete operationdialogsingle;
     delete operationdialogmultiple;
     delete pathtext;
+}
+
+
+void FilePanel::cancelNetworkRequest()
+{
+    if (networkRequest)
+    {
+        networkRequest->endDiscoveryWait();
+        if (networkRequest->secretTool)
+        {
+            g_subprocess_force_exit(networkRequest->secretTool);
+        }
+        g_cancellable_cancel(networkRequest->cancel);
+        networkRequest = NULL;
+    }
+}
+
+
+void FilePanel::closeNetwork()
+{
+    if (browsingNetwork())
+    {
+        cancelNetworkRequest();
+        networkLocation.clear();
+        networkSource.clear();
+        networkUris.clear();
+        networkView->hide();
+        list->show();
+        if (getApp()->reg().readUnsignedEntry("SETTINGS", "show_pathlinker", true))
+        {
+            pathlink->show();
+            pathtext->hide();
+        }
+    }
+}
+
+
+void FilePanel::setDirectory(FXString pathname, FXbool notify)
+{
+    const bool wasBrowsing = browsingNetwork();
+    closeNetwork();
+    list->setDirectory(pathname, notify);
+    if (wasBrowsing)
+    {
+        updatePath();
+    }
+}
+
+
+void FilePanel::showNetwork()
+{
+    setActive();
+    browseNetwork("network:///");
+    networkList->setFocus();
+}
+
+
+void FilePanel::browseNetwork(const FXString& uri, const FXString& source)
+{
+    cancelNetworkRequest();
+    networkLocation = uri;
+    networkSource = source.empty() ? uri : source;
+    list->killSelection(false);
+    list->hide();
+    syncNetworkListStyle();
+    networkView->show();
+    pathlink->hide();
+    pathtext->setText(uri);
+    pathtext->show();
+    networkList->clearItems();
+    networkUris.clear();
+    statuslabel->setText("");
+    networkStatus->setText(_("Looking for network locations…"));
+    (new NetworkRequest(this, networkSource))->browse();
+}
+
+
+void FilePanel::syncNetworkListStyle()
+{
+    const FXuint style = list->getListStyle() &
+                         (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS | ICONLIST_AUTOSIZE | ICONLIST_COLUMNS);
+    networkList->setListStyle(style | FX::ICONLIST_SINGLESELECT);
+}
+
+
+void FilePanel::alignNetworkList()
+{
+    const FXWindow* shell = getShell();
+    const auto visibleBottom = [shell](const FXWindow* window)
+    {
+        FXint bottom = window->getHeight();
+        for (; window && window != shell; window = window->getParent())
+        {
+            if (!window->shown())
+            {
+                return -1;
+            }
+            bottom += window->getY();
+        }
+        return window ? bottom : -1;
+    };
+
+    FXint padding = 0;
+    const FXint placesBottom = visibleBottom(dirpanel->getBookmarksList());
+    // In a vertical split, only align a file panel that shares the sidebar's bottom edge.
+    if (placesBottom >= 0 && visibleBottom(this) == visibleBottom(dirpanel))
+    {
+        padding = FXMAX(0, visibleBottom(networkView) - placesBottom);
+    }
+    if (padding != networkView->getPadBottom())
+    {
+        networkView->setPadBottom(padding);
+    }
+}
+
+
+long FilePanel::onNetworkReady(FXObject*, FXSelector, void*)
+{
+    // Bound the amount of GLib work processed during one FOX event.
+    for (FXint i = 0; i < 16 && g_main_context_iteration(NULL, FALSE); ++i)
+    {
+    }
+    if (!networkRequests.empty())
+    {
+        getApp()->addTimeout(this, ID_NETWORK_READY, 25);
+    }
+    return 1;
+}
+
+
+long FilePanel::onNetworkBack(FXObject*, FXSelector, void*)
+{
+    if (networkLocation == "network:///")
+    {
+        closeNetwork();
+        updatePath();
+        list->setFocus();
+    }
+    else if (browsingNetwork())
+    {
+        showNetwork();
+    }
+    return 1;
+}
+
+
+long FilePanel::onNetworkOpen(FXObject*, FXSelector sel, void* ptr)
+{
+    const FXuint type = FXSELTYPE(sel);
+    if ((type == SEL_CLICKED && single_click == SINGLE_CLICK_NONE) ||
+        (type == SEL_DOUBLECLICKED && single_click != SINGLE_CLICK_NONE))
+    {
+        return 1;
+    }
+
+    const FXival index = reinterpret_cast<FXival>(ptr);
+    if (!browsingNetwork() || index < 0 || static_cast<size_t>(index) >= networkUris.size())
+    {
+        return 1;
+    }
+
+    const FXString uri = networkUris[index];
+    const FXString scheme = uri.before(':');
+    if (scheme == "network" || scheme == "dns-sd" || scheme == "wsdd" || uri == "smb:///")
+    {
+        browseNetwork(uri);
+        return 1;
+    }
+    if (scheme != "smb" && scheme != "sftp" && scheme != "ftp")
+    {
+        networkStatus->setText(_("This network service is not supported."));
+        return 1;
+    }
+
+    const FXString resource = uri.mid(scheme.length() + 3, uri.length());
+    const FXint slash = resource.find('/');
+    FXString authority = slash < 0 ? resource : resource.left(slash);
+    const FXString remotePath = slash < 0 ? FXString::null : resource.mid(slash + 1, resource.length());
+    const FXint shareEnd = remotePath.find('/');
+    const FXString shareName = FXURL::decode(shareEnd < 0 ? remotePath : remotePath.left(shareEnd));
+    const FXint at = authority.rfind('@');
+    if (at >= 0)
+    {
+        authority.erase(0, at + 1);
+    }
+    const FXint colon = authority[0] == '[' ? authority.find(':', authority.find(']') + 1) : authority.find(':');
+    const FXString host = FXURL::decode(colon < 0 ? authority : authority.left(colon));
+    if (host.empty())
+    {
+        networkStatus->setText(_("The network location has no server name."));
+        return 1;
+    }
+    const FXint port = colon < 0 ? 0 : FXIntVal(authority.mid(colon + 1, authority.length()));
+
+    ConnectDialog dialog(getShell(), _("Connect to Server"), this, dirpanel);
+    dialog.setDiscoveredServer(scheme, host, port, shareName);
+    dialog.create();
+    if (dialog.execute(PLACEMENT_OWNER))
+    {
+        cancelNetworkRequest();
+        networkStatus->setText(_("Connecting…"));
+        const FXString user = dialog.getLogin();
+        const FXString domain = dialog.getDomain();
+        FXString mountUri = uri;
+        if (!user.empty())
+        {
+            gchar* login = g_uri_escape_string(user.text(), NULL, FALSE);
+            FXString userInfo = login;
+            g_free(login);
+            if (scheme == "smb" && !domain.empty())
+            {
+                gchar* escaped = g_uri_escape_string(domain.text(), NULL, FALSE);
+                userInfo = FXString(escaped) + ";" + userInfo;
+                g_free(escaped);
+            }
+            mountUri = scheme + "://" + userInfo + "@" + authority +
+                       (slash < 0 ? FXString::null : resource.mid(slash, resource.length()));
+        }
+        auto* request = new NetworkRequest(this, mountUri);
+        request->browseUri = uri;
+        request->browseShares = scheme == "smb" && shareName.empty();
+        request->user = user;
+        request->password = dialog.getPassword();
+        request->domain = domain;
+        request->scheme = scheme;
+        request->host = host;
+        request->share = shareName;
+        request->port = port > 0 ? port : (scheme == "ftp" ? 21 : 22);
+        if (scheme == "smb")
+        {
+            request->port = port;
+        }
+        request->savePassword = dialog.shouldSavePassword();
+        request->connect();
+    }
+    return 1;
 }
 
 
@@ -482,7 +1200,7 @@ void FilePanel::setActive()
 
     // Make dirpanel point on the current directory,
     // but only if Filepanel and Dirpanel directories are different
-    if (dirpanel->getDirectory() != current->list->getDirectory())
+    if (!browsingNetwork() && dirpanel->getDirectory() != current->list->getDirectory())
     {
         dirpanel->setDirectory(current->list->getDirectory(), true);
     }
@@ -492,9 +1210,8 @@ void FilePanel::setActive()
 
     next->setInactive();
     validatePanelSelection();
-    list->setFocus();
-
     isactive = true;
+    setFocusOnList();
 }
 
 
@@ -875,6 +1592,12 @@ long FilePanel::onCmdCopyName(FXObject*, FXSelector sel, void*)
 // Paste file(s) from clipboard
 long FilePanel::onCmdPaste(FXObject*, FXSelector sel, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     FXString clipboard; // Incoming clipboard data must not replace our owned URI list.
     FXuchar* data;
     FXuint len;
@@ -1262,6 +1985,21 @@ void FilePanel::execFile(FXString filepath)
 // Keyboard press
 long FilePanel::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (current->browsingNetwork())
+    {
+        const FXEvent* event = static_cast<FXEvent*>(ptr);
+        if (event->code == KEY_Return || event->code == KEY_KP_Enter)
+        {
+            return current->onNetworkOpen(sender, sel,
+                   reinterpret_cast<void*>(static_cast<FXival>(current->networkList->getCurrentItem())));
+        }
+        if (event->code == KEY_Escape)
+        {
+            return current->onNetworkBack(sender, sel, ptr);
+        }
+        return sender == current->networkList ? 0 : FXVerticalFrame::onKeyPress(sender, sel, ptr);
+    }
+
     // The inline editor must receive Enter/Escape before panel shortcuts do.
     if (current->list->isEditingName())
     {
@@ -1727,7 +2465,7 @@ long FilePanel::onCmdDirectoryUp(FXObject* sender, FXSelector sel, void* ptr)
 // Go to home directory
 long FilePanel::onCmdGoHome(FXObject* sender, FXSelector sel, void* ptr)
 {
-    current->list->setDirectory(homedir);
+    current->setDirectory(homedir);
     current->list->setFocus();
     dirpanel->setDirectory(homedir, true);
     current->updatePath();
@@ -1739,7 +2477,7 @@ long FilePanel::onCmdGoHome(FXObject* sender, FXSelector sel, void* ptr)
 // Go to trash directory
 long FilePanel::onCmdGoTrash(FXObject* sender, FXSelector sel, void* ptr)
 {
-    current->list->setDirectory(trashfileslocation);
+    current->setDirectory(trashfileslocation);
     current->list->setFocus();
     dirpanel->setDirectory(trashfileslocation, true);
     current->updatePath();
@@ -1760,6 +2498,13 @@ long FilePanel::onCmdStopListRefreshTimer(FXObject*, FXSelector, void*)
 // Copy/Move/Rename/Symlink file(s)
 long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
+    FilePanel* const current = this->current;
     if (!fromPaste)
     {
         current->list->deselectDescendants();
@@ -1858,7 +2603,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
         }
         targetdir = current->next->list->getDirectory();
 
-        if (!current->next->shown() || (FXSELID(sel) == ID_FILE_RENAME))
+        if (!current->next->shown() || current->next->browsingNetwork() || (FXSELID(sel) == ID_FILE_RENAME))
         {
             targetdir = current->list->getDirectory();
         }
@@ -2159,6 +2904,9 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
     FXulong sourcesize = 0, tstart = 0;
 
     // One source
+    char* nextSource = NULL;
+    const bool modelessTransfer = command == "copy" || command == "move";
+
     File* f = NULL;
     int ret = 0;
     if (num == 1)
@@ -2171,7 +2919,10 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
         }
 
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -2186,8 +2937,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
 
@@ -2225,8 +2975,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
         }
@@ -2258,8 +3007,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
 
@@ -2306,8 +3054,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
         }
@@ -2323,14 +3070,20 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             exit(EXIT_FAILURE);
         }
 
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
     }
     // Multiple sources
     else if (num > 1)
     {
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -2345,8 +3098,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
         }
@@ -2362,8 +3114,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
         }
@@ -2374,7 +3125,10 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
         }
         else if (command == "rename")
         {
-            getApp()->endWaitCursor();
+            if (!modelessTransfer)
+            {
+                getApp()->endWaitCursor();
+            }
 
             // Read Rename Dialog geometry
             FXuint width = getApp()->reg().readUnsignedEntry("OPTIONS", "rename_width", 800);
@@ -2388,7 +3142,10 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             FXString tgt = renamedialog->getTarget();
             if (tgt != "")
             {
-                getApp()->beginWaitCursor();
+                if (!modelessTransfer)
+                {
+                    getApp()->beginWaitCursor();
+                }
 
                 f = new File(this, _("Rename Files"), RENAME, num);
                 f->create();
@@ -2440,7 +3197,10 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
                 // Deselect all items
                 list->handle(sender, FXSEL(SEL_COMMAND, FileList::ID_DESELECT_ALL), NULL);
 
-                getApp()->endWaitCursor();
+                if (!modelessTransfer)
+                {
+                    getApp()->endWaitCursor();
+                }
                 delete f;
             }
 
@@ -2467,7 +3227,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
         {
             // Stop refreshing the file list if file operation is long and has many files
             // This avoids flickering and speeds up things a bit
-            if (stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
+            if (!modelessTransfer && stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
             {
                 // Force a last refresh if current panel is destination
                 if (current->getDirectory() == targetdir)
@@ -2494,9 +3254,12 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
             //~ source = src.section('\n', i);
 
             // NB: src string is altered by strtok()
-            char* token;
-            (i == 0 ? token = strtok((char*)src.text(), "\n") : token = strtok(NULL, "\n"));
-            source = FXString(token);
+            const char* token = strtok_r(i == 0 ? &src[0] : NULL, "\n", &nextSource);
+            if (!token)
+            {
+                break;
+            }
+            source = token;
 
             // File could have already been moved above in the tree
             if (!xf_existfile(source))
@@ -2552,8 +3315,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                        f->warnTransferCancelled(_("Copy file operation cancelled!"));
                         break;
                     }
                 }
@@ -2611,8 +3373,7 @@ long FilePanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                        f->warnTransferCancelled(_("Move file operation cancelled!"));
                         break;
                     }
                 }
@@ -2659,8 +3420,18 @@ out:
         next->setAllowRefresh(true);
         dirpanel->setAllowDirsizeRefresh(true);
 
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
+    }
+
+    if (modelessTransfer)
+    {
+        current->refreshAfterTransfer();
+        next->refreshAfterTransfer();
+        return 1;
     }
 
     // Force panels refresh
@@ -2702,9 +3473,15 @@ out:
 // Trash files from the file list or the tree list
 long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
+    FilePanel* const current = this->current;
     current->list->deselectDescendants();
 
-    int firstitem = 0;
     File* f = NULL;
 
     current->list->setFocus();
@@ -2788,12 +3565,10 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
         }
 
         // Wait cursor
-        getApp()->beginWaitCursor();
 
         // File object
         f = new File(this, _("Move to Trash"), DELETE, num);
         f->create();
-        list->setAllowRefresh(false);
 
         // Overwrite initialisations
         FXbool overwrite = false;
@@ -2802,117 +3577,84 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
 
         // Delete selected files
         FXString filename, pathname;
-        int i = 0;
-        stopListRefresh = false;
-        for (int u = 0; u < current->list->getNumItems(); u++)
+        // Selections and directories can change while a transfer is running.
+        std::vector<std::pair<FXString, FXString>> selected;
+        for (int u = 0; u < current->list->getNumItems(); ++u)
         {
             if (current->list->isItemSelected(u))
             {
-                // Get index of first selected item
-                if (firstitem == 0)
-                {
-                    firstitem = u;
-                }
+                selected.emplace_back(current->list->getItemFilename(u), current->list->getItemPathname(u));
+            }
+        }
+        for (const auto& item : selected)
+        {
+            if (f->isCancelled())
+            {
+                break;
+            }
 
-                // Stop refreshing the dirsize in dirpanel
-                // when there are many files to delete
-                i++;
-                if (!stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
-                {
-                    dirpanel->setAllowDirsizeRefresh(false);
-                    stopListRefresh = true;
-                }
+            filename = item.first;
+            pathname = item.second;
 
-                // Get file name and path
-                filename = current->list->getItemFilename(u);
-                pathname = current->list->getItemPathname(u);
-
-                // If we don't have permission to write to the file
-                if (!xf_iswritable(pathname))
+            // If we don't have permission to write to the file
+            if (!xf_iswritable(pathname))
+            {
+                // Overwrite dialog if necessary
+                if (!(overwrite_all | skip_all))
                 {
-                    // Overwrite dialog if necessary
-                    if (!(overwrite_all | skip_all))
+                    f->hideProgressDialog();
+                    FXString msg;
+                    msg.format(_("File %s is write-protected, move it anyway to trash can?"), pathname.text());
+
+                    if (num == 1)
                     {
-                        f->hideProgressDialog();
-                        FXString msg;
-                        msg.format(_("File %s is write-protected, move it anyway to trash can?"), pathname.text());
-
-                        if (num == 1)
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg, OVWBOX_SINGLE_FILE);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        if (answer == 1)
                         {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg, OVWBOX_SINGLE_FILE);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            if (answer == 1)
-                            {
-                                overwrite = true;
-                            }
-                            else
-                            {
-                                goto end;
-                            }
+                            overwrite = true;
                         }
                         else
                         {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            switch (answer)
-                            {
-                            // Cancel
-                            case 0:
-                                goto end;
-                                break;
-
-                            // Overwrite
-                            case 1:
-                                overwrite = true;
-                                break;
-
-                            // Overwrite all
-                            case 2:
-                                overwrite_all = true;
-                                break;
-
-                            // Skip
-                            case 3:
-                                overwrite = false;
-                                break;
-
-                            // Skip all
-                            case 4:
-                                skip_all = true;
-                                break;
-                            }
+                            goto end;
                         }
                     }
-                    if ((overwrite | overwrite_all) && !skip_all)
+                    else
                     {
-                        // Caution!! Don't delete parent directory!!
-                        if (filename != "..")
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        switch (answer)
                         {
-                            // Trash files path name
-                            FXString trashpathname = xf_create_trashpathname(pathname, trashfileslocation);
+                        // Cancel
+                        case 0:
+                            goto end;
+                            break;
 
-                            // Create trashinfo file
-                            xf_create_trashinfo(pathname, trashpathname, trashfileslocation, trashinfolocation);
+                        // Overwrite
+                        case 1:
+                            overwrite = true;
+                            break;
 
-                            // Move file to trash files location
-                            int ret = f->fmove(pathname, trashpathname);
+                        // Overwrite all
+                        case 2:
+                            overwrite_all = true;
+                            break;
 
-                            // An error has occurred
-                            if ((ret == 0) && !f->isCancelled())
-                            {
-                                f->hideProgressDialog();
-                                MessageBox::error(this, BOX_OK, _("Error"),
-                                                  _("An error has occurred during the move to trash operation!"));
-                                break;
-                            }
+                        // Skip
+                        case 3:
+                            overwrite = false;
+                            break;
+
+                        // Skip all
+                        case 4:
+                            skip_all = true;
+                            break;
                         }
                     }
-                    f->showProgressDialog();
                 }
-                // If we have permission to write
-                else
+                if ((overwrite | overwrite_all) && !skip_all)
                 {
                     // Caution!! Don't delete parent directory!!
                     if (filename != "..")
@@ -2935,30 +3677,46 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
                             break;
                         }
                     }
-                    // If action is cancelled in progress dialog
-                    if (f->isCancelled())
+                }
+                f->showProgressDialog();
+            }
+            // If we have permission to write
+            else
+            {
+                // Caution!! Don't delete parent directory!!
+                if (filename != "..")
+                {
+                    // Trash files path name
+                    FXString trashpathname = xf_create_trashpathname(pathname, trashfileslocation);
+
+                    // Create trashinfo file
+                    xf_create_trashinfo(pathname, trashpathname, trashfileslocation, trashinfolocation);
+
+                    // Move file to trash files location
+                    int ret = f->fmove(pathname, trashpathname);
+
+                    // An error has occurred
+                    if ((ret == 0) && !f->isCancelled())
                     {
                         f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Move to trash file operation cancelled!"));
+                        MessageBox::error(this, BOX_OK, _("Error"),
+                                          _("An error has occurred during the move to trash operation!"));
                         break;
                     }
+                }
+                // If action is cancelled in progress dialog
+                if (f->isCancelled())
+                {
+                    f->warnTransferCancelled(_("Move to trash file operation cancelled!"));
+                    break;
                 }
             }
         }
 end:
-        getApp()->endWaitCursor();
         delete f;
     }
     // Force FilePanel and DirPanel refresh
-    list->setAllowRefresh(true);
-    stopListRefresh = false;
-    dirpanel->setAllowDirsizeRefresh(true);
-    onCmdRefresh(0, 0, 0);
-
-    // Enable last item before the first selected item (for keyboard navigation)
-    firstitem = (firstitem < 1) ? 0 : firstitem - 1;
-    current->list->enableItem(firstitem);
-    current->list->setCurrentItem(firstitem);
+    current->refreshAfterTransfer();
 
     return 1;
 }
@@ -2967,9 +3725,15 @@ end:
 // Restore files from trash can
 long FilePanel::onCmdFileRestore(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
+    FilePanel* const current = this->current;
     current->list->deselectDescendants();
 
-    int firstitem = 0;
     File* f = NULL;
 
     current->list->setFocus();
@@ -2994,204 +3758,184 @@ long FilePanel::onCmdFileRestore(FXObject*, FXSelector, void*)
         }
 
         // Wait cursor
-        getApp()->beginWaitCursor();
 
         // File object
         f = new File(this, _("Restore From Trash"), DELETE, num);
         f->create();
-        list->setAllowRefresh(false);
 
         // Restore (i.e. move to their original location) selected files
         FXString filename, pathname;
-        int i = 0;
-        stopListRefresh = false;
-        for (int u = 0; u < current->list->getNumItems(); u++)
+        // Selections and directories can change while a transfer is running.
+        std::vector<std::pair<FXString, FXString>> selected;
+        for (int u = 0; u < current->list->getNumItems(); ++u)
         {
             if (current->list->isItemSelected(u))
             {
-                // Get index of first selected item
-                if (firstitem == 0)
+                selected.emplace_back(current->list->getItemFilename(u), current->list->getItemPathname(u));
+            }
+        }
+        for (const auto& item : selected)
+        {
+            if (f->isCancelled())
+            {
+                break;
+            }
+
+            filename = item.first;
+            pathname = item.second;
+
+            // Don't restore '..' directory
+            if (filename != "..")
+            {
+                // Obtain trash base name and sub path
+                FXString subpath = pathname;
+                subpath.erase(0, trashfileslocation.length() + 1);
+                FXString trashbasename = subpath.before('/');
+                if (trashbasename == "")
                 {
-                    firstitem = u;
+                    trashbasename = name;
+                }
+                subpath.erase(0, trashbasename.length());
+
+                // Read the .trashinfo file
+                FILE* fp;
+                char line[1024];
+                FXbool success = true;
+                FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + trashbasename + ".trashinfo";
+                FXString origpathname = "";
+
+                if ((fp = fopen(trashinfopathname.text(), "r")) != NULL)
+                {
+                    // Read the first two lines and get the strings
+                    if (fgets(line, sizeof(line), fp) == NULL)
+                    {
+                        success = false;
+                    }
+                    if (fgets(line, sizeof(line), fp) == NULL)
+                    {
+                        success = false;
+                    }
+                    if (success)
+                    {
+                        origpathname = line;
+                        origpathname = origpathname.after('=');
+                        origpathname = origpathname.before('\n');
+                    }
+                    fclose(fp);
+                    origpathname = origpathname + subpath;
                 }
 
-                // Stop refreshing the dirsize in dirpanel
-                // when there are many files to delete
-                i++;
-                if (!stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
+                // Confirm restore dialog
+                if (confirm_trash && (&item == &selected.front()))
                 {
-                    dirpanel->setAllowDirsizeRefresh(false);
-                    stopListRefresh = true;
+                    FXString message;
+                    if (num == 1)
+                    {
+                        if (xf_isdirectory(pathname))
+                        {
+                            message.format(_("Restore folder %s to its original location %s ?"), filename.text(),
+                                           origpathname.text());
+                        }
+                        else
+                        {
+                            message.format(_("Restore file %s to its original location %s ?"), filename.text(),
+                                           origpathname.text());
+                        }
+                    }
+                    else
+                    {
+                        message.format(_("Restore %s selected items to their original locations?"),
+                                       FXStringVal(num).text());
+                    }
+                    f->hideProgressDialog();
+                    MessageBox box(this, _("Confirm Restore"), message, bigrestoreicon,
+                                   BOX_OK_CANCEL | DECOR_TITLE | DECOR_BORDER);
+                    if (box.execute(PLACEMENT_CURSOR) != BOX_CLICKED_OK)
+                    {
+                        delete f;
+                        return 0;
+                    }
+                    f->showProgressDialog();
                 }
 
-                // Get file name and path
-                filename = current->list->getItemFilename(u);
-                pathname = current->list->getItemPathname(u);
-
-                // Don't restore '..' directory
-                if (filename != "..")
+                if (origpathname == "")
                 {
-                    // Obtain trash base name and sub path
-                    FXString subpath = pathname;
-                    subpath.erase(0, trashfileslocation.length() + 1);
-                    FXString trashbasename = subpath.before('/');
-                    if (trashbasename == "")
+                    f->hideProgressDialog();
+                    MessageBox::error(this, BOX_OK, _("Error"), _("Restore information not available for %s"),
+                                      pathname.text());
+                    goto end;
+                }
+
+                // If parent dir of the original location does not exist
+                FXString origparentdir = FXPath::directory(origpathname);
+                if (!xf_existfile(origparentdir))
+                {
+                    // Ask the user if he wants to create it
+                    f->hideProgressDialog();
+                    FXString message;
+                    message.format(_("Parent folder %s does not exist, do you want to create it?"),
+                                   origparentdir.text());
+                    MessageBox box(this, _("Confirm Restore"), message, bigrestoreicon,
+                                   BOX_OK_CANCEL | DECOR_TITLE | DECOR_BORDER);
+                    if (box.execute(PLACEMENT_CURSOR) != BOX_CLICKED_OK)
                     {
-                        trashbasename = name;
+                        goto end;
                     }
-                    subpath.erase(0, trashbasename.length());
-
-                    // Read the .trashinfo file
-                    FILE* fp;
-                    char line[1024];
-                    FXbool success = true;
-                    FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + trashbasename + ".trashinfo";
-                    FXString origpathname = "";
-
-                    if ((fp = fopen(trashinfopathname.text(), "r")) != NULL)
+                    else
                     {
-                        // Read the first two lines and get the strings
-                        if (fgets(line, sizeof(line), fp) == NULL)
+                        errno = 0;
+                        int ret = xf_mkpath(origparentdir.text(), 0755);
+                        int errcode = errno;
+                        if (ret == -1)
                         {
-                            success = false;
-                        }
-                        if (fgets(line, sizeof(line), fp) == NULL)
-                        {
-                            success = false;
-                        }
-                        if (success)
-                        {
-                            origpathname = line;
-                            origpathname = origpathname.after('=');
-                            origpathname = origpathname.before('\n');
-                        }
-                        fclose(fp);
-                        origpathname = origpathname + subpath;
-                    }
-
-                    // Confirm restore dialog
-                    if (confirm_trash && (u == firstitem))
-                    {
-                        FXString message;
-                        if (num == 1)
-                        {
-                            if (xf_isdirectory(pathname))
+                            f->hideProgressDialog();
+                            if (errcode)
                             {
-                                message.format(_("Restore folder %s to its original location %s ?"), filename.text(),
-                                               origpathname.text());
+                                MessageBox::error(this, BOX_OK, _("Error"), _("Can't create folder %s: %s"),
+                                                  origparentdir.text(), strerror(errcode));
                             }
                             else
                             {
-                                message.format(_("Restore file %s to its original location %s ?"), filename.text(),
-                                               origpathname.text());
+                                MessageBox::error(this, BOX_OK, _("Error"), _("Can't create folder %s"),
+                                                  origparentdir.text());
                             }
-                        }
-                        else
-                        {
-                            message.format(_("Restore %s selected items to their original locations?"),
-                                           FXStringVal(num).text());
-                        }
-                        f->hideProgressDialog();
-                        MessageBox box(this, _("Confirm Restore"), message, bigrestoreicon,
-                                       BOX_OK_CANCEL | DECOR_TITLE | DECOR_BORDER);
-                        if (box.execute(PLACEMENT_CURSOR) != BOX_CLICKED_OK)
-                        {
-                            getApp()->endWaitCursor();
-                            delete f;
-                            return 0;
+                            goto end;
                         }
                         f->showProgressDialog();
                     }
-
-                    if (origpathname == "")
-                    {
-                        f->hideProgressDialog();
-                        MessageBox::error(this, BOX_OK, _("Error"), _("Restore information not available for %s"),
-                                          pathname.text());
-                        goto end;
-                    }
-
-                    // If parent dir of the original location does not exist
-                    FXString origparentdir = FXPath::directory(origpathname);
-                    if (!xf_existfile(origparentdir))
-                    {
-                        // Ask the user if he wants to create it
-                        f->hideProgressDialog();
-                        FXString message;
-                        message.format(_("Parent folder %s does not exist, do you want to create it?"),
-                                       origparentdir.text());
-                        MessageBox box(this, _("Confirm Restore"), message, bigrestoreicon,
-                                       BOX_OK_CANCEL | DECOR_TITLE | DECOR_BORDER);
-                        if (box.execute(PLACEMENT_CURSOR) != BOX_CLICKED_OK)
-                        {
-                            goto end;
-                        }
-                        else
-                        {
-                            errno = 0;
-                            int ret = xf_mkpath(origparentdir.text(), 0755);
-                            int errcode = errno;
-                            if (ret == -1)
-                            {
-                                f->hideProgressDialog();
-                                if (errcode)
-                                {
-                                    MessageBox::error(this, BOX_OK, _("Error"), _("Can't create folder %s: %s"),
-                                                      origparentdir.text(), strerror(errcode));
-                                }
-                                else
-                                {
-                                    MessageBox::error(this, BOX_OK, _("Error"), _("Can't create folder %s"),
-                                                      origparentdir.text());
-                                }
-                                goto end;
-                            }
-                            f->showProgressDialog();
-                        }
-                    }
-
-                    // Move file to original location (with restore option)
-                    int ret = f->fmove(pathname, origpathname, "", true);
-
-                    // An error has occurred
-                    if ((ret == 0) && !f->isCancelled())
-                    {
-                        f->hideProgressDialog();
-                        MessageBox::error(this, BOX_OK, _("Error"),
-                                          _("An error has occurred during the restore from trash operation!"));
-                        goto end;
-                    }
-
-                    // Silently remove trashinfo file
-                    FXString trashfilespathname = trashfileslocation + PATHSEPSTRING + trashbasename;
-                    if ((pathname == trashfilespathname) && !xf_existfile(trashfilespathname))
-                    {
-                        unlink(trashinfopathname.text());
-                    }
                 }
-                // If action is cancelled in progress dialog
-                if (f->isCancelled())
+
+                // Move file to original location (with restore option)
+                int ret = f->fmove(pathname, origpathname, "", true);
+
+                // An error has occurred
+                if ((ret == 0) && !f->isCancelled())
                 {
                     f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Restore from trash file operation cancelled!"));
+                    MessageBox::error(this, BOX_OK, _("Error"),
+                                      _("An error has occurred during the restore from trash operation!"));
                     goto end;
                 }
+
+                // Silently remove trashinfo file
+                FXString trashfilespathname = trashfileslocation + PATHSEPSTRING + trashbasename;
+                if ((pathname == trashfilespathname) && !xf_existfile(trashfilespathname))
+                {
+                    unlink(trashinfopathname.text());
+                }
+            }
+            // If action is cancelled in progress dialog
+            if (f->isCancelled())
+            {
+                f->warnTransferCancelled(_("Restore from trash file operation cancelled!"));
+                goto end;
             }
         }
 end:
-        getApp()->endWaitCursor();
         delete f;
     }
     // Force FilePanel and DirPanel refresh
-    list->setAllowRefresh(true);
-    stopListRefresh = false;
-    dirpanel->setAllowDirsizeRefresh(true);
-    onCmdRefresh(0, 0, 0);
-
-    // Enable last item before the first selected item (for keyboard navigation)
-    firstitem = (firstitem < 1) ? 0 : firstitem - 1;
-    current->list->enableItem(firstitem);
-    current->list->setCurrentItem(firstitem);
+    current->refreshAfterTransfer();
 
     return 1;
 }
@@ -3200,9 +3944,15 @@ end:
 // Definitively delete files from the file list or the tree list (no trash can)
 long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
+    FilePanel* const current = this->current;
     current->list->deselectDescendants();
 
-    int firstitem = 0;
     File* f = NULL;
 
     current->list->setFocus();
@@ -3277,12 +4027,10 @@ long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
             }
         }
         // Wait cursor
-        getApp()->beginWaitCursor();
 
         // File object
         f = new File(this, _("Delete Files"), DELETE, num);
         f->create();
-        list->setAllowRefresh(false);
 
         // Overwrite initialisations
         FXbool overwrite = false;
@@ -3293,204 +4041,189 @@ long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
 
         // Delete selected files
         FXString filename, pathname;
-        int i = 0;
-        stopListRefresh = false;
-        for (int u = 0; u < current->list->getNumItems(); u++)
+        // Selections and directories can change while a transfer is running.
+        std::vector<std::pair<FXString, FXString>> selected;
+        for (int u = 0; u < current->list->getNumItems(); ++u)
         {
             if (current->list->isItemSelected(u))
             {
-                // Get index of first selected item
-                if (firstitem == 0)
-                {
-                    firstitem = u;
-                }
+                selected.emplace_back(current->list->getItemFilename(u), current->list->getItemPathname(u));
+            }
+        }
+        for (const auto& item : selected)
+        {
+            if (f->isCancelled())
+            {
+                break;
+            }
 
-                // Stop refreshing the dirsize in dirpanel
-                // when there are many files to delete
-                i++;
-                if (!stopListRefresh && (i > STOP_LIST_REFRESH_NBMAX))
-                {
-                    dirpanel->setAllowDirsizeRefresh(false);
-                    stopListRefresh = true;
-                }
+            filename = item.first;
+            pathname = item.second;
 
-                // Get file name and path
-                filename = current->list->getItemFilename(u);
-                pathname = current->list->getItemPathname(u);
-
-                // Confirm empty directory deletion
-                if (confirm_del & confirm_del_emptydir & ask_del_empty)
+            // Confirm empty directory deletion
+            if (confirm_del & confirm_del_emptydir & ask_del_empty)
+            {
+                if ((xf_isemptydir(pathname) == 0) && !xf_islink(pathname))
                 {
-                    if ((xf_isemptydir(pathname) == 0) && !xf_islink(pathname))
+                    if (skip_all_del_emptydir)
                     {
-                        if (skip_all_del_emptydir)
+                        continue;
+                    }
+
+                    f->hideProgressDialog();
+                    FXString msg;
+                    msg.format(_("Folder %s is not empty, delete it anyway?"), pathname.text());
+
+                    if (num == 1)
+                    {
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+
+                        if (answer == 0)
                         {
+                            goto end;
+                        }
+                    }
+                    else
+                    {
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        switch (answer)
+                        {
+                        // Cancel
+                        case 0:
+                            goto end;
+                            break;
+
+                        // Yes
+                        case 1:
+                            break;
+
+                        // Yes for all
+                        case 2:
+                            ask_del_empty = false;
+                            break;
+
+                        // Skip
+                        case 3:
                             continue;
-                        }
+                            break;
 
-                        f->hideProgressDialog();
-                        FXString msg;
-                        msg.format(_("Folder %s is not empty, delete it anyway?"), pathname.text());
-
-                        if (num == 1)
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-
-                            if (answer == 0)
-                            {
-                                goto end;
-                            }
-                        }
-                        else
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            switch (answer)
-                            {
-                            // Cancel
-                            case 0:
-                                goto end;
-                                break;
-
-                            // Yes
-                            case 1:
-                                break;
-
-                            // Yes for all
-                            case 2:
-                                ask_del_empty = false;
-                                break;
-
-                            // Skip
-                            case 3:
-                                continue;
-                                break;
-
-                            // Skip all
-                            case 4:
-                                skip_all_del_emptydir = true;
-                                continue;
-                                break;
-                            }
-                        }
-                        f->showProgressDialog();
-                    }
-                }
-
-                // If we don't have permission to write to the file
-                if (!xf_iswritable(pathname))
-                {
-                    // Overwrite dialog if necessary
-                    if (!(overwrite_all | skip_all))
-                    {
-                        f->hideProgressDialog();
-                        FXString msg;
-                        msg.format(_("File %s is write-protected, delete it anyway?"), pathname.text());
-
-                        if (num == 1)
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            if (answer == 1)
-                            {
-                                overwrite = true;
-                            }
-                            else
-                            {
-                                goto end;
-                            }
-                        }
-                        else
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            switch (answer)
-                            {
-                            // Cancel
-                            case 0:
-                                goto end;
-                                break;
-
-                            // Yes
-                            case 1:
-                                overwrite = true;
-                                break;
-
-                            // Yes for all
-                            case 2:
-                                overwrite_all = true;
-                                break;
-
-                            // Skip
-                            case 3:
-                                overwrite = false;
-                                break;
-
-                            // Skip all
-                            case 4:
-                                skip_all = true;
-                                break;
-                            }
-                        }
-                    }
-                    if ((overwrite | overwrite_all) && !skip_all)
-                    {
-                        // Caution!! Don't delete parent directory!!
-                        if (filename != "..")
-                        {
-                            // Definitively remove file or folder
-                            f->remove(pathname);
+                        // Skip all
+                        case 4:
+                            skip_all_del_emptydir = true;
+                            continue;
+                            break;
                         }
                     }
                     f->showProgressDialog();
                 }
-                // If we have permission to write
-                else
+            }
+
+            // If we don't have permission to write to the file
+            if (!xf_iswritable(pathname))
+            {
+                // Overwrite dialog if necessary
+                if (!(overwrite_all | skip_all))
+                {
+                    f->hideProgressDialog();
+                    FXString msg;
+                    msg.format(_("File %s is write-protected, delete it anyway?"), pathname.text());
+
+                    if (num == 1)
+                    {
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        if (answer == 1)
+                        {
+                            overwrite = true;
+                        }
+                        else
+                        {
+                            goto end;
+                        }
+                    }
+                    else
+                    {
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        switch (answer)
+                        {
+                        // Cancel
+                        case 0:
+                            goto end;
+                            break;
+
+                        // Yes
+                        case 1:
+                            overwrite = true;
+                            break;
+
+                        // Yes for all
+                        case 2:
+                            overwrite_all = true;
+                            break;
+
+                        // Skip
+                        case 3:
+                            overwrite = false;
+                            break;
+
+                        // Skip all
+                        case 4:
+                            skip_all = true;
+                            break;
+                        }
+                    }
+                }
+                if ((overwrite | overwrite_all) && !skip_all)
                 {
                     // Caution!! Don't delete parent directory!!
                     if (filename != "..")
                     {
                         // Definitively remove file or folder
                         f->remove(pathname);
+                    }
+                }
+                f->showProgressDialog();
+            }
+            // If we have permission to write
+            else
+            {
+                // Caution!! Don't delete parent directory!!
+                if (filename != "..")
+                {
+                    // Definitively remove file or folder
+                    f->remove(pathname);
 
-                        // If is located at trash location, try to also remove the corresponding trashinfo file if it exists
-                        // Do it silently and don't report any error if it fails
-                        FXbool use_trash_can = getApp()->reg().readUnsignedEntry("OPTIONS", "use_trash_can", true);
-                        if (use_trash_can && (pathname.left(trashfileslocation.length()) == trashfileslocation))
-                        {
-                            FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + filename + ".trashinfo";
-                            unlink(trashinfopathname.text());
-                        }
-                    }
-                    // If action is cancelled in progress dialog
-                    if (f->isCancelled())
+                    // If is located at trash location, try to also remove the corresponding trashinfo file if it exists
+                    // Do it silently and don't report any error if it fails
+                    FXbool use_trash_can = getApp()->reg().readUnsignedEntry("OPTIONS", "use_trash_can", true);
+                    if (use_trash_can && !xf_existfile(pathname) &&
+                        pathname.left(trashfileslocation.length()) == trashfileslocation)
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Delete file operation cancelled!"));
-                        break;
+                        FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + filename + ".trashinfo";
+                        unlink(trashinfopathname.text());
                     }
+                }
+                // If action is cancelled in progress dialog
+                if (f->isCancelled())
+                {
+                    f->hideProgressDialog();
+                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Delete file operation cancelled!"));
+                    break;
                 }
             }
         }
 end:
-        getApp()->endWaitCursor();
         delete f;
     }
     // Force FilePanel and DirPanel refresh
-    list->setAllowRefresh(true);
-    stopListRefresh = false;
-    dirpanel->setAllowDirsizeRefresh(true);
-    onCmdRefresh(0, 0, 0);
-
-    // Enable last item before the first selected item (for keyboard navigation)
-    firstitem = (firstitem < 1) ? 0 : firstitem - 1;
-    current->list->enableItem(firstitem);
-    current->list->setCurrentItem(firstitem);
+    current->refreshAfterTransfer();
 
     return 1;
 }
@@ -6017,19 +6750,28 @@ long FilePanel::onCmdPkgUninstall(FXObject*, FXSelector, void*)
 #endif
 
 
-// Force FilePanel and DirPanel refresh
+// Refresh after a transfer without moving focus or changing directories.
+void FilePanel::refreshAfterTransfer()
+{
+    list->scan(true);
+    updatePath();
+}
+
+
+// Force FilePanel and DirPanel refresh and focus the panel.
 long FilePanel::onCmdRefresh(FXObject*, FXSelector, void*)
 {
-    // Refresh panel
-    FXString dir = list->getDirectory();
+    if (browsingNetwork())
+    {
+        browseNetwork(networkLocation, networkSource);
+        return 1;
+    }
 
+    const FXString dir = list->getDirectory();
     list->setDirectory(ROOTDIR, false);
     list->setDirectory(dir, false);
     updatePath();
-
-    // Focus on current panel
     current->list->setFocus();
-
     return 1;
 }
 
@@ -6078,8 +6820,12 @@ long FilePanel::onCmdShow(FXObject* sender, FXSelector sel, void* ptr)
         break;
     }
 
-    // Set focus on current panel list
-    current->list->setFocus();
+    // Set focus on the visible list.
+    if (current->browsingNetwork())
+    {
+        current->syncNetworkListStyle();
+    }
+    current->setFocusOnList();
 
     return 1;
 }
@@ -6904,6 +7650,10 @@ long FilePanel::onUpdStatus(FXObject* sender, FXSelector, void*)
 // Update the path text and the path link
 void FilePanel::updatePath()
 {
+    if (browsingNetwork())
+    {
+        return;
+    }
     pathlink->setPath(list->getDirectory());
     pathtext->setText(list->getDirectory());
 }

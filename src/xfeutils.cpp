@@ -7,10 +7,12 @@
 #include "config.h"
 #include "i18n.h"
 
+#include <fcntl.h>
 #include <sys/time.h>
 #include <sys/wait.h>
 #include <time.h>
 #include <libgen.h>
+#include <glib.h>
 #include <sys/statvfs.h>
 
 #include <fx.h>
@@ -21,6 +23,135 @@
 #include "icons.h"
 #include "xfeutils.h"
 #include "../st/x.h"
+
+
+thread_local bool xf_native_stat = false;
+
+
+void FilenameSortKey::set(const FXString& text, bool ignoreCase)
+{
+    if (initialized && folded == ignoreCase && source == text)
+    {
+        return;
+    }
+
+    source = text;
+    folded = ignoreCase;
+    initialized = true;
+    validUtf8 = g_utf8_validate(text.text(), text.length(), NULL);
+    startsLowercase = !ignoreCase && validUtf8 && g_unichar_islower(g_utf8_get_char(text.text()));
+    if (!validUtf8)
+    {
+        // Unix filenames can contain arbitrary bytes. Keep them in a separate sort group.
+        gchar* lowercase = ignoreCase ? g_ascii_strdown(text.text(), text.length()) : NULL;
+        key = lowercase ? lowercase : text.text();
+        g_free(lowercase);
+        return;
+    }
+
+    gchar* lowercase = ignoreCase ? g_utf8_strdown(text.text(), text.length()) : NULL;
+    gchar* collated = g_utf8_collate_key_for_filename(lowercase ? lowercase : text.text(), -1);
+    key = collated;
+    g_free(collated);
+    g_free(lowercase);
+}
+
+
+int FilenameSortKey::compare(const FilenameSortKey& other) const
+{
+    if (validUtf8 != other.validUtf8)
+    {
+        return validUtf8 ? -1 : 1;
+    }
+    // Keep uppercase names together before lowercase names in case-sensitive mode.
+    // Use locale-aware natural order within each group.
+    if (startsLowercase != other.startsLowercase)
+    {
+        return startsLowercase ? 1 : -1;
+    }
+
+    const int result = strcmp(key.text(), other.key.text());
+    return (result > 0) - (result < 0);
+}
+
+
+// Include subsecond timestamps so consecutive changes also refresh folder counts.
+FXTime xf_stat_time(const struct stat& info)
+{
+#if defined(linux) || defined(__FreeBSD__)
+    FXTime mtime = (FXTime)info.st_mtim.tv_sec * 1000000000LL + info.st_mtim.tv_nsec;
+    FXTime ctime = (FXTime)info.st_ctim.tv_sec * 1000000000LL + info.st_ctim.tv_nsec;
+    return FXMAX(mtime, ctime);
+#else
+    return FXMAX(info.st_mtime, info.st_ctime);
+#endif
+}
+
+
+// Read literal basenames, one per line. Preserve spaces and accept CRLF endings.
+FXTime xf_read_hidden_names(const FXString& pathname, std::set<FXString>& names)
+{
+    // Opening a special file named .hidden must not block.
+    struct stat info;
+    int fd = open(pathname.text(), O_RDONLY | O_NONBLOCK);
+    if (fd < 0)
+    {
+        return xf_stat(pathname.text(), &info) == 0 ? xf_stat_time(info) : 0;
+    }
+    if (fstat(fd, &info) != 0)
+    {
+        close(fd);
+        return 0;
+    }
+    FXTime date = xf_stat_time(info);
+    if (!S_ISREG(info.st_mode))
+    {
+        close(fd);
+        return date;
+    }
+    FILE* fp = fdopen(fd, "r");
+    if (!fp)
+    {
+        close(fd);
+        return date;
+    }
+    FXString name;
+    int ch;
+    while ((ch = fgetc(fp)) != EOF)
+    {
+        if (ch == '\n')
+        {
+            if (!name.empty() && name[name.length() - 1] == '\r')
+            {
+                name.trunc(name.length() - 1);
+            }
+            if (!name.empty())
+            {
+                names.insert(name);
+            }
+            name.clear();
+        }
+        else
+        {
+            name += (FXchar)ch;
+        }
+    }
+    // The final line need not end with a newline.
+    if (!name.empty() && name[name.length() - 1] == '\r')
+    {
+        name.trunc(name.length() - 1);
+    }
+    if (!name.empty())
+    {
+        names.insert(name);
+    }
+    if (ferror(fp))
+    {
+        names.clear();
+    }
+    fclose(fp);
+    return date;
+}
 
 
 // FOX menu cascades do not own their popup panes. Clear nested panes explicitly

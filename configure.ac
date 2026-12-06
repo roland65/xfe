@@ -3,7 +3,7 @@
 #
 
 # Initialize
-AC_INIT([xfe],[2.2.0])
+AC_INIT([xfe],[2.3.0])
 AC_CONFIG_SRCDIR([src/XFileExplorer.cpp])
 AC_CONFIG_MACRO_DIRS([m4])
 AM_INIT_AUTOMAKE([subdir-objects -Wall])
@@ -287,7 +287,7 @@ fi
 
 # Output
 # Desktop application discovery for the Open With dialog.
-PKG_CHECK_MODULES([GIO], [gio-unix-2.0 >= 2.28])
+PKG_CHECK_MODULES([GIO], [gio-unix-2.0 >= 2.40])
 CPPFLAGS="$CPPFLAGS $GIO_CFLAGS"
 LIBS="$LIBS $GIO_LIBS"
 

@@ -1,4 +1,22 @@
-Version 2.2.0
+Version 2.3.0
+- add a Network item to the Places list to allow discovering network servers and connecting to them
+- add tab completion (with a list of subdirectories) to the address bar
+- add a trailing / to ease keyboard navigation in the address bar
+- fix natural sorting not taking into account the user's locale
+- fix slow detailed file list with slow drives (folder item account is now threaded)
+- use a category list in Preferences dialog instead of a tab book
+- image thumbnails are now computed in background with disk caching
+- copy/move/delete file operations are now done in background
+- Xfw now shows an empty workspace when the last edited file is closed
+- Ctrl+wheel can now be used to zoom in/out in Xfi
+- fix the old wrap line numbers in Xfw (bug #102)
+- now Xfw has tabs with a close button instead of separate windows
+- interrupt copy/move operations and warn the user when the destination does not exist anymore
+- fix wrong behaviour of horizontal/vertical panel stacking buttons
+- fix panel menu titles with vertical panel stacking
+- add the .hidden feature to the directory list
+
+Version 2.2.0 (released 28/11/2026)
 - display a message when some files or directories were not read in General tab of Properties.cpp
 - fix wrong libsn includes
 - fix compiler warning in libsn when buiding xfe package

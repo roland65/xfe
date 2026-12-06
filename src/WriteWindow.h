@@ -1,10 +1,14 @@
 #ifndef WRITEWINDOW_H
 #define WRITEWINDOW_H
 
+#include <memory>
+#include <vector>
+
 #include "InputDialog.h"
 
 
 class WriteWindow;
+class WriteText;
 class XFileWrite;
 
 // Undo record for text fragment
@@ -182,7 +186,7 @@ protected:
     FXMenuPane* searchmenu = NULL;                        // Search menu
     FXMenuPane* prefsmenu = NULL;                         // Preferences menu
     FXMenuPane* viewmenu = NULL;                          // View menu
-    FXMenuPane* windowmenu = NULL;                        // Window menu
+    FXMenuPane* tabsmenu = NULL;                        // Tabs menu
     FXMenuPane* helpmenu = NULL;                          // Help menu
     FXMenuPane* popupmenu = NULL;                         // Popup menu
     FXHorizontalFrame* undoredoblock = NULL;              // Undo/redo block on status line
@@ -191,25 +195,16 @@ protected:
     FXToolBar* toolbar = NULL;                            // Tool bar
     FXStatusBar* statusbar = NULL;                        // Status bar
     FXFont* font = NULL;                                  // Text window font
-    FXUndoList undolist;                                  // Undo list
     FXRecentFiles mrufiles;                               // Recent files list
-    FXString filename;                                    // File being edited
-    FXTime filetime = 0;                                  // Original modtime of file
-    FXbool filenameset = false;                           // Filename is set
     FXString searchpath;                                  // To search for files
     FXbool stripcr = false;                               // Strip carriage returns
     FXbool linesnum = false;                              // Lines numbering
-    FXbool readonly = false;                              // Text is read only
     InputDialog* printdialog = NULL;
-    Preferences* prefsdialog = NULL;
     FXSearchDialog* searchdialog = NULL;
     FXReplaceDialog* replacedialog = NULL;
     FXbool smoothscroll = false;
-    FXbool fromreg = false;                               // Read window size and position from the regsitry
     FXuint ww = 0;                                        // Window width
     FXuint hh = 0;                                        // Window height
-    FXuint xx = 0;                                        // Window x position
-    FXuint yy = 0;                                        // Window y position
     FXButton* cut = NULL;                                 // Cut button
     FXButton* paste = NULL;                               // Paste button
     FXMenuCommand* cutmc = NULL;                          // Cut menu item
@@ -217,12 +212,38 @@ protected:
 
     FXbool save_win_pos = false;                          // Save window position
 
-protected:
+    struct Document
+    {
+        FXTabItem* tab = NULL;
+        WriteText* text = NULL;
+        FXUndoList undo;
+        FXString filename;
+        FXTime filetime = 0;
+        bool named = false;
+
+        ~Document();
+    };
+
+    FXTabBook* tabbook = NULL;
+    std::vector<std::unique_ptr<Document>> documents;
+    Document* document = NULL;
+    bool showStatusBar = true;
+    bool closing = false;
+    bool checkingFile = false;
+
     void loadConfig();
     void saveConfig();
     FXString unique() const;
-    WriteWindow* findUnused() const;
-    WriteWindow* findWindow(const FXString& file) const;
+    int findDocument(const FXString& file) const;
+    Document& documentForEditor(FXObject* sender) const;
+    void addDocument(const FXString& name, bool readOnly);
+    void selectDocument(int index);
+    void updateStatusBar();
+    void removeDocument(int index);
+    void updateTab(Document& doc);
+    void checkFileChanged();
+    void applyEditorPreferences();
+
     int backwardByContext(int pos) const;
     int forwardByContext(int pos) const;
 
@@ -247,11 +268,20 @@ public:
 
     // File management
     long onCmdNew(FXObject*, FXSelector, void*);
+    long onCmdCloseTab(FXObject*, FXSelector, void*);
+    long onCmdSelectTab(FXObject*, FXSelector, void*);
+    long onCmdCycleTab(FXObject*, FXSelector, void*);
+    long onEditorKeyPress(FXObject*, FXSelector, void*);
+    long onEditorCommand(FXObject*, FXSelector, void*);
+    long onUndoCommand(FXObject*, FXSelector, void*);
     long onCmdOpen(FXObject*, FXSelector, void*);
     long onCmdOpenRecent(FXObject*, FXSelector, void*);
     long onCmdOpenSelected(FXObject*, FXSelector, void*);
     long onCmdSave(FXObject*, FXSelector, void*);
     long onUpdSave(FXObject*, FXSelector, void*);
+    long onUpdDocument(FXObject*, FXSelector, void*);
+    long onCmdStatusBar(FXObject*, FXSelector, void*);
+    long onUpdStatusBar(FXObject*, FXSelector, void*);
     long onCmdSaveAs(FXObject*, FXSelector, void*);
     long onCmdFont(FXObject*, FXSelector, void*);
     long onCmdPrint(FXObject*, FXSelector, void*);
@@ -277,9 +307,11 @@ public:
     // Miscellaneous
     long onUpdOverstrike(FXObject*, FXSelector, void*);
     long onUpdNumRows(FXObject*, FXSelector, void*);
+    long onCmdCursorLine(FXObject*, FXSelector, void*);
+    long onUpdCursorLine(FXObject*, FXSelector, void*);
     long onCmdMorePrefs(FXObject*, FXSelector, void*);
-    long onCmdWindow(FXObject*, FXSelector, void*);
-    long onUpdWindow(FXObject*, FXSelector, void*);
+    long onCmdTabMenu(FXObject*, FXSelector, void*);
+    long onUpdTabMenu(FXObject*, FXSelector, void*);
     long onCmdSearch(FXObject*, FXSelector, void*);
     long onCmdReplace(FXObject*, FXSelector, void*);
     long onCmdSearchSel(FXObject*, FXSelector, void*);
@@ -313,56 +345,18 @@ public:
         ID_OVERSTRIKE,
         ID_PREFERENCES,
         ID_NUM_ROWS,
-        ID_WINDOW_1,
-        ID_WINDOW_2,
-        ID_WINDOW_3,
-        ID_WINDOW_4,
-        ID_WINDOW_5,
-        ID_WINDOW_6,
-        ID_WINDOW_7,
-        ID_WINDOW_8,
-        ID_WINDOW_9,
-        ID_WINDOW_10,
-        ID_WINDOW_11,
-        ID_WINDOW_12,
-        ID_WINDOW_13,
-        ID_WINDOW_14,
-        ID_WINDOW_15,
-        ID_WINDOW_16,
-        ID_WINDOW_17,
-        ID_WINDOW_18,
-        ID_WINDOW_19,
-        ID_WINDOW_20,
-        ID_WINDOW_21,
-        ID_WINDOW_22,
-        ID_WINDOW_23,
-        ID_WINDOW_24,
-        ID_WINDOW_25,
-        ID_WINDOW_26,
-        ID_WINDOW_27,
-        ID_WINDOW_28,
-        ID_WINDOW_29,
-        ID_WINDOW_30,
-        ID_WINDOW_31,
-        ID_WINDOW_32,
-        ID_WINDOW_33,
-        ID_WINDOW_34,
-        ID_WINDOW_35,
-        ID_WINDOW_36,
-        ID_WINDOW_37,
-        ID_WINDOW_38,
-        ID_WINDOW_39,
-        ID_WINDOW_40,
-        ID_WINDOW_41,
-        ID_WINDOW_42,
-        ID_WINDOW_43,
-        ID_WINDOW_44,
-        ID_WINDOW_45,
-        ID_WINDOW_46,
-        ID_WINDOW_47,
-        ID_WINDOW_48,
-        ID_WINDOW_49,
-        ID_WINDOW_50,
+        ID_CURSOR_LINE,
+        ID_SELECT_TAB,
+        ID_TOGGLE_STATUS_BAR,
+        ID_CLOSE_TAB,
+        ID_NEXT_TAB,
+        ID_PREVIOUS_TAB,
+        ID_TAB_1,
+        ID_TAB_50 = ID_TAB_1 + 49,
+        ID_EDITOR_FIRST,
+        ID_EDITOR_LAST = ID_EDITOR_FIRST + FXText::ID_LAST - 1,
+        ID_UNDO_FIRST,
+        ID_UNDO_LAST = ID_UNDO_FIRST + FXUndoList::ID_LAST - 1,
         ID_LAST
     };
 public:
@@ -385,22 +379,10 @@ public:
         return (XFileWrite*)FXMainWindow::getApp();
     }
 
-    // Return this window's filename
+    // Return the active document's filename
     const FXString& getFilename() const
     {
-        return filename;
-    }
-
-    // Change this window's filename
-    void setFilename(const FXString& file)
-    {
-        filename = file;
-    }
-
-    // Has a filename been set or is it a new window
-    FXbool isFilenameSet() const
-    {
-        return filenameset;
+        return document->filename;
     }
 
     // Obtain a pointer on the text widget
@@ -429,7 +411,10 @@ public:
     // Is it modified
     FXbool isModified() const;
 
-    // Load text from file
+    // Open a file in a tab or select its existing tab
+    FXbool openDocument(const FXString& file, bool readOnly);
+
+    // Load text into the active document
     FXbool loadFile(const FXString& file);
 
     // Save text to file
@@ -445,7 +430,5 @@ public:
     virtual ~WriteWindow();
 };
 
-
-typedef FXObjectListOf<WriteWindow>   WriteWindowList;
 
 #endif

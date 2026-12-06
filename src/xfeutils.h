@@ -1,8 +1,7 @@
 #ifndef XFEUTILS_H
 #define XFEUTILS_H
 
-// The functions xf_comparenat(), xf_comparewnat(), comparenat_left(), comparenat_right()
-// comparewnat_left() and comparewnat_right() for natural sort order
+// The functions xf_comparenat(), comparenat_left() and comparenat_right() for natural sort order
 // are adapted from the following software:
 
 /*
@@ -26,10 +25,6 @@
  * 3. This notice may not be removed or altered from any source distribution.
  */
 
-// The convaccents() function and the accents table are adapted from code found here:
-// http://rosettacode.org/wiki/Natural_sorting
-
-
 #include <errno.h>
 #include <unistd.h>
 #include <signal.h>
@@ -39,10 +34,35 @@
 #include <wctype.h>
 #include <sys/statvfs.h>
 #include <vector>
+#include <set>
 #include <sys/wait.h>
 #include <time.h>
 
 #include <fx.h>
+
+
+// Cached collation key for a filename or another naturally sorted text field.
+class FilenameSortKey
+{
+public:
+    void set(const FXString& text, bool ignoreCase);
+    int compare(const FilenameSortKey& other) const;
+
+private:
+    FXString source;
+    FXString key;
+    bool initialized = false;
+    bool folded = false;
+    bool validUtf8 = true;
+    bool startsLowercase = false;
+};
+
+
+// Latest modification or status change time, including subseconds where available.
+FXTime xf_stat_time(const struct stat& info);
+
+// Read a .hidden file and return its timestamp, or zero if unavailable.
+FXTime xf_read_hidden_names(const FXString& pathname, std::set<FXString>& names);
 
 
 // Clear a menu and delete its exclusively owned cascade popup trees.
@@ -283,213 +303,6 @@ static inline int xf_comparenat(const char* a, const char* b, FXbool igncase)
 }
 
 
-// Lookup table of accents and ligatures
-// For comparisons, À is converted to A, é to e, etc.
-static const wchar_t* const accents[] =    /* copied from Perl6 code */
-{
-    L"À", L"A", L"Á", L"A", L"Â", L"A", L"Ã", L"A", L"Ä", L"A", L"Å", L"A", L"à",
-    L"a", L"á", L"a", L"â", L"a", L"ã", L"a", L"ä", L"a", L"å", L"a",
-    L"Ç", L"C", L"ç", L"c", L"È", L"E", L"É", L"E", L"Ê", L"E", L"Ë",
-    L"E", L"è", L"e", L"é", L"e", L"ê", L"e", L"ë", L"e", L"Ì",
-    L"I", L"Í", L"I", L"Î", L"I", L"Ï", L"I", L"ì", L"i", L"í",
-    L"i", L"î", L"i", L"ï", L"i", L"Ò", L"O", L"Ó", L"O", L"Ô",
-    L"O", L"Õ", L"O", L"Ö", L"O", L"Ø", L"O", L"ò", L"o", L"ó", L"o",
-    L"ô", L"o", L"õ", L"o", L"ö", L"o", L"ø", L"o", L"Ñ", L"N", L"ñ", L"n",
-    L"Ù", L"U", L"Ú", L"U", L"Û", L"U", L"Ü", L"U", L"ù", L"u", L"ú", L"u",
-    L"û", L"u", L"ü", L"u", L"Ý", L"Y", L"ÿ", L"y", L"ý", L"y",
-    L"Þ", L"TH", L"þ", L"th", L"Ð", L"TH", L"ð", L"th",
-    L"Æ", L"AE", L"æ", L"ae", L"ß", L"ss",
-    L"ﬄ", L"ffl", L"ﬃ", L"ffi", L"ﬁ", L"fi", L"ﬀ", L"ff", L"ﬂ", L"fl",
-    L"ſ", L"s", L"ʒ", L"z", L"ﬆ", L"st", L"œ", L"oe", /* ... come on ... */
-};
-
-
-// Convert accents and ligatures to Ascii for comparison purpose
-// So when comparing wide chars, À is evaluated as A, é as e, etc.
-static inline wchar_t convaccents(const wchar_t wc, const wchar_t* const* tbl, int len)
-{
-    // Don't convert an Ascii char
-    if (wc < 127)
-    {
-        return wc;
-    }
-
-    wchar_t wr = wc;
-
-    // Search the lookup table
-    // and get the converted char if any
-    for (int n = 0; n < len; n += 2)
-    {
-        if (wc != tbl[n][0])
-        {
-            continue;
-        }
-        else
-        {
-            wr = tbl[n + 1][0];
-            break;
-        }
-    }
-
-    return wr;
-}
-
-
-static inline int comparewnat_right(const wchar_t* wa, const wchar_t* wb)
-{
-    int bias = 0;
-
-    /* The longest run of digits wins.  That aside, the greatest
-     * value wins, but we can't know that it will until we've scanned
-     * both numbers to know that they have the same magnitude, so we
-     * remember it in BIAS. */
-    for ( ; ; wa++, wb++)
-    {
-        if (!iswdigit(*wa) && !iswdigit(*wb))
-        {
-            return bias;
-        }
-        else if (!iswdigit(*wa))
-        {
-            return -1;
-        }
-        else if (!iswdigit(*wb))
-        {
-            return +1;
-        }
-        else if (*wa < *wb)
-        {
-            if (!bias)
-            {
-                bias = -1;
-            }
-        }
-        else if (*wa > *wb)
-        {
-            if (!bias)
-            {
-                bias = +1;
-            }
-        }
-        else if (!*wa && !*wb)
-        {
-            return bias;
-        }
-    }
-
-    return 0;
-}
-
-
-static inline int comparewnat_left(const wchar_t* wa, const wchar_t* wb)
-{
-    /* Compare two left-aligned numbers: the first to have a
-     * different value wins. */
-    for ( ; ; wa++, wb++)
-    {
-        if (!iswdigit(*wa) && !iswdigit(*wb))
-        {
-            return 0;
-        }
-        else if (!iswdigit(*wa))
-        {
-            return -1;
-        }
-        else if (!iswdigit(*wb))
-        {
-            return +1;
-        }
-        else if (*wa < *wb)
-        {
-            return -1;
-        }
-        else if (*wa > *wb)
-        {
-            return +1;
-        }
-    }
-
-    return 0;
-}
-
-
-// Perform natural comparison on wide strings (so foo10 comes after foo2, 0.2foo comes before 10.2foo, etc.)
-static inline int xf_comparewnat(const wchar_t* wa, const wchar_t* wb, int igncase)
-{
-    wint_t ai, bi;
-    wchar_t wca, wcb;
-    int fractional, result;
-
-    ai = bi = 0;
-    while (1)
-    {
-        wca = wa[ai];
-        wcb = wb[bi];
-
-        /* skip over leading spaces or zeros */
-        while (iswspace(wca))
-        {
-            wca = wa[++ai];
-        }
-
-        while (iswspace(wcb))
-        {
-            wcb = wb[++bi];
-        }
-
-        /* convert accents  */
-        wca = convaccents(wca, accents, sizeof(accents) / sizeof(wchar_t*));
-        wcb = convaccents(wcb, accents, sizeof(accents) / sizeof(wchar_t*));
-
-        /* process run of digits */
-        if (iswdigit(wca) && iswdigit(wcb))
-        {
-            fractional = (wca == L'0' || wcb == L'0');
-
-            if (fractional)
-            {
-                if ((result = comparewnat_left(wa + ai, wb + bi)) != 0)
-                {
-                    return result;
-                }
-            }
-            else
-            {
-                if ((result = comparewnat_right(wa + ai, wb + bi)) != 0)
-                {
-                    return result;
-                }
-            }
-        }
-
-        if (!wca && !wcb)
-        {
-            /* The strings compare the same.  Perhaps the caller
-             * will want to call strcmp to break the tie. */
-            return 0;
-        }
-
-        if (igncase)
-        {
-            wca = towlower(wca);
-            wcb = towlower(wcb);
-        }
-
-        if (wca < wcb)
-        {
-            return -1;
-        }
-        else if (wca > wcb)
-        {
-            return +1;
-        }
-
-        ++ai;
-        ++bi;
-    }
-}
-
-
 // To test if two strings are equal (strcmp replacement, thanks to Francesco Abbate)
 static inline int xf_strequal(const char* a, const char* b)
 {
@@ -581,10 +394,17 @@ static inline int xf_statvfs_timeout(const char* filename, FXuint timeout)
 }
 
 
+// Workers use native stat calls so the mount-status dictionaries stay on the GUI thread.
+extern thread_local bool xf_native_stat;
+
 // Replacement of the stat function
 static inline int xf_stat(const char* path, struct stat* buf)
 {
 #if defined(linux)
+    if (xf_native_stat)
+    {
+        return stat(path, buf);
+    }
     static int ret;
 
     // It's a mount point
@@ -618,6 +438,10 @@ static inline int xf_stat(const char* path, struct stat* buf)
 static inline int xf_lstat(const char* path, struct stat* buf)
 {
 #if defined(linux)
+    if (xf_native_stat)
+    {
+        return lstat(path, buf);
+    }
     static int ret;
 
     // It's a mount point

@@ -11,7 +11,7 @@ class XFileWrite : public FXApp
 {
     FXDECLARE(XFileWrite)
 public:
-    WriteWindowList windowlist;              // Window list
+    WriteWindow* window = NULL;              // Editor window
 private:
     XFileWrite()
     {

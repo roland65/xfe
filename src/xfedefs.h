@@ -211,6 +211,14 @@ enum
 #define NMAX_COPY_SPEED   20
 #endif
 
+// On-disk thumbnail cache limits
+#ifndef THUMBNAIL_CACHE_MAX_BYTES
+#define THUMBNAIL_CACHE_MAX_BYTES    (128ULL * 1024 * 1024)
+#endif
+#ifndef THUMBNAIL_CACHE_MAX_ENTRIES
+#define THUMBNAIL_CACHE_MAX_ENTRIES  8192
+#endif
+
 // Time interval to check for MTP devices (ms)
 #ifndef MTP_CHECK_INTERVAL
 #define MTP_CHECK_INTERVAL    1000

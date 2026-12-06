@@ -3,6 +3,10 @@
 #include "config.h"
 #include "i18n.h"
 
+#include <chrono>
+#include <condition_variable>
+#include <exception>
+#include <mutex>
 #include <fcntl.h>
 #include <utime.h>
 #if defined(linux)
@@ -41,82 +45,308 @@
 extern FXMainWindow* mainWindow;
 
 
-// Compute source size recursively (same algorithm as pathsize() function)
-FXulong computeSourceSize(File* f, FXApp* app, const char* path, FXuint* nbfiles, FXuint* nbsubdirs,
-                          FXulong* totalsize, FXButton* cancelButton, FXbool* cancelled)
+// One worker per active transfer. FOX widgets are accessed only by the GUI thread.
+class File::Worker : public FXThread
 {
-    struct stat statbuf;
-    struct dirent* dirp;
-    DIR* dp;
-    FXulong dsize;
-    int ret;
+public:
+    explicit Worker(const std::function<int()>& operation) : task(operation) {}
 
-    ret = xf_lstat(path, &statbuf);
-    if (ret < 0)
+    bool openChannel()
     {
-        return 0;
-    }
-
-    dsize = (FXulong)statbuf.st_size;
-    (*totalsize) += dsize;
-    (*nbfiles)++;
-
-    // Not a directory
-    if (!S_ISDIR(statbuf.st_mode))
-    {
-        return dsize;
-    }
-
-    // Give cancel button an opportunity to be clicked
-    if (cancelButton)
-    {
-        app->runModalWhileEvents(cancelButton);
-    }
-
-    // Repaint application
-    if (app != NULL)
-    {
-        app->repaint();
-    }
-
-    if (*cancelled)
-    {
-        return 0;
-    }
-
-    // Directory
-    (*nbsubdirs)++;
-
-    if ((dp = opendir(path)) == NULL)
-    {
-        return 0;
-    }
-
-    while ((dirp = readdir(dp)))
-    {
-        if (xf_strequal(dirp->d_name, ".") || xf_strequal(dirp->d_name, ".."))
+        if (pipe(channel) != 0)
         {
-            continue;
+            return false;
         }
-        FXString child = path;
-        if (child.empty() || child[child.length() - 1] != '/')
-        {
-            child += '/';
-        }
-        child += dirp->d_name;
-
-        // Recursive call
-        dsize += computeSourceSize(f, app, child.text(), nbfiles, nbsubdirs, totalsize, cancelButton, cancelled);
+        return fcntl(channel[0], F_SETFD, FD_CLOEXEC) != -1 &&
+               fcntl(channel[1], F_SETFD, FD_CLOEXEC) != -1 &&
+               fcntl(channel[0], F_SETFL, O_NONBLOCK) != -1;
     }
 
-    if (closedir(dp) < 0)
+    void notifyGui() const
     {
-        fprintf(stderr, _("Error: Can't close folder %s\n"), path);
+        const char signal = 0;
+        while (write(channel[1], &signal, 1) < 0 && errno == EINTR)
+        {
+        }
     }
 
-    f->setTotalSourceSize(*totalsize);
+    ~Worker() override
+    {
+        if (channel[0] >= 0)
+        {
+            ::close(channel[0]);
+            ::close(channel[1]);
+        }
+    }
 
-    return dsize;
+    FXint run() override
+    {
+        xf_native_stat = true;
+        try
+        {
+            result = task();
+        }
+        catch (...)
+        {
+            failure = std::current_exception();
+        }
+        finished.store(true);
+        notifyGui();
+        return 0;
+    }
+
+    const std::function<int()>& task;
+    int channel[2] = {-1, -1};
+    std::mutex mutex;
+    std::condition_variable wake;
+    std::function<void()> guiAction;
+    std::exception_ptr guiFailure;
+    std::exception_ptr failure;
+    bool waitingForGui = false;
+    bool paused = false;
+    std::atomic<bool> finished{false};
+    FXuint guiFinished = 0;
+    int result = 0;
+};
+
+
+File* File::activeTransfer = NULL;
+
+
+int File::runWorker(const std::function<int()>& operation)
+{
+    if (cancelled || transferInProgress())
+    {
+        return false;
+    }
+
+    // Capture GUI-owned settings before starting the thread.
+    preserveDateWarning = getApp()->reg().readUnsignedEntry("OPTIONS", "preserve_date_warn", true);
+    overwriteTimeFormat = getApp()->reg().readStringEntry("SETTINGS", "time_format", DEFAULT_TIME_FORMAT);
+
+    Worker task(operation);
+    if (!task.openChannel() || !getApp()->addInput(task.channel[0], INPUT_READ, this, ID_WORKER_READY))
+    {
+        showTransferError(_("Unable to start the file operation."));
+        cancelled = true;
+        return false;
+    }
+
+    worker = &task;
+    if (!task.start())
+    {
+        worker = NULL;
+        getApp()->removeInput(task.channel[0], INPUT_READ);
+        showTransferError(_("Unable to start the file operation."));
+        cancelled = true;
+        return false;
+    }
+
+    if (pauseButton)
+    {
+        pauseButton->enable();
+    }
+    // Keep dispatching normal UI events. The caller owns the batch until this worker joins.
+    activeTransfer = this;
+    getApp()->runUntil(task.guiFinished);
+    getApp()->removeInput(task.channel[0], INPUT_READ);
+    if (!task.finished)
+    {
+        // A modal loop can be stopped during application shutdown.
+        onCmdCancel(NULL, 0, NULL);
+        while (!task.finished)
+        {
+            onWorkerReady(NULL, 0, NULL);
+            FXThread::sleep(20000000);
+        }
+    }
+    task.join();
+    activeTransfer = NULL;
+    worker = NULL;
+    if (pauseButton)
+    {
+        pauseButton->setText(_("&Pause"));
+        pauseButton->disable();
+    }
+
+    if (task.failure)
+    {
+        forceTimeout();
+        MessageBox::error(ownerwin, BOX_OK, _("Error"), _("The file operation could not be completed."));
+        cancelled = true;
+        return false;
+    }
+    return task.result;
+}
+
+
+void File::onGui(const std::function<void()>& action)
+{
+    if (!worker || FXThread::self() != worker)
+    {
+        action();
+        return;
+    }
+
+    std::unique_lock<std::mutex> lock(worker->mutex);
+    worker->guiAction = action;
+    worker->waitingForGui = true;
+    worker->notifyGui();
+    worker->wake.wait(lock, [this] { return !worker->waitingForGui; });
+    if (worker->guiFailure)
+    {
+        std::rethrow_exception(worker->guiFailure);
+    }
+}
+
+
+long File::onWorkerReady(FXObject*, FXSelector, void*)
+{
+    char signals[16];
+    while (read(worker->channel[0], signals, sizeof(signals)) < 0 && errno == EINTR)
+    {
+    }
+    if (worker->finished)
+    {
+        worker->guiFinished = 1;
+        return 1;
+    }
+
+    std::function<void()> action;
+    {
+        std::lock_guard<std::mutex> lock(worker->mutex);
+        action.swap(worker->guiAction);
+    }
+    if (action)
+    {
+        std::exception_ptr failure;
+        try
+        {
+            action();
+        }
+        catch (...)
+        {
+            failure = std::current_exception();
+        }
+        std::lock_guard<std::mutex> lock(worker->mutex);
+        worker->guiFailure = failure;
+        worker->waitingForGui = false;
+        worker->wake.notify_one();
+    }
+
+    return 1;
+}
+
+
+bool File::checkpoint()
+{
+    std::unique_lock<std::mutex> lock(worker->mutex);
+    worker->wake.wait(lock, [this] { return !worker->paused || cancelled; });
+    return !cancelled;
+}
+
+
+void File::setTransferLabels(const FXString& source, const FXString& target, bool multiline)
+{
+    onGui([&] {
+        if (uplabel)
+        {
+            uplabel->setText(multiline ? xf_multilines(source, MAX_MESSAGE_LENGTH) :
+                                        xf_truncline(source, MAX_MESSAGE_LENGTH));
+        }
+        if (downlabel)
+        {
+            downlabel->setText(multiline ? xf_multilines(target, MAX_MESSAGE_LENGTH) :
+                                          xf_truncline(target, MAX_MESSAGE_LENGTH));
+        }
+    });
+}
+
+
+void File::startCopyProgress(const FXString& size, FXulong bytes)
+{
+    onGui([&] {
+        copyspeedSourcesize = bytes;
+        copyspeedHsourcesize = size;
+        copyProgressStarted = true;
+        if ((!worker || !worker->paused) && !getApp()->hasTimeout(this, ID_COPYSPEED))
+        {
+            getApp()->addTimeout(this, ID_COPYSPEED, COPYSPEED_DELAY);
+        }
+    });
+}
+
+
+void File::showTransferError(const FXString& message)
+{
+    onGui([&] {
+        if (!cancelled)
+        {
+            forceTimeout();
+            MessageBox::error(ownerwin, BOX_OK, _("Error"), "%s", message.text());
+        }
+    });
+}
+
+
+FXuint File::askTransferError(const FXString& message)
+{
+    FXuint answer = BOX_CLICKED_CANCEL;
+    onGui([&] {
+        if (!cancelled)
+        {
+            forceTimeout();
+            mbox->setText(message);
+            answer = mbox->execute(PLACEMENT_OWNER);
+            restartTimeout();
+        }
+    });
+    return answer;
+}
+
+
+FXulong File::measureSource(const char* path, FXulong* progress)
+{
+    if (!checkpoint())
+    {
+        return 0;
+    }
+    struct stat info;
+    if (xf_lstat(path, &info) != 0)
+    {
+        return 0;
+    }
+
+    FXulong total = info.st_size;
+    if (progress)
+    {
+        *progress += total;
+        totalsourcesize = *progress;
+    }
+    if (!S_ISDIR(info.st_mode))
+    {
+        return total;
+    }
+
+    DIR* dir = opendir(path);
+    if (dir)
+    {
+        while (checkpoint())
+        {
+            struct dirent* entry = readdir(dir);
+            if (!entry)
+            {
+                break;
+            }
+            if (strcmp(entry->d_name, ".") && strcmp(entry->d_name, ".."))
+            {
+                FXString child = FXString(path) + PATHSEPSTRING + entry->d_name;
+                total += measureSource(child.text(), progress);
+            }
+        }
+        closedir(dir);
+    }
+    return total;
 }
 
 
@@ -124,6 +354,10 @@ FXulong computeSourceSize(File* f, FXApp* app, const char* path, FXuint* nbfiles
 FXDEFMAP(File) FileMap[] =
 {
     FXMAPFUNC(SEL_COMMAND, File::ID_CANCEL_BUTTON, File::onCmdCancel),
+    FXMAPFUNC(SEL_CLOSE, 0, File::onProgressClose),
+    FXMAPFUNC(SEL_COMMAND, DialogBox::ID_CANCEL, File::onProgressClose),
+    FXMAPFUNC(SEL_COMMAND, File::ID_PAUSE_BUTTON, File::onCmdPause),
+    FXMAPFUNC(SEL_IO_READ, File::ID_WORKER_READY, File::onWorkerReady),
     FXMAPFUNC(SEL_TIMEOUT, File::ID_PROGRESSBAR, File::onTimeout),
     FXMAPFUNC(SEL_TIMEOUT, File::ID_SOURCESIZE, File::onSourceSizeRefresh),
     FXMAPFUNC(SEL_TIMEOUT, File::ID_COPYSPEED, File::onCopySpeed),
@@ -134,21 +368,70 @@ FXDEFMAP(File) FileMap[] =
 FXIMPLEMENT(File, DialogBox, FileMap, ARRAYNUMBER(FileMap))
 
 
+// A free-standing top-level window can be minimized independently.
+class TransferProgress : public DialogBox
+{
+    FXDECLARE(TransferProgress)
+
+    File* transfer = NULL;
+
+protected:
+    TransferProgress() {}
+
+public:
+    TransferProgress(FXApp* app, const FXString& title, File* file) :
+        DialogBox(app, title, DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MINIMIZE | DECOR_CLOSE),
+        transfer(file)
+    {
+    }
+
+    long onCancel(FXObject* sender, FXSelector sel, void* ptr)
+    {
+        return transfer->onCmdCancel(sender, sel, ptr);
+    }
+};
+
+
+FXDEFMAP(TransferProgress) TransferProgressMap[] =
+{
+    FXMAPFUNC(SEL_CLOSE, 0, TransferProgress::onCancel),
+    FXMAPFUNC(SEL_COMMAND, DialogBox::ID_CANCEL, TransferProgress::onCancel),
+};
+
+FXIMPLEMENT(TransferProgress, DialogBox, TransferProgressMap, ARRAYNUMBER(TransferProgressMap))
+
+
 // Construct object
 File::File(FXWindow* owner, FXString title, const FXuint operation, const FXuint num) :
 DialogBox(owner, title, DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE)
 {
+    const bool separateProgress = operation == COPY || operation == MOVE || operation == DELETE;
+    if (separateProgress)
+    {
+        progressWindow = new TransferProgress(getApp(), title, this);
+    }
+
     // Progress window
-    FXPacker* buttons = new FXPacker(this, LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X, 0, 0, 10, 10,
+    FXPacker* buttons = new FXPacker(progressWindow, LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X, 0, 0, 10, 10,
                                      PROGRESSDIALOG_WIDTH, PROGRESSDIALOG_WIDTH, 5, 5);
-    FXVerticalFrame* contents = new FXVerticalFrame(this, LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
+    FXVerticalFrame* contents = new FXVerticalFrame(progressWindow, LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
+
+    // Pause and cancel are owned by the progress dialog's GUI thread.
+    FXComposite* controls = buttons;
+    if (separateProgress)
+    {
+        controls = new FXHorizontalFrame(buttons, LAYOUT_CENTER_X | PACK_UNIFORM_WIDTH);
+        pauseButton = new FXButton(controls, _("&Pause"), NULL, this, ID_PAUSE_BUTTON, FRAME_GROOVE,
+                                   0, 0, 0, 0, 20, 20);
+        pauseButton->disable();
+    }
 
     // Cancel Button
 #if defined(linux)
     if (operation != MOUNT && operation != UNMOUNT)
 #endif
     {
-        cancelButton = new FXButton(buttons, _("&Cancel"), NULL, this, File::ID_CANCEL_BUTTON, FRAME_GROOVE |
+        cancelButton = new FXButton(controls, _("&Cancel"), NULL, this, File::ID_CANCEL_BUTTON, FRAME_GROOVE |
                                     LAYOUT_CENTER_X, 0, 0, 0, 0, 20, 20);
         cancelButton->setFocus();
         cancelButton->addHotKey(KEY_Escape);        
@@ -339,11 +622,6 @@ DialogBox(owner, title, DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE)
     // Total data size
     totalsourcesize = 0;
 
-    // Refresh source size label
-    if (op == COPY || op == MOVE)
-    {
-        getApp()->addTimeout(this, File::ID_SOURCESIZE, SOURCESIZE_REFRESH_DELAY);
-    }
 }
 
 
@@ -359,6 +637,10 @@ File::~File()
 
     delete progressbar;
     delete mbox;
+    if (progressWindow != this)
+    {
+        delete progressWindow;
+    }
 }
 
 
@@ -366,6 +648,10 @@ File::~File()
 void File::create()
 {
     DialogBox::create();
+    if (progressWindow != this)
+    {
+        progressWindow->create();
+    }
 }
 
 
@@ -373,7 +659,10 @@ void File::create()
 void File::forceTimeout(void)
 {
     getApp()->removeTimeout(this, File::ID_PROGRESSBAR);
-    hide();
+    if (progressWindow == this || !progressWindow->isMinimized())
+    {
+        progressWindow->hide();
+    }
     getApp()->forceRefresh();
     getApp()->flush();
 }
@@ -382,7 +671,10 @@ void File::forceTimeout(void)
 // Restart timeout for progress dialog  (used after closing confirmation or error dialogs)
 void File::restartTimeout(void)
 {
-    getApp()->addTimeout(this, File::ID_PROGRESSBAR, SHOW_PROGRESSBAR_DELAY);
+    if (progressWindow == this || (!progressWindow->shown() && !progressWindow->isMinimized()))
+    {
+        getApp()->addTimeout(this, File::ID_PROGRESSBAR, SHOW_PROGRESSBAR_DELAY);
+    }
 }
 
 
@@ -447,7 +739,9 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
     }
 
     // Read time format
-    FXString timeformat = getApp()->reg().readStringEntry("SETTINGS", "time_format", DEFAULT_TIME_FORMAT);
+    const bool threaded = worker && FXThread::self() == worker;
+    FXString timeformat = threaded ? overwriteTimeFormat :
+                          getApp()->reg().readStringEntry("SETTINGS", "time_format", DEFAULT_TIME_FORMAT);
 
     // Get the size and mtime of the source and target
     struct stat linfo;
@@ -456,7 +750,7 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
     if (xf_lstat(srcpath.text(), &linfo) == 0)
     {
         statsrc = true;
-        srcmtime = FXSystem::time(timeformat.text(), linfo.st_mtime);
+        onGui([&] { srcmtime = FXSystem::time(timeformat.text(), linfo.st_mtime); });
         char buf[MAXPATHLEN];
         if (S_ISDIR(linfo.st_mode)) // Folder
         {
@@ -464,7 +758,8 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
             FXuint nbfiles = 0, nbsubfolders = 0;
             FXulong totalsize = 0;
             FXbool readsuccess = true;
-            dirsize = xf_pathsize(srcpath.text(), &nbfiles, &nbsubfolders, &totalsize, &readsuccess);
+            dirsize = threaded ? measureSource(srcpath.text()) :
+                      xf_pathsize(srcpath.text(), &nbfiles, &nbsubfolders, &totalsize, &readsuccess);
 
 #if __WORDSIZE == 64
             snprintf(buf, sizeof(buf), "%lu", dirsize);
@@ -485,7 +780,7 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
     if (xf_lstat(tgtpath.text(), &linfo) == 0)
     {
         stattgt = true;
-        tgtmtime = FXSystem::time(timeformat.text(), linfo.st_mtime);
+        onGui([&] { tgtmtime = FXSystem::time(timeformat.text(), linfo.st_mtime); });
         char buf[64];
         if (S_ISDIR(linfo.st_mode)) // Folder
         {
@@ -493,7 +788,8 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
             FXuint nbfiles = 0, nbsubfolders = 0;
             FXulong totalsize = 0;
             FXbool readsuccess = true;
-            dirsize = xf_pathsize(tgtpath.text(), &nbfiles, &nbsubfolders, &totalsize, &readsuccess);
+            dirsize = threaded ? measureSource(tgtpath.text()) :
+                      xf_pathsize(tgtpath.text(), &nbfiles, &nbsubfolders, &totalsize, &readsuccess);
 
 #if __WORDSIZE == 64
             snprintf(buf, sizeof(buf), "%lu", dirsize);
@@ -512,41 +808,174 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
         tgtsize = xf_humansize(buf);
     }
 
-    // Overwrite dialog
-    OverwriteBox* dlg;
-    if (statsrc && stattgt)
-    {
-        if (numsel == 1)
+    FXuint answer = 0;
+    onGui([&] {
+        if (cancelled)
         {
-            dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, srcsize, srcmtime, tgtsize, tgtmtime,
-                                   OVWBOX_SINGLE_FILE);
+            return;
+        }
+        if (threaded)
+        {
+            forceTimeout();
+        }
+        // Overwrite dialog
+        OverwriteBox* dlg;
+        if (statsrc && stattgt)
+        {
+            if (numsel == 1)
+            {
+                dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, srcsize, srcmtime, tgtsize, tgtmtime,
+                                       OVWBOX_SINGLE_FILE);
+            }
+            else
+            {
+                dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, srcsize, srcmtime, tgtsize, tgtmtime);
+            }
         }
         else
         {
-            dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, srcsize, srcmtime, tgtsize, tgtmtime);
+            if (numsel == 1)
+            {
+                dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, OVWBOX_SINGLE_FILE);
+            }
+            else
+            {
+                dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg);
+            }
         }
+
+        answer = dlg->execute(PLACEMENT_OWNER);
+        delete dlg;
+
+        if (restart_timeout)
+        {
+            restartTimeout();
+        }
+
+    });
+
+    return answer;
+}
+
+
+File::Destination File::identifyDestination(const FXString& path, const struct stat& info, bool followLinks)
+{
+    Destination destination;
+    destination.path = path;
+    destination.device = info.st_dev;
+    destination.inode = info.st_ino;
+    destination.followLinks = followLinks;
+    return destination;
+}
+
+
+bool File::destinationFailed(const FXString& path, int error)
+{
+    const bool removed = error == ENOENT || error == ENOTDIR;
+    if (copyingForMove || op != COPY)
+    {
+        if (removed)
+            destinationError.format(_("Move stopped because the destination was removed or replaced: %s"), path.text());
+        else
+            destinationError.format(_("Move stopped because the destination could not be checked: %s (%s)"),
+                                    path.text(), strerror(error));
     }
     else
     {
-        if (numsel == 1)
-        {
-            dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg, OVWBOX_SINGLE_FILE);
-        }
+        if (removed)
+            destinationError.format(_("Copy stopped because the destination was removed or replaced: %s"), path.text());
         else
-        {
-            dlg = new OverwriteBox(ownerwin, _("Confirm Overwrite"), msg);
-        }
+            destinationError.format(_("Copy stopped because the destination could not be checked: %s (%s)"),
+                                    path.text(), strerror(error));
     }
 
-    FXuint answer = dlg->execute(PLACEMENT_OWNER);
-    delete dlg;
+    cancelled = true;
+    return false;
+}
 
-    if (restart_timeout)
+
+bool File::checkDestination(const Destination& destination)
+{
+    if (destination.path.empty())
     {
-        restartTimeout();
+        return true;
     }
 
-    return answer;
+    struct stat info;
+    int result = destination.followLinks ? ::stat(destination.path.text(), &info) :
+                                          ::lstat(destination.path.text(), &info);
+    if (result != 0)
+    {
+        return destinationFailed(destination.path, errno);
+    }
+    if (info.st_dev != destination.device || info.st_ino != destination.inode)
+    {
+        return destinationFailed(destination.path, ENOENT);
+    }
+    return true;
+}
+
+
+bool File::checkBatchDestination(const FXString& target)
+{
+    if (batchDestination.path.empty())
+    {
+        return true;
+    }
+
+    const FXString path = FXPath::absolute(target);
+    if (path == batchDestination.path || FXPath::directory(path) == batchDestination.path)
+    {
+        return checkDestination(batchDestination);
+    }
+    return true;
+}
+
+
+bool File::captureDestinationDirectory(const FXString& path, Destination& destination)
+{
+    struct stat info;
+    if (::stat(path.text(), &info) != 0)
+    {
+        return destinationFailed(path, errno);
+    }
+    if (!S_ISDIR(info.st_mode))
+    {
+        return destinationFailed(path, ENOTDIR);
+    }
+    destination = identifyDestination(path, info, true);
+    return true;
+}
+
+
+bool File::checkMovedEntry(const FXString& source)
+{
+    if (!deletingMovedSource)
+    {
+        return true;
+    }
+
+    const auto entry = movedEntries.find(source);
+    return entry != movedEntries.end() && checkDestination(entry->second);
+}
+
+
+void File::warnTransferInProgress(FXWindow* owner)
+{
+    MessageBox box(owner->getShell(), _("File Operation in Progress"),
+                   _("A file operation is already running. Wait for it to finish, or cancel it before starting another."),
+                   bigwarningicon, BOX_OK | DECOR_TITLE | DECOR_BORDER);
+    box.execute(PLACEMENT_OWNER);
+}
+
+
+void File::warnTransferCancelled(const FXString& message)
+{
+    forceTimeout();
+    const FXString& warning = destinationError.empty() ? message : destinationError;
+    FXWindow* owner = mainWindow ? mainWindow : ownerwin->getShell();
+    MessageBox box(owner, _("Warning"), warning, bigwarningicon, BOX_OK | DECOR_TITLE | DECOR_BORDER);
+    box.execute(PLACEMENT_OWNER);
 }
 
 
@@ -555,7 +984,8 @@ FXuint File::getOverwriteAnswer(FXString srcpath, FXString tgtpath, FXbool resta
 // Return -1 to prevent displaying an error message in the calling function
 // Return -2 when an error has occurred during the copy
 int File::copyfile(const FXString& source, const FXString& target, const FXString& hsourcesize,
-                   const FXulong sourcesize, const FXulong tstart, const FXbool preserve_date)
+                   const FXulong sourcesize, const FXulong tstart, const FXbool preserve_date,
+                   const Destination& parent)
 {
     FXString destfile;
     FXuchar buffer[BUFFER_COPY_SIZE];
@@ -564,12 +994,12 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
     FXlong nread, nwritten;
     int src, dst;
     int ok = false;
-    
-    FXbool warn = getApp()->reg().readUnsignedEntry("OPTIONS", "preserve_date_warn", true);
+    Destination output;
 
-    // Needed by onCopySpeed()
-    copyspeedSourcesize = sourcesize;
-    copyspeedHsourcesize = hsourcesize;
+    FXbool warn = preserveDateWarning;
+
+    setTransferLabels(_("Source: ") + source, _("Target: ") + target);
+    startCopyProgress(hsourcesize, sourcesize);
 
     if ((src = ::open(source.text(), O_RDONLY)) >= 0)
     {
@@ -588,67 +1018,41 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
             // File is on an MTP mount
             if (destfile.contains("mtp:host="))
             {
-                // Force timeout checking for progress dialog
-                checkProgressBarTimeout();
-
                 // Update read data size
                 if (xf_lstat(source.text(), &info) == 0)
                 {
                     totaldataread += (FXulong)info.st_size;
                 }
 
-                // Start copy speed timeout if not already done
-                if (!getApp()->hasTimeout(this, File::ID_COPYSPEED))
-                {
-                    getApp()->addTimeout(this, File::ID_COPYSPEED, COPYSPEED_DELAY);
-                }
-
-                if (progressbar)
-                {
-                    // Percentage
-                    int pct = (sourcesize == 0 ? 0 : (100.0 * totaldataread) / sourcesize);
-                    progressbar->setProgress(pct);
-                }
-
-                // Give cancel button an opportunity to be clicked
-                if (cancelButton)
-                {
-                    getApp()->runModalWhileEvents(cancelButton);
-                }
-
-                // Set labels for progress dialog
-                FXString label = _("Source: ") + source;
-                if (uplabel)
-                {
-                    uplabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                label = _("Target: ") + target;
-                if (downlabel)
-                {
-                    downlabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                getApp()->repaint();
-
                 // If cancel button was clicked, close files and return
-                if (cancelled)
+                if (!checkpoint())
                 {
                     ::close(src);
 
                     return false;
                 }
 
+                if (!checkDestination(parent))
+                {
+                    ::close(src);
+                    return false;
+                }
+
                 // Copy using gio command (regular copy does not work on MTP mounts)
                 FXString cmd = "gio copy " + xf_quote(source) + " " + xf_quote(destfile);
                 FXString ret = xf_getcommandoutput(cmd);
+                if (!checkDestination(parent))
+                {
+                    ::close(src);
+                    return false;
+                }
 
                 // An error has occurred
                 if (ret != "")
                 {
-                    forceTimeout();
                     FXString str;
                     str.format(_("Can't copy file %s: %s"), target.text(), ret.text());
-                    mbox->setText(str);
-                    FXuint answer = mbox->execute(PLACEMENT_OWNER);
+                    FXuint answer = askTransferError(str);
                     if (answer == BOX_CLICKED_CANCEL)
                     {
                         cancelled = true;
@@ -670,27 +1074,43 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
             // File is on a regular file system
             else
             {
-                // Start copy speed timeout if not already done
-                if (!getApp()->hasTimeout(this, File::ID_COPYSPEED))
+                if (!checkpoint() || !checkDestination(parent))
                 {
-                    getApp()->addTimeout(this, File::ID_COPYSPEED, COPYSPEED_DELAY);
+                    ::close(src);
+                    return false;
                 }
 
                 // Copy file block by block
                 if ((dst = ::open(destfile.text(), O_WRONLY | O_CREAT | O_TRUNC, info.st_mode)) >= 0)
                 {
+                    struct stat outputInfo;
+                    if (fstat(dst, &outputInfo) != 0)
+                    {
+                        destinationFailed(destfile, errno);
+                        ::close(dst);
+                        ::close(src);
+                        return false;
+                    }
+                    output = identifyDestination(destfile, outputInfo, true);
+                    using Clock = std::chrono::steady_clock;
+                    auto nextCheck = Clock::now();
+
                     int error = false;
 
                     while (1)
                     {
+                        if (!checkpoint())
+                        {
+                            ::close(dst);
+                            ::close(src);
+                            return false;
+                        }
                         errno = 0;
                         nread = File::fullread(src, buffer, sizeof(buffer));
 
                         int errcode = errno;
                         if (nread < 0)
                         {
-                            forceTimeout();
-
                             FXString str;
                             if (errcode)
                             {
@@ -700,10 +1120,7 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                             {
                                 str.format(_("Can't copy file %s"), target.text());
                             }
-                            mbox->setText(str);
-                            FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                            restartTimeout();
+                            FXuint answer = askTransferError(str);
                             if (answer == BOX_CLICKED_CANCEL)
                             {
                                 ::close(dst);
@@ -715,6 +1132,7 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                             else
                             {
                                 error = true; // An error has occurred
+                                break;
                             }
                         }
                         if (nread == 0)
@@ -722,50 +1140,40 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                             break;
                         }
 
-                        // Set percentage value for progress dialog
-                        totaldataread += nread;
-
-                        if (progressbar)
-                        {
-                            // Percentage
-                            int pct = (sourcesize == 0 ? 0 : (100.0 * totaldataread) / sourcesize);
-                            progressbar->setProgress(pct);
-                        }
-
-                        // Give cancel button an opportunity to be clicked
-                        if (cancelButton)
-                        {
-                            getApp()->runModalWhileEvents(cancelButton);
-                        }
-
-                        // Set labels for progress dialog
-                        FXString label = _("Source: ") + source;
-                        if (uplabel)
-                        {
-                            uplabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                        }
-                        label = _("Target: ") + target;
-                        if (downlabel)
-                        {
-                            downlabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                        }
-                        getApp()->repaint();
-
                         // If cancel button was clicked, close files and return
-                        if (cancelled)
+                        if (!checkpoint())
                         {
                             ::close(dst);
                             ::close(src);
 
                             return false;
                         }
+                        const auto now = Clock::now();
+                        if (now >= nextCheck)
+                        {
+                            if (!checkDestination(parent) || !checkDestination(output))
+                            {
+                                ::close(dst);
+                                ::close(src);
+                                return false;
+                            }
+                            nextCheck = now + std::chrono::milliseconds(250);
+                        }
                         errno = 0;
                         nwritten = File::fullwrite(dst, buffer, nread);
                         errcode = errno;
+                        if (nwritten >= 0)
+                        {
+                            totaldataread += nwritten;
+                        }
                         if (nwritten < 0)
                         {
-                            forceTimeout();
-
+                            if (!checkDestination(parent) || !checkDestination(output))
+                            {
+                                ::close(dst);
+                                ::close(src);
+                                return false;
+                            }
                             FXString str;
                             if (errcode)
                             {
@@ -775,10 +1183,7 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                             {
                                 str.format(_("Can't copy file %s"), target.text());
                             }
-                            mbox->setText(str);
-                            FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                            restartTimeout();
+                            FXuint answer = askTransferError(str);
                             if (answer == BOX_CLICKED_CANCEL)
                             {
                                 ::close(dst);
@@ -805,6 +1210,12 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                         ok = true;
                     }
 
+                    if (!checkDestination(parent) || !checkDestination(output))
+                    {
+                        ::close(dst);
+                        ::close(src);
+                        return false;
+                    }
                     ::close(dst);
 
                     // Keep original date if asked
@@ -817,8 +1228,6 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                         int errcode = errno;
                         if (warn && rc)
                         {
-                            forceTimeout();
-
                             FXString str;
                             if (errcode)
                             {
@@ -829,10 +1238,7 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                             {
                                 str.format(_("Can't preserve date when copying file %s"), target.text());
                             }
-                            mbox->setText(str);
-                            FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                            restartTimeout();
+                            FXuint answer = askTransferError(str);
                             if (answer == BOX_CLICKED_CANCEL)
                             {
                                 ::close(src);
@@ -863,7 +1269,6 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
     // File cannot be opened
     else
     {
-        forceTimeout();
         int errcode = errno;
 
         FXString str;
@@ -875,10 +1280,7 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
         {
             str.format(_("Can't copy file %s"), target.text());
         }
-        mbox->setText(str);
-        FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-        restartTimeout();
+        FXuint answer = askTransferError(str);
         if (answer == BOX_CLICKED_CANCEL)
         {
             cancelled = true;
@@ -889,6 +1291,30 @@ int File::copyfile(const FXString& source, const FXString& target, const FXStrin
                         // in the calling function
     }
 
+    if (!checkDestination(parent))
+    {
+        return false;
+    }
+    if (ok == true)
+    {
+        if (output.path.empty())
+        {
+            struct stat outputInfo;
+            if (::stat(destfile.text(), &outputInfo) != 0)
+            {
+                return destinationFailed(destfile, errno);
+            }
+            output = identifyDestination(destfile, outputInfo, true);
+        }
+        if (!checkDestination(output))
+        {
+            return false;
+        }
+        if (copyingForMove)
+        {
+            movedEntries[source] = output;
+        }
+    }
     return ok;
 }
 
@@ -904,8 +1330,9 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
     inodelist* in, inode;
     FXString destfile, oldchild, newchild;
 
-    FXbool warn = getApp()->reg().readUnsignedEntry("OPTIONS", "preserve_date_warn", true);
+    FXbool warn = preserveDateWarning;
 
+    setTransferLabels(_("Source: ") + source, _("Target: ") + target);
     // Destination file
     destfile = target;
 
@@ -914,7 +1341,7 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
     {
         if (in->st_ino == parentinfo.st_ino)
         {
-            return true;
+            return copyingForMove ? false : true;
         }
     }
 
@@ -924,11 +1351,16 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
         return false;
     }
 
-    // Can we stat it
-    if ((xf_lstat(destfile.text(), &linfo) != 0) || !S_ISDIR(linfo.st_mode))
+    if (::lstat(destfile.text(), &linfo) != 0)
+    {
+        return destinationFailed(destfile, errno);
+    }
+    if (!S_ISDIR(linfo.st_mode))
     {
         return false;
     }
+
+    const Destination output = identifyDestination(destfile, linfo);
 
     // Try open directory to copy
     dirp = opendir(source.text());
@@ -959,12 +1391,12 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
                 newchild.append(PATHSEP);
             }
             newchild.append(dp->d_name);
-            int result = copyrec(oldchild, newchild, hsourcesize, sourcesize, tstart, &inode, preserve_date);
+            int result = copyrec(oldchild, newchild, hsourcesize, sourcesize, tstart, &inode, preserve_date, output);
             if (result != true)
             {
                 copyerror = true;
                 // If the cancel button was pressed
-                if (cancelled)
+                if (!checkpoint())
                 {
                     closedir(dirp);
                     return false;
@@ -981,11 +1413,7 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
                     {
                         str.format(_("Can't copy file %s : Permission denied"), oldchild.text());
                     }
-                    forceTimeout();
-                    mbox->setText(str);
-                    FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                    restartTimeout();
+                    FXuint answer = askTransferError(str);
                     if (answer == BOX_CLICKED_CANCEL)
                     {
                         closedir(dirp);
@@ -1000,6 +1428,11 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
     // Close directory
     closedir(dirp);
 
+    if (!checkpoint() || !checkDestination(output))
+    {
+        return false;
+    }
+
     // Keep original date if asked
     if (preserve_date && !target.contains("mtp:host="))  // Don't report error if MTP mount
     {
@@ -1012,7 +1445,6 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
             int errcode = errno;
             if (warn && rc)
             {
-                forceTimeout();
                 FXString str;
                 if (errcode)
                 {
@@ -1022,10 +1454,7 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
                 {
                     str.format(_("Can't preserve date when copying folder %s"), target.text());
                 }
-                mbox->setText(str);
-                FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                restartTimeout();
+                FXuint answer = askTransferError(str);
                 if (answer == BOX_CLICKED_CANCEL)
                 {
                     cancelled = true;
@@ -1035,6 +1464,15 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
         }
     }
 
+    if (!checkDestination(output))
+    {
+        return false;
+    }
+    if (!copyerror && copyingForMove)
+    {
+        movedEntries[source] = output;
+    }
+
     // Preserve partial-copy failures so a move never deletes an incomplete source.
     return copyerror ? -2 : true;
 }
@@ -1042,8 +1480,13 @@ int File::copydir(const FXString& source, const FXString& target, const FXString
 
 // Recursive copy
 int File::copyrec(const FXString& source, const FXString& target, const FXString& hsourcesize, const FXulong sourcesize,
-                  const FXulong tstart, inodelist* inodes, const FXbool preserve_date)
+                  const FXulong tstart, inodelist* inodes, const FXbool preserve_date, const Destination& parent)
 {
+    if (!checkpoint() || !checkDestination(parent))
+    {
+        return false;
+    }
+
     struct stat linfo1, linfo2;
 
     // Source file or directory does not exist
@@ -1071,46 +1514,58 @@ int File::copyrec(const FXString& source, const FXString& target, const FXString
     // Source is directory: copy recursively
     if (S_ISDIR(linfo1.st_mode))
     {
-        return File::copydir(source, target, hsourcesize, sourcesize, tstart, linfo1, inodes, preserve_date);
+        int result = File::copydir(source, target, hsourcesize, sourcesize, tstart, linfo1, inodes, preserve_date);
+        return !cancelled && checkDestination(parent) ? result : false;
     }
 
     // Source is regular file: copy block by block
     if (S_ISREG(linfo1.st_mode))
     {
-        return File::copyfile(source, target, hsourcesize, sourcesize, tstart, preserve_date);
+        return File::copyfile(source, target, hsourcesize, sourcesize, tstart, preserve_date, parent);
     }
 
     // Remove target if it already exists
     if (xf_existfile(target))
     {
-        int ret = File::remove(target);
-        if (!ret)
+        int ret = removeItem(target);
+        if (ret != true)
         {
             return false;
         }
     }
 
-    // Source is fifo: make a new one
+    int result;
     if (S_ISFIFO(linfo1.st_mode))
     {
-        return mkfifo(target.text(), linfo1.st_mode) == 0;
+        result = mkfifo(target.text(), linfo1.st_mode);
     }
-
-    // Source is device: make a new one
-    if (S_ISBLK(linfo1.st_mode) || S_ISCHR(linfo1.st_mode) || S_ISSOCK(linfo1.st_mode))
+    else if (S_ISBLK(linfo1.st_mode) || S_ISCHR(linfo1.st_mode) || S_ISSOCK(linfo1.st_mode))
     {
-        return mknod(target.text(), linfo1.st_mode, linfo1.st_rdev) == 0;
+        result = mknod(target.text(), linfo1.st_mode, linfo1.st_rdev);
     }
-
-    // Source is symbolic link: make a new one
-    if (S_ISLNK(linfo1.st_mode))
+    else if (S_ISLNK(linfo1.st_mode))
     {
         FXString lnkfile = xf_readlink(source);
-        return ::symlink(lnkfile.text(), target.text()) == 0;
+        result = ::symlink(lnkfile.text(), target.text());
+    }
+    else
+    {
+        return false;
     }
 
-    // This shouldn't happen
-    return false;
+    if (!checkDestination(parent) || result != 0)
+    {
+        return false;
+    }
+    if (::lstat(target.text(), &linfo2) != 0)
+    {
+        return destinationFailed(target, errno);
+    }
+    if (copyingForMove)
+    {
+        movedEntries[source] = identifyDestination(target, linfo2);
+    }
+    return true;
 }
 
 
@@ -1120,21 +1575,35 @@ int File::copyrec(const FXString& source, const FXString& target, const FXString
 int File::copy(const FXString& source, const FXString& target, const FXString& hsourcesize, const FXulong sourcesize,
                const FXulong tstart, const FXbool confirm_dialog, const FXbool preserve_date)
 {
+    return runWorker([&] { return copyItem(source, target, hsourcesize, sourcesize, tstart, confirm_dialog, preserve_date); });
+}
+
+
+int File::copyItem(const FXString& source, const FXString& target, const FXString& hsourcesize, const FXulong sourcesize,
+               const FXulong tstart, const FXbool confirm_dialog, const FXbool preserve_date)
+{
     FXString targetfile;
+
+    if (!checkpoint() || !checkBatchDestination(target))
+    {
+        return false;
+    }
 
     // Source doesn't exist
     if (!xf_existfile(source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Source %s doesn't exist"), source.text());
+        FXString message;
+        message.format(_("Source %s doesn't exist"), source.text());
+        showTransferError(message);
         return -1;
     }
 
     // Source and target are identical
     if (xf_isidentical(target, source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Destination %s is identical to source"), target.text());
+        FXString message;
+        message.format(_("Destination %s is identical to source"), target.text());
+        showTransferError(message);
         return -1;
     }
 
@@ -1142,8 +1611,9 @@ int File::copy(const FXString& source, const FXString& target, const FXString& h
     FXString str = source + PATHSEPSTRING;
     if (target.left(str.length()) == str)
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Target %s is a sub-folder of source"), target.text());
+        FXString message;
+        message.format(_("Target %s is a sub-folder of source"), target.text());
+        showTransferError(message);
         return -1;
     }
 
@@ -1163,12 +1633,32 @@ int File::copy(const FXString& source, const FXString& target, const FXString& h
         FXString pathname = xf_cleanpath(targetfile);
         targetfile = xf_buildcopyname(pathname, xf_isdirectory(pathname), copysuffix, copysuffix_pos); // Remove trailing / if any
     }
+    const FXString parentPath = FXPath::directory(FXPath::absolute(targetfile));
+    Destination parent;
+    if (!captureDestinationDirectory(parentPath, parent))
+    {
+        return false;
+    }
+
     // Source and target file are identical
     if (xf_isidentical(targetfile, source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Destination %s is identical to source"), targetfile.text());
+        FXString message;
+        message.format(_("Destination %s is identical to source"), targetfile.text());
+        showTransferError(message);
         return -1;
+    }
+
+    return copyTo(source, targetfile, hsourcesize, sourcesize, tstart, confirm_dialog, preserve_date, parent);
+}
+
+
+int File::copyTo(const FXString& source, const FXString& targetfile, const FXString& hsourcesize, FXulong sourcesize,
+                 FXulong tstart, FXbool confirm_dialog, FXbool preserve_date, const Destination& parent)
+{
+    if (!checkDestination(parent))
+    {
+        return false;
     }
 
     // Target already exists
@@ -1177,24 +1667,13 @@ int File::copy(const FXString& source, const FXString& target, const FXString& h
         // Overwrite dialog if necessary
         if ((!(overwrite_all | skip_all)) & confirm_dialog)
         {
-            FXString label = _("Source: ") + source;
-            if (uplabel)
-            {
-                uplabel->setText(xf_multilines(label, MAX_MESSAGE_LENGTH));
-            }
-            label = _("Target: ") + targetfile;
-            if (downlabel)
-            {
-                downlabel->setText(xf_multilines(label, MAX_MESSAGE_LENGTH));
-            }
-            getApp()->repaint();
-            forceTimeout();
+            setTransferLabels(_("Source: ") + source, _("Target: ") + targetfile, true);
             FXuint answer = getOverwriteAnswer(source, targetfile);
             switch (answer)
             {
             // Cancel
             case 0:
-                forceTimeout();
+                onGui([&] { forceTimeout(); });
                 cancelled = true;
                 return false;
 
@@ -1226,19 +1705,25 @@ int File::copy(const FXString& source, const FXString& target, const FXString& h
             return true;
         }
 
+        if (!checkDestination(parent))
+        {
+            return false;
+        }
+
         // Remove targetfile if source is not a directory
         if (!xf_isdirectory(source))
         {
-            if (File::remove(targetfile) == false)
+            if (removeItem(targetfile) != true)
             {
-                forceTimeout();
+                onGui([&] { forceTimeout(); });
                 return false;
             }
         }
     }
 
     // Copy file or directory
-    return File::copyrec(source, targetfile, hsourcesize, sourcesize, tstart, NULL, preserve_date);
+    int result = File::copyrec(source, targetfile, hsourcesize, sourcesize, tstart, NULL, preserve_date, parent);
+    return !cancelled && checkDestination(parent) ? result : false;
 }
 
 
@@ -1247,9 +1732,17 @@ int File::copy(const FXString& source, const FXString& target, const FXString& h
 // Return -1 to prevent displaying an error message in the calling function
 int File::remove(const FXString& file)
 {
-    FXString dirname;
+    return runWorker([&] { return removeItem(file); });
+}
+
+
+int File::removeItem(const FXString& file, bool insideDirectory)
+{
     struct stat linfo;
-    static FXbool ISDIR = false; // Caution! ISDIR is common to all File instances, is that we want?
+    if (!checkpoint())
+    {
+        return false;
+    }
 
     if (xf_lstat(file.text(), &linfo) == 0)
     {
@@ -1262,34 +1755,11 @@ int File::remove(const FXString& file)
                 struct dirent* dp;
                 FXString child;
 
-                // Used to display only one progress dialog when deleting a directory
-                ISDIR = true;
-
-                // Force timeout checking for progress dialog
-                checkProgressBarTimeout();
-
-                // Give cancel button an opportunity to be clicked
-                if (cancelButton)
-                {
-                    getApp()->runModalWhileEvents(cancelButton);
-                }
-
                 // Set labels for progress dialog
-                FXString label = _("Delete folder: ") + file;
-                if (uplabel)
-                {
-                    uplabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                dirname = FXPath::directory(FXPath::absolute(file));
-                label = _("From: ") + dirname;
-                if (downlabel)
-                {
-                    downlabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                getApp()->repaint();
+                setTransferLabels(_("Delete folder: ") + file, _("From: ") + FXPath::directory(FXPath::absolute(file)));
 
                 // If cancel button was clicked, return
-                if (cancelled)
+                if (!checkpoint())
                 {
                     closedir(dirp);
                     return false;
@@ -1306,7 +1776,8 @@ int File::remove(const FXString& file)
                             child.append(PATHSEP);
                         }
                         child.append(dp->d_name);
-                        if (!File::remove(child))
+                        int result = removeItem(child, true);
+                        if (!result || (deletingMovedSource && result != true))
                         {
                             closedir(dirp);
                             return false;
@@ -1315,11 +1786,13 @@ int File::remove(const FXString& file)
                 }
                 closedir(dirp);
             }
+            if (!checkpoint() || !checkMovedEntry(file))
+            {
+                return false;
+            }
             if (rmdir(file.text()) == -1)
             {
                 int errcode = errno;
-                forceTimeout();
-
                 FXString str;
                 if (errcode)
                 {
@@ -1329,10 +1802,7 @@ int File::remove(const FXString& file)
                 {
                     str.format(_("Can't delete folder %s"), file.text());
                 }
-                mbox->setText(str);
-                FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                restartTimeout();
+                FXuint answer = askTransferError(str);
                 if (answer == BOX_CLICKED_CANCEL)
                 {
                     cancelled = true;
@@ -1349,42 +1819,24 @@ int File::remove(const FXString& file)
         else
         {
             // If it was not a directory
-            if (!ISDIR)
+            if (!insideDirectory)
             {
-                // Force timeout checking for progress dialog
-                checkProgressBarTimeout();
-
-                // Give cancel button an opportunity to be clicked
-                if (cancelButton)
-                {
-                    getApp()->runModalWhileEvents(cancelButton);
-                }
-
                 // Set labels for progress dialog
-                FXString label = _("Delete:") + file;
-                if (uplabel)
-                {
-                    uplabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                dirname = FXPath::directory(FXPath::absolute(file));
-                label = _("From: ") + dirname;
-                if (downlabel)
-                {
-                    downlabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-                }
-                getApp()->repaint();
+                setTransferLabels(_("Delete:") + file, _("From: ") + FXPath::directory(FXPath::absolute(file)));
 
                 // If cancel button was clicked, return
-                if (cancelled)
+                if (!checkpoint())
                 {
                     return false;
                 }
             }
+            if (!checkpoint() || !checkMovedEntry(file))
+            {
+                return false;
+            }
             if (unlink(file.text()) == -1)
             {
                 int errcode = errno;
-                forceTimeout();
-
                 FXString str;
                 if (errcode)
                 {
@@ -1394,10 +1846,7 @@ int File::remove(const FXString& file)
                 {
                     str.format(_("Can't delete file %s"), file.text());
                 }
-                mbox->setText(str);
-                FXuint answer = mbox->execute(PLACEMENT_OWNER);
-
-                restartTimeout();
+                FXuint answer = askTransferError(str);
                 if (answer == BOX_CLICKED_CANCEL)
                 {
                     cancelled = true;
@@ -1542,19 +1991,33 @@ int File::rename(const FXString& source, const FXString& target)
 int File::fmove(const FXString& source, const FXString& target, const FXString& hsourcesize, const FXulong sourcesize,
                 const FXulong tstart, const FXbool restore)
 {
+    return runWorker([&] { return moveItem(source, target, hsourcesize, sourcesize, tstart, restore); });
+}
+
+
+int File::moveItem(const FXString& source, const FXString& target, const FXString& hsourcesize, const FXulong sourcesize,
+                const FXulong tstart, const FXbool restore)
+{
+    if (!checkpoint() || !checkBatchDestination(target))
+    {
+        return false;
+    }
+
     // Source doesn't exist
     if (!xf_existfile(source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Source %s doesn't exist"), source.text());
+        FXString message;
+        message.format(_("Source %s doesn't exist"), source.text());
+        showTransferError(message);
         return -1;
     }
 
     // Source and target are identical
     if (xf_isidentical(target, source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Destination %s is identical to source"), target.text());
+        FXString message;
+        message.format(_("Destination %s is identical to source"), target.text());
+        showTransferError(message);
         return -1;
     }
 
@@ -1562,8 +2025,9 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
     FXString str = source + PATHSEPSTRING;
     if (target.left(str.length()) == str)
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Target %s is a sub-folder of source"), target.text());
+        FXString message;
+        message.format(_("Target %s is a sub-folder of source"), target.text());
+        showTransferError(message);
         return -1;
     }
 
@@ -1578,35 +2042,23 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
         targetfile = target;
     }
 
+    const FXString parentPath = FXPath::directory(FXPath::absolute(targetfile));
+    Destination parent;
+    if (!captureDestinationDirectory(parentPath, parent))
+    {
+        return false;
+    }
+
     // Source and target file are identical
     if (xf_isidentical(targetfile, source))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Destination %s is identical to source"), targetfile.text());
+        FXString message;
+        message.format(_("Destination %s is identical to source"), targetfile.text());
+        showTransferError(message);
         return -1;
     }
 
-    // Force timeout checking for progress dialog
-    checkProgressBarTimeout();
-
-    // Give cancel button an opportunity to be clicked
-    if (cancelButton)
-    {
-        getApp()->runModalWhileEvents(cancelButton);
-    }
-
-    // Set labels for progress dialog
-    FXString label = _("Source: ") + source;
-    if (uplabel)
-    {
-        uplabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-    }
-    label = _("Target: ") + target;
-    if (downlabel)
-    {
-        downlabel->setText(xf_truncline(label, MAX_MESSAGE_LENGTH));
-    }
-    getApp()->repaint();
+    setTransferLabels(_("Source: ") + source, _("Target: ") + targetfile);
 
     // Target file already exists
     if (xf_existfile(targetfile))
@@ -1614,14 +2066,12 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
         // Overwrite dialog if necessary
         if (!overwrite_all & !skip_all)
         {
-            forceTimeout();
             FXuint answer = getOverwriteAnswer(source, targetfile);
-            restartTimeout();
             switch (answer)
             {
             // Cancel
             case 0:
-                forceTimeout();
+                onGui([&] { forceTimeout(); });
                 cancelled = true;
                 return false;
 
@@ -1651,77 +2101,21 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
         if ((!(overwrite | overwrite_all)) | skip_all)
         {
             // Hide progress dialog and restart timer
-            forceTimeout();
-            restartTimeout();
+            onGui([&] { forceTimeout(); });
+            onGui([&] { restartTimeout(); });
 
             return true;
         }
     }
 
     // A rename within one file system does not transfer the source data.
-    // Inspect the destination's parent: an existing target may be a symlink,
-    // and rename replaces that link rather than following it.
-    FXbool samefilesystem = false;
-    FXulong srcsize = 0;
-    struct stat linfo, targetinfo;
-    if (xf_lstat(source.text(), &linfo) == 0)
+    struct stat sourceInfo;
+    const bool samefilesystem = xf_lstat(source.text(), &sourceInfo) == 0 &&
+                                sourceInfo.st_dev == parent.device;
+
+    if (!checkpoint() || !checkDestination(parent))
     {
-        FXString targetparent = FXPath::directory(targetfile);
-        samefilesystem = (xf_stat(targetparent.text(), &targetinfo) == 0 &&
-                          linfo.st_dev == targetinfo.st_dev);
-    }
-
-    // Compute the source size only when data may need to be copied.
-    // If either stat fails, keep the existing size calculation and error handling.
-    if (!samefilesystem && xf_lstat(source.text(), &linfo) == 0)
-    {
-        if (S_ISDIR(linfo.st_mode)) // Folder
-        {
-            FXuint nbfiles = 0, nbsubfolders = 0;
-            FXulong totalsize = 0;
-            FXbool readsuccess = true;
-            srcsize = xf_pathsize(source.text(), &nbfiles, &nbsubfolders, &totalsize, &readsuccess);
-            totaldataread += srcsize;
-        }
-        else // File
-        {
-            srcsize = (FXulong)linfo.st_size;
-            totaldataread += srcsize;
-        }
-    }
-
-    if (!samefilesystem && progressbar)
-    {
-        // Percentage
-        int pct = (sourcesize == 0 ? 0 : (100.0 * totaldataread) / sourcesize);
-        progressbar->setProgress((int)pct);
-
-        char size[64];
-
-        // Move speed
-        double movespeed = totaldataread / (double)(xf_getcurrenttime() - tstart);
-        snprintf(size, sizeof(size), "%f", movespeed);
-        FXString hspeed = xf_humansize(size);
-
-        // Remaining time in seconds
-        FXuint remtime = (FXuint)((sourcesize - totaldataread) / movespeed);
-        FXString hremtime = xf_secondstotimestring(remtime);
-
-        // Total data moved
-        FXString hsize;
-
-#if __WORDSIZE == 64
-        snprintf(size, sizeof(size), "%ld", totaldataread);
-#else
-        snprintf(size, sizeof(size), "%lld", totaldataread);
-#endif
-        hsize = xf_humansize(size);
-
-        snprintf(size, sizeof(size), "%s %s / %s (%s/s)", datatext.text(), hsize.text(), hsourcesize.text(),
-                 hspeed.text());
-        datalabel->setText(size);
-        snprintf(size, sizeof(size), "%s %s", timetext.text(), hremtime.text());
-        timelabel->setText(size);
+        return false;
     }
 
     // Rename file using the standard C function
@@ -1732,25 +2126,28 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
     }
 
     int errcode = errno;
+    if (!checkDestination(parent))
+    {
+        return false;
+    }
     if ((errcode != EXDEV) && (errcode != ENOTEMPTY))
     {
-        forceTimeout();
-        MessageBox::error(this, BOX_OK, _("Error"), _("Can't rename to target %s: %s"), targetfile.text(),
+        FXString message;
+        message.format(_("Can't rename to target %s: %s"), targetfile.text(),
                           strerror(errcode));
+        showTransferError(message);
         return -1;
     }
 
     // If files are on different file systems, use the copy/delete scheme and preserve the original date
-    totaldataread -= srcsize; // Avoid counting data twice
 
     FXString copysize = hsourcesize;
     FXulong copybytes = sourcesize;
     FXulong copystart = tstart;
     if (samefilesystem || copybytes == 0)
     {
-        FXulong size = 0;
-        this->sourcesize(source, &size);
-        if (cancelled)
+        const FXulong size = measureSource(source.text());
+        if (!checkpoint())
         {
             return false;
         }
@@ -1761,23 +2158,28 @@ int File::fmove(const FXString& source, const FXString& target, const FXString& 
         copystart = xf_getcurrenttime();
     }
 
-    int ret = this->copy(source, target, copysize, copybytes, copystart, false, true);
+    copyingForMove = true;
+    const int ret = copyTo(source, targetfile, copysize, copybytes, copystart, false, true, parent);
 
-    // Success
-    if (ret == true)
+    int result = ret == -2;
+    if (ret == true && movedEntries.find(source) != movedEntries.end())
     {
-        return remove(source.text()) == true;
+        // Verify every copied entry before starting to remove the source tree.
+        bool complete = checkDestination(parent);
+        for (auto entry = movedEntries.begin(); complete && entry != movedEntries.end(); ++entry)
+        {
+            complete = checkpoint() && checkDestination(entry->second);
+        }
+        if (complete && checkpoint())
+        {
+            deletingMovedSource = true;
+            result = removeItem(source) == true;
+            deletingMovedSource = false;
+        }
     }
-    // Error during copy
-    else if (ret == -2)
-    {
-        return true;
-    }
-    // Operation cancelled
-    else
-    {
-        return false;
-    }
+    movedEntries.clear();
+    copyingForMove = false;
+    return result;
 }
 
 
@@ -2369,6 +2771,40 @@ int File::archive(const FXString name, const FXString cmd)
 // Compute data size and show progress dialog
 FXString File::sourcesize(const FXString src, FXulong* totalsize, const FXbool url, const FXString& target)
 {
+    FXString size;
+    *totalsize = 0;
+    totalsourcesize = 0;
+    if (op == COPY || op == MOVE)
+    {
+        getApp()->addTimeout(this, ID_SOURCESIZE, SOURCESIZE_REFRESH_DELAY);
+    }
+    runWorker([&] {
+        size = measureSources(src, totalsize, url, target);
+        return 1;
+    });
+    getApp()->removeTimeout(this, ID_SOURCESIZE);
+    return size;
+}
+
+
+FXString File::measureSources(const FXString& src, FXulong* totalsize, FXbool url, const FXString& target)
+{
+    // Capture the batch destination before computing sizes or processing dialog events.
+    if (!target.empty() && batchDestination.path.empty())
+    {
+        struct stat info;
+        FXString directory = FXPath::absolute(target);
+        if (!url && (::stat(directory.text(), &info) != 0 || !S_ISDIR(info.st_mode)))
+        {
+            directory = FXPath::directory(directory);
+        }
+        if (!captureDestinationDirectory(directory, batchDestination))
+        {
+            *totalsize = 0;
+            return FXString::null;
+        }
+    }
+
     // Set label
     FXString msg;
 
@@ -2384,47 +2820,15 @@ FXString File::sourcesize(const FXString src, FXulong* totalsize, const FXbool u
     {
         msg = "";
     }
-    if (uplabel)
+    setTransferLabels(msg, FXString::null);
+    FXString entries = src;
+    char* save = NULL;
+    const char* separator = url ? "\r\n" : "\n";
+
+    for (char* token = entries.empty() ? NULL : strtok_r(&entries[0], separator, &save); token && checkpoint();
+         token = strtok_r(NULL, separator, &save))
     {
-        uplabel->setText(msg);
-    }
-
-    // Compute data size
-    *totalsize = 0;
-    char buf[MAXPATHLEN];
-
-    for (int i = 0; ; i++)
-    {
-        // Force timeout checking for progress dialog
-        checkProgressBarTimeout();
-
-        FXString src_i;
-
-        if (url)
-        {
-            char* token;
-            (i == 0 ? token = strtok((char*)src.text(), "\r\n") : token = strtok(NULL, "\r\n"));
-
-            if (token == NULL)
-            {
-                break;
-            }
-
-            src_i = FXURL::decode(FXURL::fileFromURL(token));
-        }
-        else
-        {
-            char* token;
-
-            (i == 0 ? token = strtok((char*)src.text(), "\n") : token = strtok(NULL, "\n"));
-
-            if (token == NULL)
-            {
-                break;
-            }
-
-            src_i = FXString(token);
-        }
+        const FXString src_i = url ? FXURL::decode(FXURL::fileFromURL(token)) : FXString(token);
 
         // Only transfers between file systems need a byte total for moves.
         // Use lstat for the source so moving a symlink checks the link itself.
@@ -2440,26 +2844,14 @@ FXString File::sourcesize(const FXString src, FXulong* totalsize, const FXbool u
             }
         }
 
-        FXuint nbfiles = 0, nbsubfolders = 0;
-        FXulong size_i = 0;
-
-        computeSourceSize(this, getApp(), src_i.text(), &nbfiles, &nbsubfolders, &size_i, cancelButton, &cancelled);
-
-        // Give cancel button an opportunity to be clicked
-        if (cancelButton)
-        {
-            getApp()->runModalWhileEvents(cancelButton);
-        }
-
-        // If cancel button was clicked, return
-        if (cancelled)
-        {
-            return "";
-        }
-
-        *totalsize += size_i;
+        measureSource(src_i.text(), totalsize);
+    }
+    if (cancelled)
+    {
+        return FXString::null;
     }
 
+    char buf[64];
 #if __WORDSIZE == 64
     snprintf(buf, sizeof(buf), "%lu", *totalsize);
 #else
@@ -2606,7 +2998,52 @@ int File::pkgUninstall(const FXString name, const FXString cmd)
 // Handle cancel button in progress bar dialog
 long File::onCmdCancel(FXObject*, FXSelector, void*)
 {
+    if (worker)
+    {
+        std::lock_guard<std::mutex> lock(worker->mutex);
+        cancelled = true;
+        worker->wake.notify_all();
+        if (pauseButton)
+        {
+            pauseButton->disable();
+        }
+        return 1;
+    }
     cancelled = true;
+    return 1;
+}
+
+
+long File::onProgressClose(FXObject* sender, FXSelector sel, void* ptr)
+{
+    if (worker)
+    {
+        return onCmdCancel(sender, sel, ptr);
+    }
+    return FXSELTYPE(sel) == SEL_CLOSE ? DialogBox::onClose(sender, sel, ptr) :
+                                       DialogBox::onCmdCancel(sender, sel, ptr);
+}
+
+
+long File::onCmdPause(FXObject*, FXSelector, void*)
+{
+    if (worker && !cancelled)
+    {
+        std::lock_guard<std::mutex> lock(worker->mutex);
+        worker->paused = !worker->paused;
+        pauseButton->setText(worker->paused ? _("&Resume") : _("&Pause"));
+        if (worker->paused)
+        {
+            getApp()->removeTimeout(this, ID_COPYSPEED);
+        }
+        else if (copyProgressStarted)
+        {
+            // Start a full sample and exclude bytes from any write that finished during pause.
+            prevTotaldataread = totaldataread.load();
+            getApp()->addTimeout(this, ID_COPYSPEED, COPYSPEED_DELAY);
+        }
+        worker->wake.notify_all();
+    }
     return 1;
 }
 
@@ -2614,7 +3051,11 @@ long File::onCmdCancel(FXObject*, FXSelector, void*)
 // Handle timeout for progress bar
 long File::onTimeout(FXObject*, FXSelector, void*)
 {
-    show(PLACEMENT_OWNER);
+    if (progressWindow != this && (progressWindow->shown() || progressWindow->isMinimized()))
+    {
+        return 1;
+    }
+    progressWindow->show(PLACEMENT_OWNER);
     getApp()->forceRefresh();
     getApp()->flush();
     return 1;
@@ -2627,9 +3068,9 @@ long File::onSourceSizeRefresh(FXObject*, FXSelector, void*)
     char buf[MAXPATHLEN];
 
 #if __WORDSIZE == 64
-    snprintf(buf, sizeof(buf), "%lu", totalsourcesize);
+    snprintf(buf, sizeof(buf), "%lu", totalsourcesize.load());
 #else
-    snprintf(buf, sizeof(buf), "%llu", totalsourcesize);
+    snprintf(buf, sizeof(buf), "%llu", totalsourcesize.load());
 #endif
 
     FXString srcsize = xf_humansize(buf);
@@ -2661,9 +3102,15 @@ long File::onSourceSizeRefresh(FXObject*, FXSelector, void*)
 // Refresh copy speed
 long File::onCopySpeed(FXObject*, FXSelector, void*)
 {
+    if (progressbar && copyspeedSourcesize)
+    {
+        const FXdouble percentage = 100.0 * totaldataread.load() / copyspeedSourcesize;
+        progressbar->setProgress((FXuint)FXCLAMP(0.0, percentage, 100.0));
+    }
+    const FXlong copied = totaldataread.load();
     // Copy speed
     char size[64];
-    double copyspeed = (totaldataread - prevTotaldataread) / (double)(COPYSPEED_DELAY / 1000.0);
+    double copyspeed = (copied - prevTotaldataread) / (double)(COPYSPEED_DELAY / 1000.0);
        
     // Compute moving average of copy speeds
     if (numcopyspeed < NMAX_COPY_SPEED)
@@ -2685,16 +3132,17 @@ long File::onCopySpeed(FXObject*, FXSelector, void*)
     FXString hspeed = xf_humansize(size);
 
     // Remaining time in seconds
-    FXuint remtime = (FXuint)((copyspeedSourcesize - totaldataread) / avgcopyspeed);
+    FXuint remtime = avgcopyspeed > 0 && copyspeedSourcesize > (FXulong)copied ?
+                     (FXuint)((copyspeedSourcesize - copied) / avgcopyspeed) : 0;
     FXString hremtime = xf_secondstotimestring(remtime);
 
     // Total data copied
     FXString hsize;
 
 #if __WORDSIZE == 64
-    snprintf(size, sizeof(size), "%ld", totaldataread);
+    snprintf(size, sizeof(size), "%ld", copied);
 #else
-    snprintf(size, sizeof(size), "%lld", totaldataread);
+    snprintf(size, sizeof(size), "%lld", copied);
 #endif
     hsize = xf_humansize(size);
     snprintf(size, sizeof(size), "%s %s / %s (%s/s)", datatext.text(), hsize.text(),
@@ -2711,7 +3159,7 @@ long File::onCopySpeed(FXObject*, FXSelector, void*)
     }
 
     // Restart timeout   
-    prevTotaldataread = totaldataread;
+    prevTotaldataread = copied;
     getApp()->addTimeout(this, File::ID_COPYSPEED, COPYSPEED_DELAY);
 
     return 1;

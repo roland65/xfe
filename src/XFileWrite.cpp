@@ -194,8 +194,9 @@ void XFileWrite::exit(int code)
 // Close all windows
 long XFileWrite::onCmdCloseAll(FXObject*, FXSelector, void*)
 {
-    while (0 < windowlist.no() && windowlist[0]->close(true))
+    if (window)
     {
+        window->close(true);
     }
     return 1;
 }
@@ -204,7 +205,7 @@ long XFileWrite::onCmdCloseAll(FXObject*, FXSelector, void*)
 // Clean up
 XFileWrite::~XFileWrite()
 {
-    FXASSERT(windowlist.no() == 0);
+    FXASSERT(window == NULL);
 }
 
 
@@ -227,7 +228,6 @@ XFileWrite::~XFileWrite()
 int main(int argc, char* argv[])
 {
     WriteWindow* window = NULL;
-    FXString file;
     int i;
     const char* appname = "xfw";
     const char* xfename = XFEAPPNAME;
@@ -398,26 +398,22 @@ int main(int argc, char* argv[])
         // Load the file
         else
         {
-            file = FXPath::absolute(argv[i]);
-            window = new WriteWindow(application, _("untitled"), readonly);
-
-            // Catch SIGCHLD to harvest zombie child processes
-            application->addSignal(SIGCHLD, window, WriteWindow::ID_HARVEST, true);
-
-            window->setSmoothScroll(smoothscroll);
-            window->create();
-            window->loadFile(file);
+            if (!window)
+            {
+                window = new WriteWindow(application, _("untitled"), readonly);
+                application->addSignal(SIGCHLD, window, WriteWindow::ID_HARVEST, true);
+                window->setSmoothScroll(smoothscroll);
+                window->create();
+            }
+            window->openDocument(argv[i], readonly);
         }
     }
 
-    // Make window, if none opened yet
+    // Make a blank document if no files were specified.
     if (!window)
     {
         window = new WriteWindow(application, _("untitled"), readonly);
-
-        // Catch SIGCHLD to harvest zombie child processes
         application->addSignal(SIGCHLD, window, WriteWindow::ID_HARVEST, true);
-
         window->setSmoothScroll(smoothscroll);
         window->create();
     }

@@ -60,6 +60,7 @@ class PreferencesBox : public DialogBox
 {
     FXDECLARE(PreferencesBox)
 private:
+    FXSwitcher* pages = NULL;
     ComboBox* colorsBox = NULL;
     FXList* themesList = NULL;
     FXTextField* iconpath = NULL;
@@ -317,6 +318,7 @@ public:
         ID_LISTCOL_DOWN,
         ID_BIGTHUMB_SIZE,
         ID_MINITHUMB_SIZE,
+        ID_CATEGORY,
         ID_LAST,
     };
 
@@ -327,6 +329,7 @@ public:
 
     FXuint execute(FXuint);
 
+    long onCmdCategory(FXObject*, FXSelector, void*);
     long onCmdAccept(FXObject*, FXSelector, void*);
     long onCmdBrowse(FXObject*, FXSelector, void*);
     long onCmdColor(FXObject*, FXSelector, void*);

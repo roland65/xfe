@@ -137,6 +137,7 @@ PlacesList::PlacesList(FXWindow* owner, FXComposite* p, FXObject* tgt, FXSelecto
     places->insert(name.text(), pathname.text());
     FXList::appendItem(name, minifolderhomeicon);
     num++;
+    FXuint networkIndex = num;
 
     // Read user-dir.dirs file
     FXString userdirsfile = FXSystem::getHomeDirectory() + PATHSEPSTRING + ".config/user-dirs.dirs";
@@ -168,6 +169,7 @@ PlacesList::PlacesList(FXWindow* owner, FXComposite* p, FXObject* tgt, FXSelecto
             places->insert(name.text(), pathname.text());
             FXList::appendItem(name, minidesktopicon);
             num++;
+            networkIndex = num;
         }
 
         // Downloads directory
@@ -230,6 +232,11 @@ PlacesList::PlacesList(FXWindow* owner, FXComposite* p, FXObject* tgt, FXSelecto
             num++;
         }
     }
+
+    name = _("Network");
+    places->insert(name.text(), "network:///");
+    FXList::insertItem(networkIndex, name, mininetdriveicon);
+    num++;
 
     // Trash
     name = _("Trash can");

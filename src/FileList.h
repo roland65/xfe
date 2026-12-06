@@ -1,6 +1,8 @@
 #ifndef FILELIST_H
 #define FILELIST_H
 
+#include "xfeutils.h"
+
 #include <map>
 #include <set>
 
@@ -12,6 +14,8 @@
 struct FileAssoc;
 class FileDict;
 class FileList;
+class ThumbnailLoader;
+class FolderCounter;
 
 // File List options
 enum
@@ -30,6 +34,8 @@ class FXAPI FileItem : public IconItem
     friend class FileList;
     friend class SearchPanel;
 protected:
+    mutable FilenameSortKey nameSortKey;
+    mutable FilenameSortKey fieldSortKey;
     FXString pathname;                              // Full path, including the expanded parent directory
     FileItem* parent = NULL;                         // Parent row, or NULL for a top-level item
     FileAssoc* assoc = NULL;                       // File association record
@@ -38,6 +44,7 @@ protected:
     FXulong size = 0;                              // File size
     FXTime date = 0;                               // File date (mtime)
     FXTime cdate = 0;                              // Changed date (ctime)
+    FXulong thumbnailVersion = 0;                  // Thumbnail requested for this row
     FXTime deldate = 0;                            // Deletion date
 protected:
     FileItem()
@@ -147,6 +154,14 @@ protected:
     FXTime timestamp = 0;                               // Time when last refreshed
     FXuint counter = 0;                                 // Refresh counter
     FXbool allowrefresh = false;                        // Allow or disallow periodic refresh
+    FolderCounter* folderCounter = NULL;
+    ThumbnailLoader* thumbnailLoader = NULL;
+    FXint bigThumbnailSize = 32;
+    FXint miniThumbnailSize = 16;
+    void beginThumbnailListing();
+    void submitThumbnailListing();
+    FXulong requestThumbnail(const FXString&, const struct stat&);
+    bool installThumbnail(FileItem*, const FXString&);
     FXbool displaythumbnails = false;                   // Display thumbnails
     FXString trashfileslocation;                        // Location of the trash files directory
     FXString trashinfolocation;                         // Location of the trash info directory
@@ -197,10 +212,12 @@ protected:
     virtual int compareItems(const IconItem*, const IconItem*) const;
     FXbool updateItems(FXbool);
     void listItems(FXbool);
-    FXString getFolderSize(FileItem*, const FXString&, const FXString&);
+    bool showsFolderCounts();
+    void submitFolderCounts(bool refresh);
     void readHiddenNames(const FXString&, std::set<FXString>&);
 
 private:
+    bool applyNaturalSort();
     FileList(const FileList&);
     FileList& operator=(const FileList&);
 
@@ -265,6 +282,8 @@ public:
     long onUpdHideHidden(FXObject*, FXSelector, void*);
     long onCmdHeader(FXObject*, FXSelector, void*);
     long onUpdHeader(FXObject*, FXSelector, void*);
+    long onFolderCountsReady(FXObject*, FXSelector, void*);
+    long onThumbnailsReady(FXObject*, FXSelector, void*);
     long onCmdToggleThumbnails(FXObject*, FXSelector, void*);
     long onUpdToggleThumbnails(FXObject*, FXSelector, void*);
     long onCmdDirsFirst(FXObject*, FXSelector, void*);
@@ -411,6 +430,8 @@ public:
         ID_HIDE_HIDDEN,
         ID_TOGGLE_HIDDEN,
         ID_TOGGLE_THUMBNAILS,
+        ID_THUMBNAILS_READY,
+        ID_FOLDER_COUNTS_READY,
         ID_REFRESH_TIMER,
         ID_REFRESH,
         ID_OPEN_TIMER,

@@ -105,6 +105,8 @@ protected:
     FXToolBar* tabtoolbar = NULL;
     TabButtons* tabbuttons = NULL;
     HistComboBox* addressbox = NULL;
+    FXPopup* addressChoices = NULL;
+    FXList* addressChoiceList = NULL;
     DirPanel* dirpanel = NULL;
     FilePanel* lpanel = NULL;
     FilePanel* rpanel = NULL;
@@ -170,6 +172,8 @@ protected:
     typedef std::vector<FXMenuCommand*> vector_FXMenuCommand;
     vector_FXMenuCommand bookmarkmc;
 
+    void updatePanelMenuTitles();
+
 public:
     enum
     {
@@ -201,6 +205,7 @@ public:
         ID_FILE_SEARCH,
         ID_CLEAR_ADDRESS,
         ID_GOTO_ADDRESS,
+        ID_ADDRESS_CHOICE,
         ID_CHANGED,
         ID_RUN,
         ID_SU,
@@ -274,6 +279,10 @@ public:
     long onCmdRebuildBookmarksMenu(FXObject*, FXSelector, void*);
     long onCmdClearAddress(FXObject*, FXSelector, void*);
     long onCmdGotoAddress(FXObject*, FXSelector, void*);
+    void completeAddress(bool listOnly = false);
+    long onAddressChanged(FXObject*, FXSelector, void*);
+    long onAddressChoice(FXObject*, FXSelector, void*);
+    void showAddressDirectory(const FXString& directory);
     long onUpdToggleStatus(FXObject*, FXSelector, void*);
     long onUpdHorzVertPanels(FXObject*, FXSelector, void*);
     long onUpdShowPanels(FXObject*, FXSelector, void*);

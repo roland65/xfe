@@ -3,6 +3,10 @@
 
 
 #include <fx.h>
+#include <atomic>
+#include <functional>
+#include <map>
+#include <sys/stat.h>
 #include "DialogBox.h"
 #include "OverwriteBox.h"
 #include "MessageBox.h"
@@ -43,16 +47,61 @@ class File : public DialogBox
 private:
     FXuint op = 0;
     FXWindow* ownerwin = NULL;
-    FXulong totalsourcesize = 0;
+    std::atomic<FXulong> totalsourcesize{0};
     FXString copysuffix;
     FXuint copysuffix_pos = 0;
-    FXlong totaldataread = 0;
+    std::atomic<FXlong> totaldataread{0};
     FXlong prevTotaldataread = 0;
     FXulong copyspeedSourcesize = 0;
     FXString copyspeedHsourcesize;
+    bool copyProgressStarted = false;
     FXuint numsel = 0;
     FXdouble vecCopyspeed[NMAX_COPY_SPEED];
     FXuint numcopyspeed = 0;
+
+    class Worker;
+    Worker* worker = NULL;
+    static File* activeTransfer;
+    DialogBox* progressWindow = this;
+    FXButton* pauseButton = NULL;
+    FXbool preserveDateWarning = true;
+    FXString overwriteTimeFormat;
+
+    int runWorker(const std::function<int()>& operation);
+    void onGui(const std::function<void()>& action);
+    bool checkpoint();
+    void setTransferLabels(const FXString& source, const FXString& target, bool multiline = false);
+    void startCopyProgress(const FXString& size, FXulong bytes);
+    void showTransferError(const FXString& message);
+    FXuint askTransferError(const FXString& message);
+    FXulong measureSource(const char* path, FXulong* progress = NULL);
+    int copyItem(const FXString&, const FXString&, const FXString&, FXulong, FXulong, FXbool, FXbool);
+    int moveItem(const FXString&, const FXString&, const FXString&, FXulong, FXulong, FXbool);
+    int removeItem(const FXString&, bool insideDirectory = false);
+    FXString measureSources(const FXString&, FXulong*, FXbool, const FXString&);
+
+    struct Destination
+    {
+        FXString path;
+        dev_t device = 0;
+        ino_t inode = 0;
+        bool followLinks = false;
+    };
+
+    Destination batchDestination;
+    FXString destinationError;
+    std::map<FXString, Destination> movedEntries;
+    bool copyingForMove = false;
+    bool deletingMovedSource = false;
+
+    static Destination identifyDestination(const FXString&, const struct stat&, bool followLinks = false);
+    bool destinationFailed(const FXString&, int error);
+    bool checkDestination(const Destination&);
+    bool checkBatchDestination(const FXString&);
+    bool captureDestinationDirectory(const FXString&, Destination&);
+    bool checkMovedEntry(const FXString&);
+    int copyTo(const FXString&, const FXString&, const FXString&, FXulong, FXulong, FXbool, FXbool,
+               const Destination&);
 
 protected:
 
@@ -81,9 +130,10 @@ protected:
     FXlong fullwrite(int, const FXuchar*, FXlong);
 
     FXuint getOverwriteAnswer(FXString, FXString, FXbool restart_timeout = true);
-    int copyfile(const FXString&, const FXString&, const FXString&, const FXulong, const FXulong, const FXbool);
+    int copyfile(const FXString&, const FXString&, const FXString&, const FXulong, const FXulong, const FXbool,
+                 const Destination&);
     int copyrec(const FXString&, const FXString&, const FXString&, const FXulong, const FXulong, inodelist*,
-                const FXbool);
+                const FXbool, const Destination&);
     int copydir(const FXString&, const FXString&, const FXString&, const FXulong, const FXulong, struct stat&,
                 inodelist*, const FXbool);
     int rchmod(char*, char*, mode_t, const FXbool, const FXbool);
@@ -100,7 +150,7 @@ protected:
     FXbool overwrite = false;
     FXbool overwrite_all = false;
     FXbool skip_all = false;
-    FXbool cancelled = false;
+    std::atomic<bool> cancelled{false};
     MessageBox* mbox = NULL;
 
 public:
@@ -116,6 +166,8 @@ public:
     {
         ID_CANCEL_BUTTON=DialogBox::ID_LAST,
         ID_PROGRESSBAR,
+        ID_PAUSE_BUTTON,
+        ID_WORKER_READY,
         ID_SOURCESIZE,
         ID_COPYSPEED,
         ID_LAST
@@ -126,6 +178,11 @@ public:
     {
         return cancelled;
     }
+
+    static bool transferInProgress() { return activeTransfer != NULL; }
+
+    static void warnTransferInProgress(FXWindow* owner);
+    void warnTransferCancelled(const FXString&);
 
     void hideProgressDialog()
     {
@@ -169,6 +226,9 @@ public:
 
 #endif
     long onCmdCancel(FXObject*, FXSelector, void*);
+    long onCmdPause(FXObject*, FXSelector, void*);
+    long onWorkerReady(FXObject*, FXSelector, void*);
+    long onProgressClose(FXObject*, FXSelector, void*);
     long onTimeout(FXObject*, FXSelector, void*);
     long onSourceSizeRefresh(FXObject*, FXSelector, void*);
     long onCopySpeed(FXObject*, FXSelector, void*);

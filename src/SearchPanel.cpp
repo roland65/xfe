@@ -3020,7 +3020,12 @@ long SearchPanel::onCmdDirUsage(FXObject* sender, FXSelector, void*)
 // Trash files from the file list
 long SearchPanel::onCmdFileTrash(FXObject*, FXSelector, void*)
 {
-    int firstitem = 0;
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     File* f = NULL;
 
     FXbool confirm_trash = getApp()->reg().readUnsignedEntry("OPTIONS", "confirm_trash", true);
@@ -3075,12 +3080,10 @@ long SearchPanel::onCmdFileTrash(FXObject*, FXSelector, void*)
     }
 
     // Wait cursor
-    getApp()->beginWaitCursor();
 
     // File object
     f = new File(this, _("Move to Trash"), DELETE, num);
     f->create();
-    list->setAllowRefresh(false);
 
     // Overwrite initialisations
     FXbool overwrite = false;
@@ -3089,108 +3092,90 @@ long SearchPanel::onCmdFileTrash(FXObject*, FXSelector, void*)
 
     // Delete selected files
     FXString filename, pathname;
-    for (int u = 0; u < list->getNumItems(); u++)
+    // Work on the original selection even if the search results change.
+    std::vector<std::pair<FXString, FXString>> selected;
+    for (int u = 0; u < list->getNumItems(); ++u)
     {
         if (list->isItemSelected(u))
         {
-            // Get index of first selected item
-            if (firstitem == 0)
-            {
-                firstitem = u;
-            }
+            selected.emplace_back(list->getItemFilename(u), list->getItemFullPathname(u));
+        }
+    }
+    for (const auto& item : selected)
+    {
+        if (f->isCancelled())
+        {
+            break;
+        }
 
-            // Get file name and path
-            filename = list->getItemFilename(u);
-            pathname = list->getItemFullPathname(u);
+        filename = item.first;
+        pathname = item.second;
 
-            // File could have already been trashed above in the tree
-            if (!xf_existfile(pathname))
-            {
-                continue;
-            }
+        // File could have already been trashed above in the tree
+        if (!xf_existfile(pathname))
+        {
+            continue;
+        }
 
-            // If we don't have permission to write to the file
-            if (!xf_iswritable(pathname))
+        // If we don't have permission to write to the file
+        if (!xf_iswritable(pathname))
+        {
+            // Overwrite dialog if necessary
+            if (!(overwrite_all | skip_all))
             {
-                // Overwrite dialog if necessary
-                if (!(overwrite_all | skip_all))
+                f->hideProgressDialog();
+                FXString msg;
+                msg.format(_("File %s is write-protected, move it anyway to trash can?"), pathname.text());
+
+                if (num == 1)
                 {
-                    f->hideProgressDialog();
-                    FXString msg;
-                    msg.format(_("File %s is write-protected, move it anyway to trash can?"), pathname.text());
-
-                    if (num == 1)
+                    OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg, OVWBOX_SINGLE_FILE);
+                    FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                    delete dlg;
+                    if (answer == 1)
                     {
-                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg, OVWBOX_SINGLE_FILE);
-                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                        delete dlg;
-                        if (answer == 1)
-                        {
-                            overwrite = true;
-                        }
-                        else
-                        {
-                            goto end;
-                        }
+                        overwrite = true;
                     }
                     else
                     {
-                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg);
-                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                        delete dlg;
-                        switch (answer)
-                        {
-                        // Cancel
-                        case 0:
-                            goto end;
-                            break;
-
-                        // Overwrite
-                        case 1:
-                            overwrite = true;
-                            break;
-
-                        // Overwrite all
-                        case 2:
-                            overwrite_all = true;
-                            break;
-
-                        // Skip
-                        case 3:
-                            overwrite = false;
-                            break;
-
-                        // Skip all
-                        case 4:
-                            skip_all = true;
-                            break;
-                        }
+                        goto end;
                     }
                 }
-                if ((overwrite | overwrite_all) && !skip_all)
+                else
                 {
-                    // Trash files path name
-                    FXString trashpathname = xf_create_trashpathname(pathname, trashfileslocation);
-
-                    // Create trashinfo file
-                    xf_create_trashinfo(pathname, trashpathname, trashfileslocation, trashinfolocation);
-
-                    // Move file to trash files location
-                    int ret = f->fmove(pathname, trashpathname);
-
-                    // An error has occurred
-                    if ((ret == 0) && !f->isCancelled())
+                    OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Trash"), msg);
+                    FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                    delete dlg;
+                    switch (answer)
                     {
-                        f->hideProgressDialog();
-                        MessageBox::error(this, BOX_OK, _("Error"),
-                                          _("An error has occurred during the move to trash operation!"));
+                    // Cancel
+                    case 0:
+                        goto end;
+                        break;
+
+                    // Overwrite
+                    case 1:
+                        overwrite = true;
+                        break;
+
+                    // Overwrite all
+                    case 2:
+                        overwrite_all = true;
+                        break;
+
+                    // Skip
+                    case 3:
+                        overwrite = false;
+                        break;
+
+                    // Skip all
+                    case 4:
+                        skip_all = true;
                         break;
                     }
                 }
-                f->showProgressDialog();
             }
-            // If we have permission to write
-            else
+            if ((overwrite | overwrite_all) && !skip_all)
             {
                 // Trash files path name
                 FXString trashpathname = xf_create_trashpathname(pathname, trashfileslocation);
@@ -3209,22 +3194,41 @@ long SearchPanel::onCmdFileTrash(FXObject*, FXSelector, void*)
                                       _("An error has occurred during the move to trash operation!"));
                     break;
                 }
+            }
+            f->showProgressDialog();
+        }
+        // If we have permission to write
+        else
+        {
+            // Trash files path name
+            FXString trashpathname = xf_create_trashpathname(pathname, trashfileslocation);
 
-                // If action is cancelled in progress dialog
-                if (f->isCancelled())
-                {
-                    f->hideProgressDialog();
-                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Move to trash file operation cancelled!"));
-                    break;
-                }
+            // Create trashinfo file
+            xf_create_trashinfo(pathname, trashpathname, trashfileslocation, trashinfolocation);
+
+            // Move file to trash files location
+            int ret = f->fmove(pathname, trashpathname);
+
+            // An error has occurred
+            if ((ret == 0) && !f->isCancelled())
+            {
+                f->hideProgressDialog();
+                MessageBox::error(this, BOX_OK, _("Error"),
+                                  _("An error has occurred during the move to trash operation!"));
+                break;
+            }
+
+            // If action is cancelled in progress dialog
+            if (f->isCancelled())
+            {
+                f->warnTransferCancelled(_("Move to trash file operation cancelled!"));
+                break;
             }
         }
     }
 end:
-    getApp()->endWaitCursor();
     delete f;
 
-    list->setAllowRefresh(true);
     list->onCmdRefresh(0, 0, 0);
 
     return 1;
@@ -3234,7 +3238,12 @@ end:
 // Definitively delete files from the file list or the tree list (no trash can)
 long SearchPanel::onCmdFileDelete(FXObject*, FXSelector, void*)
 {
-    int firstitem = 0;
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     File* f = NULL;
 
     FXbool confirm_del = getApp()->reg().readUnsignedEntry("OPTIONS", "confirm_delete", true);
@@ -3286,12 +3295,10 @@ long SearchPanel::onCmdFileDelete(FXObject*, FXSelector, void*)
             }
         }
         // Wait cursor
-        getApp()->beginWaitCursor();
 
         // File object
         f = new File(this, _("Delete files"), DELETE, num);
         f->create();
-        list->setAllowRefresh(false);
 
         // Overwrite initialisations
         FXbool overwrite = false;
@@ -3302,39 +3309,104 @@ long SearchPanel::onCmdFileDelete(FXObject*, FXSelector, void*)
 
         // Delete selected files
         FXString filename, pathname;
-        for (int u = 0; u < list->getNumItems(); u++)
+        // Work on the original selection even if the search results change.
+        std::vector<std::pair<FXString, FXString>> selected;
+        for (int u = 0; u < list->getNumItems(); ++u)
         {
             if (list->isItemSelected(u))
             {
-                // Get index of first selected item
-                if (firstitem == 0)
-                {
-                    firstitem = u;
-                }
+                selected.emplace_back(list->getItemFilename(u), list->getItemFullPathname(u));
+            }
+        }
+        for (const auto& item : selected)
+        {
+            if (f->isCancelled())
+            {
+                break;
+            }
 
-                // Get file name and path
-                filename = list->getItemFilename(u);
-                pathname = list->getItemFullPathname(u);
+            filename = item.first;
+            pathname = item.second;
 
-                // File could have already been deleted above in the tree
-                if (!xf_existfile(pathname))
-                {
-                    continue;
-                }
+            // File could have already been deleted above in the tree
+            if (!xf_existfile(pathname))
+            {
+                continue;
+            }
 
-                // Confirm empty directory deletion
-                if (confirm_del & confirm_del_emptydir & ask_del_empty)
+            // Confirm empty directory deletion
+            if (confirm_del & confirm_del_emptydir & ask_del_empty)
+            {
+                if ((xf_isemptydir(pathname) == 0) && !xf_islink(pathname))
                 {
-                    if ((xf_isemptydir(pathname) == 0) && !xf_islink(pathname))
+                    if (skip_all_del_emptydir)
                     {
-                        if (skip_all_del_emptydir)
-                        {
-                            continue;
-                        }
+                        continue;
+                    }
 
-                        f->hideProgressDialog();
-                        FXString msg;
-                        msg.format(_("Folder %s is not empty, delete it anyway?"), pathname.text());
+                    f->hideProgressDialog();
+                    FXString msg;
+                    msg.format(_("Folder %s is not empty, delete it anyway?"), pathname.text());
+                    OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
+                    FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                    delete dlg;
+                    switch (answer)
+                    {
+                    // Cancel
+                    case 0:
+                        goto end;
+                        break;
+
+                    // Yes
+                    case 1:
+                        break;
+
+                    // Yes for all
+                    case 2:
+                        ask_del_empty = false;
+                        break;
+
+                    // Skip
+                    case 3:
+                        continue;
+                        break;
+
+                    // Skip all
+                    case 4:
+                        skip_all_del_emptydir = true;
+                        continue;
+                        break;
+                    }
+                    f->showProgressDialog();
+                }
+            }
+
+            // If we don't have permission to write to the file
+            if (!xf_iswritable(pathname))
+            {
+                // Overwrite dialog if necessary
+                if (!(overwrite_all | skip_all))
+                {
+                    f->hideProgressDialog();
+                    FXString msg;
+                    msg.format(_("File %s is write-protected, delete it anyway?"), pathname.text());
+
+                    if (num == 1)
+                    {
+                        OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
+                        FXuint answer = dlg->execute(PLACEMENT_OWNER);
+                        delete dlg;
+                        if (answer == 1)
+                        {
+                            overwrite = true;
+                        }
+                        else
+                        {
+                            goto end;
+                        }
+                    }
+                    else
+                    {
                         OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
                         FXuint answer = dlg->execute(PLACEMENT_OWNER);
                         delete dlg;
@@ -3347,124 +3419,62 @@ long SearchPanel::onCmdFileDelete(FXObject*, FXSelector, void*)
 
                         // Yes
                         case 1:
+                            overwrite = true;
                             break;
 
                         // Yes for all
                         case 2:
-                            ask_del_empty = false;
+                            overwrite_all = true;
                             break;
 
                         // Skip
                         case 3:
-                            continue;
+                            overwrite = false;
                             break;
 
                         // Skip all
                         case 4:
-                            skip_all_del_emptydir = true;
-                            continue;
+                            skip_all = true;
                             break;
                         }
-                        f->showProgressDialog();
                     }
                 }
-
-                // If we don't have permission to write to the file
-                if (!xf_iswritable(pathname))
-                {
-                    // Overwrite dialog if necessary
-                    if (!(overwrite_all | skip_all))
-                    {
-                        f->hideProgressDialog();
-                        FXString msg;
-                        msg.format(_("File %s is write-protected, delete it anyway?"), pathname.text());
-
-                        if (num == 1)
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg, OVWBOX_SINGLE_FILE);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            if (answer == 1)
-                            {
-                                overwrite = true;
-                            }
-                            else
-                            {
-                                goto end;
-                            }
-                        }
-                        else
-                        {
-                            OverwriteBox* dlg = new OverwriteBox(this, _("Confirm Delete"), msg);
-                            FXuint answer = dlg->execute(PLACEMENT_OWNER);
-                            delete dlg;
-                            switch (answer)
-                            {
-                            // Cancel
-                            case 0:
-                                goto end;
-                                break;
-
-                            // Yes
-                            case 1:
-                                overwrite = true;
-                                break;
-
-                            // Yes for all
-                            case 2:
-                                overwrite_all = true;
-                                break;
-
-                            // Skip
-                            case 3:
-                                overwrite = false;
-                                break;
-
-                            // Skip all
-                            case 4:
-                                skip_all = true;
-                                break;
-                            }
-                        }
-                    }
-                    if ((overwrite | overwrite_all) && !skip_all)
-                    {
-                        // Definitively remove file or folder
-                        f->remove(pathname);
-                    }
-                    f->showProgressDialog();
-                }
-                // If we have permission to write
-                else
+                if ((overwrite | overwrite_all) && !skip_all)
                 {
                     // Definitively remove file or folder
                     f->remove(pathname);
+                }
+                f->showProgressDialog();
+            }
+            // If we have permission to write
+            else
+            {
+                // Definitively remove file or folder
+                f->remove(pathname);
 
-                    // If is located at trash location, try to also remove the corresponding trashinfo file if it exists
-                    // Do it silently and don't report any error if it fails
-                    FXbool use_trash_can = getApp()->reg().readUnsignedEntry("OPTIONS", "use_trash_can", true);
-                    if (use_trash_can && (pathname.left(trashfileslocation.length()) == trashfileslocation))
-                    {
-                        FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + filename + ".trashinfo";
-                        unlink(trashinfopathname.text());
-                    }
+                // If is located at trash location, try to also remove the corresponding trashinfo file if it exists
+                // Do it silently and don't report any error if it fails
+                FXbool use_trash_can = getApp()->reg().readUnsignedEntry("OPTIONS", "use_trash_can", true);
+                if (use_trash_can && !xf_existfile(pathname) &&
+                    pathname.left(trashfileslocation.length()) == trashfileslocation)
+                {
+                    FXString trashinfopathname = trashinfolocation + PATHSEPSTRING + filename + ".trashinfo";
+                    unlink(trashinfopathname.text());
+                }
 
-                    // If action is cancelled in progress dialog
-                    if (f->isCancelled())
-                    {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Delete file operation cancelled!"));
-                        break;
-                    }
+                // If action is cancelled in progress dialog
+                if (f->isCancelled())
+                {
+                    f->hideProgressDialog();
+                    MessageBox::warning(this, BOX_OK, _("Warning"), _("Delete file operation cancelled!"));
+                    break;
                 }
             }
         }
 end:
-        getApp()->endWaitCursor();
         delete f;
     }
 
-    list->setAllowRefresh(true);
     list->onCmdRefresh(0, 0, 0);
 
     return 1;
@@ -3725,6 +3735,12 @@ long SearchPanel::onCmdCopyName(FXObject*, FXSelector sel, void*)
 // Copy/Move/Rename/Symlink file(s)
 long SearchPanel::onCmdFileMan(FXObject* sender, FXSelector sel, void* ptr)
 {
+    if (File::transferInProgress())
+    {
+        File::warnTransferInProgress(this);
+        return 1;
+    }
+
     int num;
     FXString src, targetdir, target, name, source;
     int firstitem = 0;
@@ -4044,6 +4060,8 @@ x:
     FXulong sourcesize, tstart = 0;
 
     // One source
+    const bool modelessTransfer = command == "copy" || command == "move";
+
     File* f = NULL;
     int ret = 0;
     if (num == 1)
@@ -4056,7 +4074,10 @@ x:
         }
 
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -4071,8 +4092,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
 
@@ -4109,8 +4129,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
             }
         }
         else if (command == "rename")
@@ -4141,8 +4160,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
 
@@ -4188,8 +4206,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
             }
         }
         else if (command == "symlink")
@@ -4204,14 +4221,20 @@ x:
             exit(EXIT_FAILURE);
         }
 
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
     }
     // Multiple sources
     else if (num > 1)
     {
         // Wait cursor
-        getApp()->beginWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->beginWaitCursor();
+        }
 
         // File object
         if (command == "copy")
@@ -4226,8 +4249,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                f->warnTransferCancelled(_("Copy file operation cancelled!"));
                 goto out;
             }
         }
@@ -4243,8 +4265,7 @@ x:
             // If action is cancelled in progress dialog
             if (f->isCancelled())
             {
-                f->hideProgressDialog();
-                MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                f->warnTransferCancelled(_("Move file operation cancelled!"));
                 goto out;
             }
         }
@@ -4255,7 +4276,10 @@ x:
         }
         else if (command == "rename")
         {
-            getApp()->endWaitCursor();
+            if (!modelessTransfer)
+            {
+                getApp()->endWaitCursor();
+            }
 
             // Remove folders from the list
             FXString srcfiles = "";
@@ -4297,7 +4321,10 @@ x:
             FXString tgt = renamedialog->getTarget();
             if (tgt != "")
             {
-                getApp()->beginWaitCursor();
+                if (!modelessTransfer)
+                {
+                    getApp()->beginWaitCursor();
+                }
 
                 f = new File(this, _("Rename Files"), RENAME, num);
                 f->create();
@@ -4348,7 +4375,10 @@ x:
                 // Deselect all items
                 list->handle(sender, FXSEL(SEL_COMMAND, FileList::ID_DESELECT_ALL), NULL);
 
-                getApp()->endWaitCursor();
+                if (!modelessTransfer)
+                {
+                    getApp()->endWaitCursor();
+                }
                 delete f;
             }
 
@@ -4366,7 +4396,10 @@ x:
             exit(EXIT_FAILURE);
         }
 
-        list->setAllowRefresh(false);
+        if (!modelessTransfer)
+        {
+            list->setAllowRefresh(false);
+        }
 
         // Loop on the multiple files
         for (int i = 0; i < num; i++)
@@ -4421,8 +4454,7 @@ x:
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Copy file operation cancelled!"));
+                        f->warnTransferCancelled(_("Copy file operation cancelled!"));
                         break;
                     }
                 }
@@ -4473,8 +4505,7 @@ x:
                     // If action is cancelled in progress dialog
                     if (f->isCancelled())
                     {
-                        f->hideProgressDialog();
-                        MessageBox::warning(this, BOX_OK, _("Warning"), _("Move file operation cancelled!"));
+                        f->warnTransferCancelled(_("Move file operation cancelled!"));
                         break;
                     }
                 }
@@ -4508,7 +4539,10 @@ x:
         }
 
 out:
-        getApp()->endWaitCursor();
+        if (!modelessTransfer)
+        {
+            getApp()->endWaitCursor();
+        }
         delete f;
     }
 
