@@ -1,4 +1,5 @@
 Version 2.3.0
+- add zoom in / out in Xfe file panels (with Ctrl +, Ctrl - and Ctrl Wheel keyboard shortcuts)
 - fix file panel deletion regression where the preceding file losed the focus
 - improve help window with sections in bold and screenshots
 - add text formatting and images to the help window
