@@ -22,7 +22,7 @@ Homepage: http://roland65.free.fr/xfe/
 Package: xfe
 Architecture: any
 Depends: ${shlibs:Depends}, ${misc:Depends}
-Recommends: xterm, xarchiver, pkexec | policykit-1, audacious, libsecret-tools
+Recommends: xterm, xarchiver, pkexec | policykit-1, audacious, libsecret-tools, poppler-utils, ffmpegthumbnailer
 Suggests: gimp, meld
 Description: A lightweight file manager for X11
  Xfe is desktop independent and is written using the C++ Fox Toolkit.
