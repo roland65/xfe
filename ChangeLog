@@ -1,4 +1,5 @@
 Version 2.3.0
+- add text formatting and images to the help window
 - add video thumbnails using ffmpegthumbnailer
 - add PDF thumbnails using pdftoppm
 - add a Network item to the Places list to allow discovering network servers and connecting to them

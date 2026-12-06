@@ -10,6 +10,8 @@ DIST_SUBDIRS = po m4 src automount icons
 
 rcdir = $(prefix)/share/xfe
 rc_DATA = xferc
+helpdir = $(prefix)/share/xfe/help
+dist_help_DATA = help/main-window.png help/preferences.png help/network.png help/rename.png help/places.png
 pkdir = $(prefix)/share/polkit-1/actions
 
 EXTRA_DIST = autogen.sh buildrun installrun uninstall-xfe iconlinks.sh config.h i18n.h org.xfe.root.policy.in.in xfe.1 xfa.1 xfi.1 xfp.1 xfw.1 \

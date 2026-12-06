@@ -9,10 +9,12 @@
 #include <unistd.h>
 #include <vector>
 #include <algorithm>
+#include <memory>
 
 #include <fx.h>
 #include <fxkeys.h>
 #include <FXPNGIcon.h>
+#include <FXPNGImage.h>
 
 #include "xfedefs.h"
 #include "icons.h"
@@ -35,6 +37,207 @@
 #include "DirHistBox.h"
 #include "SearchWindow.h"
 #include "XFileExplorer.h"
+
+
+// Keep the translated help text as the source for every heading and paragraph.
+class HelpWindow : public DialogBox
+{
+public:
+    HelpWindow(FXApp* app, const FXString& document) :
+        DialogBox(app, _("Help"), DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE |
+                  DECOR_MINIMIZE | DECOR_MAXIMIZE | DECOR_CLOSE, 0, 0,
+                  FXMIN(900, app->getRootWindow()->getWidth() - 40),
+                  FXMIN(680, app->getRootWindow()->getHeight() - 80))
+    {
+        setIcon(minihelpicon);
+        setBackColor(app->getBaseColor());
+
+        FXHorizontalFrame* buttons = new FXHorizontalFrame(this, LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X);
+        FXButton* close = new FXButton(buttons, _("&Close"), NULL, this, ID_ACCEPT,
+                                       BUTTON_INITIAL | BUTTON_DEFAULT | LAYOUT_RIGHT | FRAME_GROOVE,
+                                       0, 0, 0, 0, 20, 20, 5, 5);
+        const FXString shortcut = app->reg().readStringEntry("KEYBINDINGS", "close", "Ctrl-W");
+        getAccelTable()->addAccel(xf_parseaccel(shortcut), this, FXSEL(SEL_COMMAND, ID_ACCEPT));
+
+        FXFont* normal = app->getNormalFont();
+        const FXString spec = app->reg().readStringEntry("SETTINGS", "textfont", DEFAULT_TEXT_FONT);
+        if (!spec.empty())
+        {
+            bodyFont.reset(new FXFont(app, spec));
+            bodyFont->create();
+            normal = bodyFont.get();
+        }
+        headingStyle.normalForeColor = app->getForeColor();
+        headingStyle.normalBackColor = app->getBackColor();
+        headingStyle.selectForeColor = app->getSelforeColor();
+        headingStyle.selectBackColor = app->getSelbackColor();
+        headingStyle.style = FXText::STYLE_BOLD;
+
+        scroll = new FXScrollWindow(this, LAYOUT_SIDE_TOP | LAYOUT_FILL_X | LAYOUT_FILL_Y);
+        scroll->setBackColor(app->getBackColor());
+        FXVerticalFrame* page = new FXVerticalFrame(scroll, LAYOUT_FILL_X, 0, 0, 0, 0,
+                                                    8, 8, 8, 8, 0, 0);
+        page->setBackColor(app->getBackColor());
+
+        // Use the heading order to place screenshots in translated help.
+        FXint start = 0;
+        FXint headings = 0;
+        for (FXint line = 0; line < document.length(); )
+        {
+            const FXint end = document.find('\n', line);
+            if (end < 0)
+            {
+                break;
+            }
+            if (headingEnd(document, end) >= 0)
+            {
+                ++headings;
+                const char* image = headings == 2 ? "main-window.png" :
+                                    headings == 6 ? "preferences.png" :
+                                    headings == 9 ? "places.png" :
+                                    headings == 13 ? "rename.png" :
+                                    headings == 16 ? "network.png" : NULL;
+                if (auto screenshot = image ? loadScreenshot(image) : nullptr)
+                {
+                    addText(page, document.mid(start, line - start).trimEnd(), normal);
+                    addScreenshot(page, std::move(screenshot), normal->getFontHeight());
+                    start = line;
+                }
+            }
+            line = end + 1;
+        }
+        addText(page, document.mid(start, document.length() - start), normal);
+        if (headings < 2)
+        {
+            if (auto screenshot = loadScreenshot("main-window.png"))
+            {
+                addScreenshot(page, std::move(screenshot), normal->getFontHeight());
+            }
+        }
+        close->setFocus();
+    }
+
+    ~HelpWindow() override
+    {
+        delete scroll;
+    }
+
+private:
+    static bool isHeadingRule(const FXString& text)
+    {
+        if (text.length() < 4 || text[0] != '=')
+        {
+            return false;
+        }
+        for (FXint i = 0; i < text.length(); ++i)
+        {
+            if (text[i] != '=' && text[i] != '-')
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    static FXint headingEnd(const FXString& text, FXint titleEnd)
+    {
+        const FXint ruleEnd = text.find('\n', titleEnd + 1);
+        return (ruleEnd >= 0 && isHeadingRule(text.mid(titleEnd + 1, ruleEnd - titleEnd - 1).trim())) ?
+               ruleEnd : -1;
+    }
+
+    class SelectableText : public FXText
+    {
+    public:
+        SelectableText(FXComposite* page, FXScrollWindow* scrollWindow) :
+            FXText(page, NULL, 0, TEXT_READONLY | LAYOUT_FILL_X | HSCROLLING_OFF | VSCROLLING_OFF,
+                   0, 0, 0, 0, 0, 0, 0, 0), scroll(scrollWindow)
+        {
+        }
+
+        long handle(FXObject* sender, FXSelector selector, void* data) override
+        {
+            if (FXSELTYPE(selector) == SEL_MOUSEWHEEL)
+            {
+                return scroll->handle(this, FXSEL(SEL_MOUSEWHEEL, 0), data);
+            }
+            return FXText::handle(sender, selector, data);
+        }
+
+    private:
+        FXScrollWindow* scroll;
+    };
+
+    void addText(FXComposite* page, const FXString& text, FXFont* font)
+    {
+        if (text.empty())
+        {
+            return;
+        }
+
+        auto* view = new SelectableText(page, scroll);
+        view->setFont(font);
+        view->setBackColor(page->getBackColor());
+        view->setTextColor(getApp()->getForeColor());
+        view->setStyled();
+        view->setHiliteStyles(&headingStyle);
+        view->setText(text);
+
+        FXint rows = 0;
+        FXint width = 0;
+        for (FXint line = 0; line <= text.length(); )
+        {
+            const FXint newline = text.find('\n', line);
+            const FXint end = newline < 0 ? text.length() : newline;
+            width = FXMAX(width, font->getTextWidth(text.text() + line, end - line));
+            ++rows;
+            if (newline < 0)
+            {
+                break;
+            }
+            const FXint ruleEnd = headingEnd(text, newline);
+            if (ruleEnd >= 0)
+            {
+                view->changeStyle(line, ruleEnd - line, 1);
+            }
+            line = newline + 1;
+        }
+        const FXint columnWidth = FXMAX(1, font->getFontWidth());
+        view->setVisibleColumns((width + columnWidth - 1) / columnWidth + 1);
+        view->setVisibleRows(rows);
+    }
+
+    std::unique_ptr<FXPNGImage> loadScreenshot(const FXString& filename)
+    {
+        extern FXString execpath;
+        const FXString directory = FXPath::directory(execpath);
+        FXFileStream input;
+        if (input.open(directory + "/../share/xfe/help/" + filename, FXStreamLoad) ||
+            input.open(directory + "/../help/" + filename, FXStreamLoad))
+        {
+            std::unique_ptr<FXPNGImage> screenshot(new FXPNGImage(getApp()));
+            if (screenshot->loadPixels(input) && screenshot->getData())
+            {
+                return screenshot;
+            }
+        }
+        return nullptr;
+    }
+
+    void addScreenshot(FXComposite* page, std::unique_ptr<FXPNGImage> screenshot, FXint lineHeight)
+    {
+        const FXint padding = 2 * lineHeight;
+        auto* frame = new FXImageFrame(page, screenshot.get(), FRAME_NONE | LAYOUT_CENTER_X,
+                                       0, 0, 0, 0, 0, 0, padding, padding);
+        frame->setBackColor(page->getBackColor());
+        screenshots.push_back(std::move(screenshot));
+    }
+
+    FXScrollWindow* scroll = NULL;
+    std::unique_ptr<FXFont> bodyFont;
+    FXHiliteStyle headingStyle{};
+    std::vector<std::unique_ptr<FXPNGImage>> screenshots;
+};
 
 
 // Number of toolbars
@@ -5219,26 +5422,11 @@ long XFileExplorer::onCmdXTerm(FXObject*, FXSelector, void*)
 // Help menu
 long XFileExplorer::onCmdHelp(FXObject*, FXSelector, void*)
 {
-    // Display help window
     if (helpwindow == NULL)
     {
-        helpwindow = new TextWindow(getApp(), _("Help"), 40, 120);
+        const FXString document = FXString("                         ") + COPYRIGHT + HELP_TEXT;
+        helpwindow = new HelpWindow(getApp(), document);
     }
-    helpwindow->setIcon(minihelpicon);
-
-    // Set text font
-    FXString fontspec;
-    fontspec = getApp()->reg().readStringEntry("SETTINGS", "textfont", DEFAULT_TEXT_FONT);
-    if (!fontspec.empty())
-    {
-        FXFont* font = new FXFont(getApp(), fontspec);
-        font->create();
-        helpwindow->setFont(font, true);
-    }
-
-    // NB: The HELP_TEXT macro is defined in help.h
-    FXString str = (FXString)"                         " + COPYRIGHT + HELP_TEXT;
-    helpwindow->setText(str.text());
     // Non modal window
     helpwindow->create();
     helpwindow->show(PLACEMENT_OWNER);

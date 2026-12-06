@@ -101,7 +101,7 @@ am__aclocal_m4_deps = $(top_srcdir)/m4/gettext.m4 \
 am__configure_deps = $(am__aclocal_m4_deps) $(CONFIGURE_DEPENDENCIES) \
 	$(ACLOCAL_M4)
 DIST_COMMON = $(srcdir)/Makefile.am $(top_srcdir)/configure \
-	$(am__configure_deps) $(am__DIST_COMMON)
+	$(am__configure_deps) $(dist_help_DATA) $(am__DIST_COMMON)
 am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
  configure.lineno config.status.lineno
 mkinstalldirs = $(install_sh) -d
@@ -164,10 +164,12 @@ am__uninstall_files_from_dir = { \
   }
 man1dir = $(mandir)/man1
 am__installdirs = "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(desktopdir)" \
-	"$(DESTDIR)$(polkit_actiondir)" "$(DESTDIR)$(rcdir)"
+	"$(DESTDIR)$(helpdir)" "$(DESTDIR)$(polkit_actiondir)" \
+	"$(DESTDIR)$(rcdir)"
 NROFF = nroff
 MANS = $(man_MANS)
-DATA = $(desktop_DATA) $(polkit_action_DATA) $(rc_DATA)
+DATA = $(desktop_DATA) $(dist_help_DATA) $(polkit_action_DATA) \
+	$(rc_DATA)
 RECURSIVE_CLEAN_TARGETS = mostlyclean-recursive clean-recursive	\
   distclean-recursive maintainer-clean-recursive
 am__recursive_targets = \
@@ -405,6 +407,8 @@ man_MANS = xfe.1 xfa.1 xfi.1 xfp.1 xfw.1
 DIST_SUBDIRS = po m4 src automount icons
 rcdir = $(prefix)/share/xfe
 rc_DATA = xferc
+helpdir = $(prefix)/share/xfe/help
+dist_help_DATA = help/main-window.png help/preferences.png help/network.png help/rename.png help/places.png
 pkdir = $(prefix)/share/polkit-1/actions
 EXTRA_DIST = autogen.sh buildrun installrun uninstall-xfe iconlinks.sh config.h i18n.h org.xfe.root.policy.in.in xfe.1 xfa.1 xfi.1 xfp.1 xfw.1 \
              ABOUT-NLS TODO BUGS xferc.in *.desktop.in.in \
@@ -548,6 +552,27 @@ uninstall-desktopDATA:
 	@list='$(desktop_DATA)'; test -n "$(desktopdir)" || list=; \
 	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
 	dir='$(DESTDIR)$(desktopdir)'; $(am__uninstall_files_from_dir)
+install-dist_helpDATA: $(dist_help_DATA)
+	@$(NORMAL_INSTALL)
+	@list='$(dist_help_DATA)'; test -n "$(helpdir)" || list=; \
+	if test -n "$$list"; then \
+	  echo " $(MKDIR_P) '$(DESTDIR)$(helpdir)'"; \
+	  $(MKDIR_P) "$(DESTDIR)$(helpdir)" || exit 1; \
+	fi; \
+	for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  echo "$$d$$p"; \
+	done | $(am__base_list) | \
+	while read files; do \
+	  echo " $(INSTALL_DATA) $$files '$(DESTDIR)$(helpdir)'"; \
+	  $(INSTALL_DATA) $$files "$(DESTDIR)$(helpdir)" || exit $$?; \
+	done
+
+uninstall-dist_helpDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(dist_help_DATA)'; test -n "$(helpdir)" || list=; \
+	files=`for p in $$list; do echo $$p; done | sed -e 's|^.*/||'`; \
+	dir='$(DESTDIR)$(helpdir)'; $(am__uninstall_files_from_dir)
 install-polkit_actionDATA: $(polkit_action_DATA)
 	@$(NORMAL_INSTALL)
 	@list='$(polkit_action_DATA)'; test -n "$(polkit_actiondir)" || list=; \
@@ -908,7 +933,7 @@ check: check-recursive
 all-am: Makefile $(MANS) $(DATA) config.h
 installdirs: installdirs-recursive
 installdirs-am:
-	for dir in "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(desktopdir)" "$(DESTDIR)$(polkit_actiondir)" "$(DESTDIR)$(rcdir)"; do \
+	for dir in "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(desktopdir)" "$(DESTDIR)$(helpdir)" "$(DESTDIR)$(polkit_actiondir)" "$(DESTDIR)$(rcdir)"; do \
 	  test -z "$$dir" || $(MKDIR_P) "$$dir"; \
 	done
 install: install-recursive
@@ -962,7 +987,7 @@ info: info-recursive
 
 info-am:
 
-install-data-am: install-desktopDATA install-man \
+install-data-am: install-desktopDATA install-dist_helpDATA install-man \
 	install-polkit_actionDATA install-rcDATA
 	@$(NORMAL_INSTALL)
 	$(MAKE) $(AM_MAKEFLAGS) install-data-hook
@@ -1010,8 +1035,8 @@ ps: ps-recursive
 
 ps-am:
 
-uninstall-am: uninstall-desktopDATA uninstall-man \
-	uninstall-polkit_actionDATA uninstall-rcDATA
+uninstall-am: uninstall-desktopDATA uninstall-dist_helpDATA \
+	uninstall-man uninstall-polkit_actionDATA uninstall-rcDATA
 	@$(NORMAL_INSTALL)
 	$(MAKE) $(AM_MAKEFLAGS) uninstall-hook
 uninstall-man: uninstall-man1
@@ -1027,17 +1052,18 @@ uninstall-man: uninstall-man1
 	distclean-generic distclean-hdr distclean-tags distcleancheck \
 	distdir distuninstallcheck dvi dvi-am html html-am info \
 	info-am install install-am install-data install-data-am \
-	install-data-hook install-desktopDATA install-dvi \
-	install-dvi-am install-exec install-exec-am install-html \
-	install-html-am install-info install-info-am install-man \
-	install-man1 install-pdf install-pdf-am \
+	install-data-hook install-desktopDATA install-dist_helpDATA \
+	install-dvi install-dvi-am install-exec install-exec-am \
+	install-html install-html-am install-info install-info-am \
+	install-man install-man1 install-pdf install-pdf-am \
 	install-polkit_actionDATA install-ps install-ps-am \
 	install-rcDATA install-strip installcheck installcheck-am \
 	installdirs installdirs-am maintainer-clean \
 	maintainer-clean-generic mostlyclean mostlyclean-generic pdf \
 	pdf-am ps ps-am tags tags-am uninstall uninstall-am \
-	uninstall-desktopDATA uninstall-hook uninstall-man \
-	uninstall-man1 uninstall-polkit_actionDATA uninstall-rcDATA
+	uninstall-desktopDATA uninstall-dist_helpDATA uninstall-hook \
+	uninstall-man uninstall-man1 uninstall-polkit_actionDATA \
+	uninstall-rcDATA
 
 .PRECIOUS: Makefile
 

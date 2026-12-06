@@ -58,6 +58,8 @@ public:
 };
 
 
+class HelpWindow;
+
 // Application class
 class XFileExplorer : public FXMainWindow
 {
@@ -130,7 +132,7 @@ protected:
     BookmarkDialog* addbookmarkdialog = NULL;
     ConnectDialog* connectdialog = NULL;
     PreferencesBox* prefsdialog = NULL;
-    TextWindow* helpwindow = NULL;
+    HelpWindow* helpwindow = NULL;
     FXString message;
     FXuint panelfocus = 0;
     FXString startdir1;
