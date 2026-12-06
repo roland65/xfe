@@ -212,6 +212,16 @@ enum
 #endif
 
 // On-disk thumbnail cache limits
+#ifndef FILE_PANEL_ZOOM_MIN
+#define FILE_PANEL_ZOOM_MIN        0.50
+#endif
+#ifndef FILE_PANEL_ZOOM_MAX
+#define FILE_PANEL_ZOOM_MAX        2.00
+#endif
+#ifndef FILE_PANEL_ZOOM_FACTOR
+#define FILE_PANEL_ZOOM_FACTOR     1.10
+#endif
+
 #ifndef THUMBNAIL_CACHE_MAX_BYTES
 #define THUMBNAIL_CACHE_MAX_BYTES    (128ULL * 1024 * 1024)
 #endif

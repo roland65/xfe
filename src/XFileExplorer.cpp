@@ -385,6 +385,8 @@ FXDEFMAP(XFileExplorer) XFileExplorerMap[] =
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_XTERM, XFileExplorer::onCmdXTerm),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_CLEAR_ADDRESS, XFileExplorer::onCmdClearAddress),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_GOTO_ADDRESS, XFileExplorer::onCmdGotoAddress),
+    FXMAPFUNCS(SEL_COMMAND, XFileExplorer::ID_PANEL_ZOOM_OUT, XFileExplorer::ID_PANEL_ZOOM_IN, XFileExplorer::onCmdPanelZoom),
+    FXMAPFUNCS(SEL_UPDATE, XFileExplorer::ID_PANEL_ZOOM_OUT, XFileExplorer::ID_PANEL_ZOOM_IN, XFileExplorer::onUpdPanelZoom),
     FXMAPFUNC(SEL_CHANGED, XFileExplorer::ID_GOTO_ADDRESS, XFileExplorer::onAddressChanged),
     FXMAPFUNC(SEL_CLICKED, XFileExplorer::ID_ADDRESS_CHOICE, XFileExplorer::onAddressChoice),
     FXMAPFUNC(SEL_COMMAND, XFileExplorer::ID_PREFS, XFileExplorer::onCmdPrefs),
@@ -1674,6 +1676,15 @@ XFileExplorer::XFileExplorer(FXApp* app, vector_FXString URIs, const int pm, con
                        BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT | FRAME_NONE);
     hotkey = xf_parseaccel(key);
     btn->addHotKey(hotkey);
+
+    toolbarSeparator(paneltoolbar);
+
+    new FXButton(paneltoolbar, TAB + _("Zoom Out") + PARS("Ctrl+-"), minizoomouticon, this,
+                 ID_PANEL_ZOOM_OUT, BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | FRAME_NONE);
+    new FXButton(paneltoolbar, TAB + _("Reset Zoom"), minizoom100icon, this,
+                 ID_PANEL_ZOOM_RESET, BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | FRAME_NONE);
+    new FXButton(paneltoolbar, TAB + _("Zoom In") + PARS("Ctrl++"), minizoominicon, this,
+                 ID_PANEL_ZOOM_IN, BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | FRAME_NONE);
 
     // Address combo box
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "clear_address", "Ctrl-L");
@@ -4287,11 +4298,60 @@ XFileExplorer::~XFileExplorer()
 }
 
 
+long XFileExplorer::onCmdPanelZoom(FXObject*, FXSelector sel, void*)
+{
+    double value = 1.0;
+    if (FXSELID(sel) == ID_PANEL_ZOOM_IN)
+    {
+        value = FXMIN(FILE_PANEL_ZOOM_MAX, panelZoom * FILE_PANEL_ZOOM_FACTOR);
+    }
+    else if (FXSELID(sel) == ID_PANEL_ZOOM_OUT)
+    {
+        value = FXMAX(FILE_PANEL_ZOOM_MIN, panelZoom / FILE_PANEL_ZOOM_FACTOR);
+    }
+
+    if (fabs(value - 1.0) < 0.000001)
+    {
+        value = 1.0;
+    }
+    if (value != panelZoom)
+    {
+        panelZoom = value;
+        lpanel->setZoom(value);
+        rpanel->setZoom(value);
+    }
+    return 1;
+}
+
+
+long XFileExplorer::onUpdPanelZoom(FXObject* sender, FXSelector sel, void*)
+{
+    const FXuint command = FXSELID(sel);
+    const bool enabled = command == ID_PANEL_ZOOM_IN ? panelZoom < FILE_PANEL_ZOOM_MAX :
+                         command == ID_PANEL_ZOOM_OUT ? panelZoom > FILE_PANEL_ZOOM_MIN : panelZoom != 1.0;
+    sender->handle(this, FXSEL(SEL_COMMAND, enabled ? FXWindow::ID_ENABLE : FXWindow::ID_DISABLE), NULL);
+    return 1;
+}
+
+
 // If Tab pressed, cycle through the panels
 long XFileExplorer::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
 {
     FXEvent* event = (FXEvent*)ptr;
     int current;
+
+    if ((event->state & CONTROLMASK) && !(event->state & (ALTMASK | METAMASK)))
+    {
+        if (event->code == KEY_plus || event->code == KEY_equal || event->code == KEY_KP_Add)
+        {
+            return onCmdPanelZoom(sender, FXSEL(SEL_COMMAND, ID_PANEL_ZOOM_IN), NULL);
+        }
+        if (event->code == KEY_minus || event->code == KEY_KP_Subtract)
+        {
+            return onCmdPanelZoom(sender, FXSEL(SEL_COMMAND, ID_PANEL_ZOOM_OUT), NULL);
+        }
+    }
+
 
     if (addressChoices->shown() && addressbox->getTextEntry()->hasFocus() &&
         !(event->state & (SHIFTMASK | CONTROLMASK | ALTMASK | METAMASK)))

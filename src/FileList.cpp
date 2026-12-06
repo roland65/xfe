@@ -4514,13 +4514,13 @@ long FileList::onUpdHeader(FXObject*, FXSelector, void* ptr)
                                 sortfunc == descendingOrigpathMixNatural || sortfunc == descendingOrigpathCaseMixNatural) ?
                                 true : MAYBE);                                                                            // Original path
 
-            origpath_size = header->getItemSize(getHeaderIndex(ID_COL_ORIGPATH));
+            origpath_size = unzoomedHeaderSize(getHeaderIndex(ID_COL_ORIGPATH));
 
             header->setArrowDir(getHeaderIndex(ID_COL_DELDATE), (sortfunc == ascendingDeldate ||
                                 sortfunc == ascendingDeldateMix) ? false : (sortfunc == descendingDeldate ||
                                 sortfunc == descendingDeldateMix) ? true : MAYBE);                                        // Deletion date
 
-            deldate_size = header->getItemSize(getHeaderIndex(ID_COL_DELDATE));
+            deldate_size = unzoomedHeaderSize(getHeaderIndex(ID_COL_DELDATE));
         }
     }
 
@@ -6339,9 +6339,9 @@ void FileList::beginThumbnailListing()
     }
     if (thumbnailLoader)
     {
-        bigThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac *
+        bigThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac * getZoom() *
             getApp()->reg().readUnsignedEntry("SETTINGS", "bigthumb_size", 32), (double)INT_MAX);
-        miniThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac *
+        miniThumbnailSize = (FXint)FXCLAMP(1.0, scalefrac * getZoom() *
             getApp()->reg().readUnsignedEntry("SETTINGS", "minithumb_size", 16), (double)INT_MAX);
         thumbnailLoader->beginListing();
     }
@@ -7709,11 +7709,11 @@ void FileList::listItems(FXbool force)
                 {
                     if (idColTrash[i] == ID_COL_ORIGPATH)
                     {
-                        appendHeader(getHeaderName(idColTrash[i]), NULL, origpath_size);
+                        appendHeader(getHeaderName(idColTrash[i]), NULL, (int)round(origpath_size * getZoom()));
                     }
                     else if (idColTrash[i] == ID_COL_DELDATE)
                     {
-                        appendHeader(getHeaderName(idColTrash[i]), NULL, deldate_size);
+                        appendHeader(getHeaderName(idColTrash[i]), NULL, (int)round(deldate_size * getZoom()));
                     }
                     else
                     {
@@ -7731,8 +7731,8 @@ void FileList::listItems(FXbool force)
             // Not in a search list
             if (!(options & FILELIST_SEARCH) && (getNumHeaders() == (int)nbColsTrash))
             {
-                origpath_size = header->getItemSize(1);
-                deldate_size = header->getItemSize(2);
+                origpath_size = unzoomedHeaderSize(1);
+                deldate_size = unzoomedHeaderSize(2);
                 removeHeader(1);
                 removeHeader(1);
 

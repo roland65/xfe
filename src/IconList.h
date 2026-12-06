@@ -2,6 +2,8 @@
 #define ICONLIST_H
 
 #include "xfeutils.h"
+#include <map>
+#include <memory>
 
 class IconList;
 class FileList;
@@ -40,6 +42,8 @@ protected:
     FXIcon* miniIcon = NULL;                            // Mini icon of item
     FXIcon* bigIconBadge = NULL;                        // Big icon badge of item
     FXIcon* miniIconBadge = NULL;                       // Mini icon badge of item
+    FXIcon* viewBigIcon(const IconList* list) const;
+    FXIcon* viewMiniIcon(const IconList* list) const;
     void* data = NULL;                                  // Item user data pointer
     FXuint state = 0;                                   // Item state flags
     FXApp* app = NULL;
@@ -233,6 +237,12 @@ protected:
     int cursor = 0;                                 // Cursor item
     int viewable = 0;                               // Visible item
     FXFont* font = NULL;                            // Font
+    FXFont* unzoomedFont = NULL;
+    FXFont* unzoomedHeaderFont = NULL;
+    std::unique_ptr<FXFont> zoomFont;
+    mutable std::map<FXIcon*, std::unique_ptr<FXIcon>> zoomIcons;
+    std::map<FXuint, int> zoomHeaderWidths;
+    double zoom = 1.0;
     IconListSortFunc sortfunc = NULL;               // Item sort function
     FXColor textColor = FXRGB(0, 0, 0);             // Text color
     FXColor selbackColor = FXRGB(0, 0, 0);          // Selected back color
@@ -303,6 +313,7 @@ public:
     long onRightBtnPress(FXObject*, FXSelector, void*);
     long onRightBtnRelease(FXObject*, FXSelector, void*);
     long onMotion(FXObject*, FXSelector, void*);
+    long onMouseWheel(FXObject*, FXSelector, void*);
     long onQueryTip(FXObject*, FXSelector, void*);
     long onQueryHelp(FXObject*, FXSelector, void*);
     long onTipTimer(FXObject*, FXSelector, void*);
@@ -692,6 +703,10 @@ public:
 
     // Change text font
     void setFont(FXFont* fnt);
+    void setZoom(double value);
+    double getZoom() const { return zoom; }
+    FXIcon* zoomedIcon(FXIcon* icon) const;
+    int unzoomedHeaderSize(int index) const;
 
     // Return text font
     FXFont* getFont() const
@@ -775,7 +790,7 @@ public:
     FXString getHeaderName(FXuint);
 
     // Get header name from column id
-    FXuint getHeaderId(int);
+    FXuint getHeaderId(int) const;
 
     // Save list to a stream
     virtual void save(FXStream& store) const;

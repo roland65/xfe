@@ -39,6 +39,24 @@
 #include "ConnectDialog.h"
 
 
+class NetworkIconList : public FXIconList
+{
+public:
+    using FXIconList::FXIconList;
+
+    long handle(FXObject* sender, FXSelector sel, void* ptr) override
+    {
+        if (FXSELTYPE(sel) == SEL_MOUSEWHEEL &&
+            (static_cast<const FXEvent*>(ptr)->state & CONTROLMASK) &&
+            getTarget()->tryHandle(this, FXSEL(SEL_MOUSEWHEEL, getSelector()), ptr))
+        {
+            return 1;
+        }
+        return FXIconList::handle(sender, sel, ptr);
+    }
+};
+
+
 // GIO callbacks run on the GUI thread, through the FOX timeout below.
 class FilePanel::NetworkRequest
 {
@@ -308,7 +326,9 @@ private:
                               panel->networkUris.end())
                 {
                     const char* label = g_file_info_get_display_name(info);
-                    panel->networkList->appendItem(label ? label : target, bignetdriveicon, mininetdriveicon);
+                    panel->networkList->appendItem(label ? label : target,
+                                                   panel->list->zoomedIcon(bignetdriveicon),
+                                                   panel->list->zoomedIcon(mininetdriveicon));
                     panel->networkUris.emplace_back(target);
                 }
                 g_free(childUri);
@@ -477,6 +497,8 @@ FXDEFMAP(FilePanel) FilePanelMap[] =
     FXMAPFUNC(SEL_DOUBLECLICKED, FilePanel::ID_NETWORK_OPEN, FilePanel::onNetworkOpen),
     FXMAPFUNC(SEL_KEYPRESS, FilePanel::ID_NETWORK_OPEN, FilePanel::onKeyPress),
     FXMAPFUNC(SEL_FOCUSIN, FilePanel::ID_NETWORK_OPEN, FilePanel::onCmdFocus),
+    FXMAPFUNC(SEL_MOUSEWHEEL, FilePanel::ID_NETWORK_OPEN, FilePanel::onListMouseWheel),
+    FXMAPFUNC(SEL_MOUSEWHEEL, FilePanel::ID_FILELIST, FilePanel::onListMouseWheel),
     FXMAPFUNC(SEL_CLIPBOARD_LOST, 0, FilePanel::onClipboardLost),
     FXMAPFUNC(SEL_CLIPBOARD_GAINED, 0, FilePanel::onClipboardGained),
     FXMAPFUNC(SEL_CLIPBOARD_REQUEST, 0, FilePanel::onClipboardRequest),
@@ -666,7 +688,7 @@ FilePanel::FilePanel(FXWindow* owner, const char* nm, FXComposite* p, DirPanel* 
 
     networkView = new FXVerticalFrame(cont2, LAYOUT_FILL_X | LAYOUT_FILL_Y, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     networkStatus = new FXLabel(networkView, "", NULL, LAYOUT_FILL_X | JUSTIFY_LEFT);
-    networkList = new FXIconList(networkView, this, ID_NETWORK_OPEN,
+    networkList = new NetworkIconList(networkView, this, ID_NETWORK_OPEN,
                                  FX::ICONLIST_SINGLESELECT | LAYOUT_FILL_X | LAYOUT_FILL_Y);
     networkList->appendHeader(_("Name"), NULL, 360);
     networkList->setTextColor(listforecolor);
@@ -865,6 +887,7 @@ FilePanel::~FilePanel()
         g_cancellable_cancel(request->cancel);
     }
 
+    delete networkView;
     delete list;
     // current and next borrow this panel and its peer; the window owns both.
     delete statuslabel;
@@ -929,6 +952,50 @@ void FilePanel::setDirectory(FXString pathname, FXbool notify)
     if (wasBrowsing)
     {
         updatePath();
+    }
+}
+
+
+long FilePanel::onListMouseWheel(FXObject*, FXSelector, void* ptr)
+{
+    const FXEvent* event = static_cast<const FXEvent*>(ptr);
+    if (!(event->state & CONTROLMASK) || !event->code)
+    {
+        return 0;
+    }
+    const FXuint command = event->code > 0 ? XFileExplorer::ID_PANEL_ZOOM_IN : XFileExplorer::ID_PANEL_ZOOM_OUT;
+    return getShell()->tryHandle(this, FXSEL(SEL_COMMAND, command), NULL);
+}
+
+
+void FilePanel::setZoom(double value)
+{
+    // Network rows borrow the scaled icons and font from the normal file list.
+    for (int i = 0; i < networkList->getNumItems(); ++i)
+    {
+        networkList->setItemBigIcon(i, bignetdriveicon);
+        networkList->setItemMiniIcon(i, mininetdriveicon);
+    }
+    networkList->setFont(getApp()->getNormalFont());
+    networkList->getHeader()->setFont(getApp()->getNormalFont());
+    list->setZoom(value);
+    networkList->setFont(list->getFont());
+    networkList->getHeader()->setFont(list->getHeader()->getFont());
+    networkList->setHeaderSize(0, (int)round(360 * value));
+    FXIcon* big = list->zoomedIcon(bignetdriveicon);
+    FXIcon* mini = list->zoomedIcon(mininetdriveicon);
+    for (int i = 0; i < networkList->getNumItems(); ++i)
+    {
+        networkList->setItemBigIcon(i, big);
+        networkList->setItemMiniIcon(i, mini);
+    }
+    if (list->shownThumbnails())
+    {
+        list->scan(true);
+    }
+    if (list->getCurrentItem() >= 0)
+    {
+        list->makeItemVisible(list->getCurrentItem());
     }
 }
 

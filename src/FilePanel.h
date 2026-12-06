@@ -318,8 +318,10 @@ public:
 
     // Set current directory
     void setDirectory(FXString pathname, FXbool notify = false);
+    void setZoom(double value);
     long onNetworkReady(FXObject*, FXSelector, void*);
     long onNetworkOpen(FXObject*, FXSelector, void*);
+    long onListMouseWheel(FXObject*, FXSelector, void*);
     long onNetworkBack(FXObject*, FXSelector, void*);
 
     void showNetwork();
@@ -342,7 +344,9 @@ public:
     // Get header size given its index
     int getHeaderSize(FXuint index) const
     {
-        return list->getHeaderSize(index);
+        const FXuint id = list->getHeaderId(index);
+        return (id == FileList::ID_COL_ORIGPATH || id == FileList::ID_COL_DELDATE) ?
+               list->getHeaderSize(index) : list->unzoomedHeaderSize(index);
     }
 
     // Get header index given its column id

@@ -125,6 +125,8 @@ void IconItem::draw(IconList* list, FXDC& dc, int x, int y, int w, int h, double
 // Draw big icon
 void IconItem::drawBigIcon(const IconList* list, FXDC& dc, int x, int y, int w, int h) const
 {
+    FXIcon* icon = viewBigIcon(list);
+    FXIcon* badge = list->zoomedIcon(bigIconBadge);
     int len, dw, s, space, xt, yt, xi, yi;
     FXFont* font = list->getFont();
     int iw = 0, ih = 0, tw = 0, th = 0, ss = 0;
@@ -185,27 +187,27 @@ void IconItem::drawBigIcon(const IconList* list, FXDC& dc, int x, int y, int w, 
         }
         ss = BIG_TEXT_SPACING; // Space between text and icon only added if we have both icon and text
     }
-    if (bigIcon)
+    if (icon)
     {
-        iw = bigIcon->getWidth();
-        ih = bigIcon->getHeight();
+        iw = icon->getWidth();
+        ih = icon->getHeight();
         xi = x + (w - iw) / 2;
         yi = y + BIG_LINE_SPACING / 2 + (h - th - BIG_LINE_SPACING - ss - ih) / 2;
         if (isSelected())
         {
-            dc.drawIconShaded(bigIcon, xi, yi);
-            if (bigIconBadge != NULL)
+            dc.drawIconShaded(icon, xi, yi);
+            if (badge != NULL)
             {
-                dc.drawIconShaded(bigIconBadge, xi, yi);
+                dc.drawIconShaded(badge, xi, yi);
             }
         }
         else
         {
-            dc.drawIcon(bigIcon, xi, yi);
+            dc.drawIcon(icon, xi, yi);
 
-            if (bigIconBadge != NULL)
+            if (badge != NULL)
             {
-                dc.drawIcon(bigIconBadge, xi, yi);
+                dc.drawIcon(badge, xi, yi);
             }
         }
     }
@@ -215,6 +217,8 @@ void IconItem::drawBigIcon(const IconList* list, FXDC& dc, int x, int y, int w, 
 // Draw mini icon
 void IconItem::drawMiniIcon(const IconList* list, FXDC& dc, int x, int y, int w, int h) const
 {
+    FXIcon* icon = viewMiniIcon(list);
+    FXIcon* badge = list->zoomedIcon(miniIconBadge);
     FXFont* font = list->getFont();
     int iw = 0, ih = 0, tw = 0, th = 0;
     int len, dw, s, space;
@@ -222,26 +226,26 @@ void IconItem::drawMiniIcon(const IconList* list, FXDC& dc, int x, int y, int w,
     x += SIDE_SPACING / 2;
     space = w - SIDE_SPACING;
 
-    if (miniIcon)
+    if (icon)
     {
-        iw = miniIcon->getWidth();
-        ih = miniIcon->getHeight();
+        iw = icon->getWidth();
+        ih = icon->getHeight();
         if (isSelected())
         {
-            dc.drawIconShaded(miniIcon, x, y + (h - ih) / 2);
+            dc.drawIconShaded(icon, x, y + (h - ih) / 2);
 
-            if (miniIconBadge != NULL)
+            if (badge != NULL)
             {
-                dc.drawIconShaded(miniIconBadge, x, y + (h - ih) / 2);
+                dc.drawIconShaded(badge, x, y + (h - ih) / 2);
             }
         }
         else
         {
-            dc.drawIcon(miniIcon, x, y + (h - ih) / 2);
+            dc.drawIcon(icon, x, y + (h - ih) / 2);
 
-            if (miniIconBadge != NULL)
+            if (badge != NULL)
             {
-                dc.drawIcon(miniIconBadge, x, y + (h - ih) / 2);
+                dc.drawIcon(badge, x, y + (h - ih) / 2);
             }
         }
         x += iw + MINI_TEXT_SPACING;
@@ -305,6 +309,8 @@ void IconItem::drawMiniIcon(const IconList* list, FXDC& dc, int x, int y, int w,
 // Draw mini icon in detailed list
 void IconItem::drawDetails(IconList* list, FXDC& dc, int x, int y, int, int h, double scalefrac) const
 {
+    FXIcon* icon = viewMiniIcon(list);
+    FXIcon* badge = list->zoomedIcon(miniIconBadge);
     FXHeader* header = list->getHeader();
     FXFont* font = list->getFont();
     FXint iw = 0, ih = 0, tw = 0, th = 0, yt, beg, end, hi, drw, space, used, dw, xx, dx = 0;
@@ -384,49 +390,49 @@ void IconItem::drawDetails(IconList* list, FXDC& dc, int x, int y, int, int h, d
         dc.fillPolygon(points, 3);
     }
     xx += scalefrac * getTreeOffset();
-    if (miniIcon)
+    if (icon)
     {
         FXColor* tmpdata;
-        iw = miniIcon->getWidth();
-        ih = miniIcon->getHeight();
+        iw = icon->getWidth();
+        ih = icon->getHeight();
 
         if (isSelected())
         {
             // Save original pixels
-            if (!FXMEMDUP(&tmpdata, miniIcon->getData(), FXColor, iw * ih))
+            if (!FXMEMDUP(&tmpdata, icon->getData(), FXColor, iw * ih))
             {
                 throw FXMemoryException(_("Unable to load image"));
             }
 
             // Blend to selection color
-            miniIcon->blend(list->getSelBackColor());
-            miniIcon->render();
+            icon->blend(list->getSelBackColor());
+            icon->render();
 
             // Restore original pixels
-            miniIcon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, iw, ih);
+            icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, iw, ih);
         }
         else
         {
             // Save original pixels
-            if (!FXMEMDUP(&tmpdata, miniIcon->getData(), FXColor, iw * ih))
+            if (!FXMEMDUP(&tmpdata, icon->getData(), FXColor, iw * ih))
             {
                 throw FXMemoryException(_("Unable to load image"));
             }
 
             // Blend to background color
-            miniIcon->blend(list->getBackColor());
-            miniIcon->render();
+            icon->blend(list->getBackColor());
+            icon->render();
 
             // Restore original pixels
-            miniIcon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, iw, ih);
+            icon->setData(tmpdata, IMAGE_KEEP | IMAGE_OWNED, iw, ih);
         }
 
         dc.setClipRectangle(x, y, header->getItemSize(0), h);
-        dc.drawIcon(miniIcon, xx, y  + (h - ih) / 2);
+        dc.drawIcon(icon, xx, y  + (h - ih) / 2);
 
-        if (miniIconBadge != NULL)
+        if (badge != NULL)
         {
-            dc.drawIcon(miniIconBadge, xx, y + (h - ih) / 2);
+            dc.drawIcon(badge, xx, y + (h - ih) / 2);
         }
 
         dc.clearClipRectangle();
@@ -510,6 +516,8 @@ void IconItem::drawDetails(IconList* list, FXDC& dc, int x, int y, int, int h, d
 // See if item got hit and where: 0 is outside, 1 is icon, 2 is text
 int IconItem::hitItem(const IconList* list, int rx, int ry, int rw, int rh) const
 {
+    FXIcon* big = viewBigIcon(list);
+    FXIcon* mini = viewMiniIcon(list);
     int iw = 0, tw = 0, ih = 0, th = 0, ss = 0, ix, iy, tx, ty, w, h, sp, tlen;
     FXuint options = list->getListStyle();
     FXFont* font = list->getFont();
@@ -530,15 +538,15 @@ int IconItem::hitItem(const IconList* list, int rx, int ry, int rw, int rh) cons
             {
                 tw = sp;
             }
-            if (bigIcon)
+            if (big)
             {
                 ss = BIG_TEXT_SPACING;
             }
         }
-        if (bigIcon)
+        if (big)
         {
-            iw = bigIcon->getWidth();
-            ih = bigIcon->getHeight();
+            iw = big->getWidth();
+            ih = big->getHeight();
         }
         ty = h - th - BIG_LINE_SPACING / 2;
         iy = BIG_LINE_SPACING / 2 + (h - th - BIG_LINE_SPACING - ss - ih) / 2;
@@ -550,10 +558,10 @@ int IconItem::hitItem(const IconList* list, int rx, int ry, int rw, int rh) cons
         sp = list->getItemSpace() - SIDE_SPACING;
         ix = SIDE_SPACING / 2;
         tx = SIDE_SPACING / 2;
-        if (miniIcon)
+        if (mini)
         {
-            iw = miniIcon->getWidth();
-            ih = miniIcon->getHeight();
+            iw = mini->getWidth();
+            ih = mini->getHeight();
             tx += iw + MINI_TEXT_SPACING;
             sp = sp - iw - MINI_TEXT_SPACING;
         }
@@ -574,10 +582,10 @@ int IconItem::hitItem(const IconList* list, int rx, int ry, int rw, int rh) cons
     {
         ix = SIDE_SPACING / 2 + getTreeOffset();
         tx = SIDE_SPACING / 2 + getTreeOffset();
-        if (miniIcon)
+        if (mini)
         {
-            iw = miniIcon->getWidth();
-            ih = miniIcon->getHeight();
+            iw = mini->getWidth();
+            ih = mini->getHeight();
             tx += iw + DETAIL_TEXT_SPACING;
         }
         if (!label.empty())
@@ -789,9 +797,23 @@ void IconItem::detach()
 }
 
 
+FXIcon* IconItem::viewBigIcon(const IconList* list) const
+{
+    return (state & BIGICONOWNED) ? bigIcon : list->zoomedIcon(bigIcon);
+}
+
+
+FXIcon* IconItem::viewMiniIcon(const IconList* list) const
+{
+    return (state & MINIICONOWNED) ? miniIcon : list->zoomedIcon(miniIcon);
+}
+
+
 // Get item width
 int IconItem::getWidth(const IconList* list) const
 {
+    FXIcon* big = viewBigIcon(list);
+    FXIcon* mini = viewMiniIcon(list);
     FXuint options = list->getListStyle();
     FXFont* font = list->getFont();
     int iw = 0, tw = 0, w = 0, tlen;
@@ -801,9 +823,9 @@ int IconItem::getWidth(const IconList* list) const
     }
     if (options & ICONLIST_BIG_ICONS)
     {
-        if (bigIcon)
+        if (big)
         {
-            iw = bigIcon->getWidth();
+            iw = big->getWidth();
         }
         if (!label.empty())
         {
@@ -813,9 +835,9 @@ int IconItem::getWidth(const IconList* list) const
     }
     else if (options & ICONLIST_MINI_ICONS)
     {
-        if (miniIcon)
+        if (mini)
         {
-            iw = miniIcon->getWidth();
+            iw = mini->getWidth();
         }
         if (!label.empty())
         {
@@ -838,14 +860,16 @@ int IconItem::getWidth(const IconList* list) const
 // Get item height
 int IconItem::getHeight(const IconList* list) const
 {
+    FXIcon* big = viewBigIcon(list);
+    FXIcon* mini = viewMiniIcon(list);
     FXuint options = list->getListStyle();
     int ih = 0, th = 0, h = 0;
 
     if (options & ICONLIST_BIG_ICONS)
     {
-        if (bigIcon)
+        if (big)
         {
-            ih = bigIcon->getHeight();
+            ih = big->getHeight();
         }
         if (!label.empty())
         {
@@ -859,9 +883,9 @@ int IconItem::getHeight(const IconList* list) const
     }
     else if (options & ICONLIST_MINI_ICONS)
     {
-        if (miniIcon)
+        if (mini)
         {
-            ih = miniIcon->getHeight();
+            ih = mini->getHeight();
         }
         if (!label.empty())
         {
@@ -871,9 +895,9 @@ int IconItem::getHeight(const IconList* list) const
     }
     else
     {
-        if (miniIcon)
+        if (mini)
         {
-            ih = miniIcon->getHeight();
+            ih = mini->getHeight();
         }
         if (!label.empty())
         {
@@ -928,6 +952,7 @@ FXDEFMAP(IconList) IconListMap[] =
 {
     FXMAPFUNC(SEL_PAINT, 0, IconList::onPaint),
     FXMAPFUNC(SEL_MOTION, 0, IconList::onMotion),
+    FXMAPFUNC(SEL_MOUSEWHEEL, 0, IconList::onMouseWheel),
     FXMAPFUNC(SEL_CONFIGURE, 0, IconList::onConfigure),
     FXMAPFUNC(SEL_LEFTBUTTONPRESS, 0, IconList::onLeftBtnPress),
     FXMAPFUNC(SEL_LEFTBUTTONRELEASE, 0, IconList::onLeftBtnRelease),
@@ -1045,7 +1070,7 @@ IconList::IconList(FXComposite* p, FXuint *ic, FXuint nc, FXObject* tgt, FXSelec
     B = (FXuint)(DARKEN_SORT * FXBLUEVAL(highlightColor));
     highlightSortColor = FXRGB(R, G, B);
 
-    itemSpace = ITEM_SPACE * scalefrac;
+    itemSpace = (int)round(ITEM_SPACE * scalefrac * zoom);
     itemWidth = ITEM_WIDTH;
     itemHeight = ITEM_HEIGHT;
     anchorx = 0;
@@ -1103,9 +1128,9 @@ void IconList::editItemName(int index, FXObject* receiver, FXSelector selector, 
         {
             y += (itemHeight - h) / 2;
             int offset = SIDE_SPACING / 2;
-            if (items[index]->getMiniIcon())
+            if (items[index]->viewMiniIcon(this))
             {
-                offset += items[index]->getMiniIcon()->getWidth() + MINI_TEXT_SPACING;
+                offset += items[index]->viewMiniIcon(this)->getWidth() + MINI_TEXT_SPACING;
             }
             x += offset;
             w -= offset;
@@ -1114,9 +1139,9 @@ void IconList::editItemName(int index, FXObject* receiver, FXSelector selector, 
     else
     {
         int offset = SIDE_SPACING / 2 + items[index]->getTreeOffset();
-        if (items[index]->getMiniIcon())
+        if (items[index]->viewMiniIcon(this))
         {
-            offset += items[index]->getMiniIcon()->getWidth() + DETAIL_TEXT_SPACING;
+            offset += items[index]->viewMiniIcon(this)->getWidth() + DETAIL_TEXT_SPACING;
         }
         x += offset;
         y += header->getDefaultHeight() + index * itemHeight + (itemHeight - h) / 2;
@@ -1328,7 +1353,7 @@ void IconList::recompute()
     }
     else
     {
-        itemSpace = ITEM_SPACE * scalefrac;
+        itemSpace = (int)round(ITEM_SPACE * scalefrac * zoom);
     }
 
     // Adjust for detail mode
@@ -1560,9 +1585,9 @@ long IconList::onHeaderResize(FXObject*, FXSelector, void* ptr)
             if (hi == 0)
             {
                 w += items[i]->getTreeOffset();
-                if (items[i]->miniIcon)
+                if (items[i]->viewMiniIcon(this))
                 {
-                    iw = items[i]->miniIcon->getWidth();
+                    iw = items[i]->viewMiniIcon(this)->getWidth();
                     w += iw + DETAIL_TEXT_SPACING + SIDE_SPACING / 2;
                 }
             }
@@ -1611,9 +1636,9 @@ void IconList::autosizeNameHeader(void)
             w = items[i]->getTreeOffset();
 
             // Measure icon
-            if (items[i]->miniIcon)
+            if (items[i]->viewMiniIcon(this))
             {
-                iw = items[i]->miniIcon->getWidth();
+                iw = items[i]->viewMiniIcon(this)->getWidth();
                 w += iw + DETAIL_TEXT_SPACING + SIDE_SPACING / 2;
             }
 
@@ -3805,6 +3830,17 @@ long IconList::onAutoScroll(FXObject* sender, FXSelector sel, void* ptr)
 }
 
 
+long IconList::onMouseWheel(FXObject* sender, FXSelector sel, void* ptr)
+{
+    const FXEvent* event = static_cast<const FXEvent*>(ptr);
+    if ((event->state & CONTROLMASK) && target && target->tryHandle(this, FXSEL(SEL_MOUSEWHEEL, message), ptr))
+    {
+        return 1;
+    }
+    return FXScrollArea::handle(sender, sel, ptr);
+}
+
+
 // Mouse moved
 long IconList::onMotion(FXObject*, FXSelector, void* ptr)
 {
@@ -4692,6 +4728,93 @@ void IconList::setFont(FXFont* fnt)
 }
 
 
+FXIcon* IconList::zoomedIcon(FXIcon* icon) const
+{
+    if (zoom == 1.0 || !icon || !icon->getData())
+    {
+        return icon;
+    }
+
+    auto found = zoomIcons.find(icon);
+    if (found != zoomIcons.end())
+    {
+        return found->second.get();
+    }
+
+    const int width = icon->getWidth();
+    const int height = icon->getHeight();
+    FXColor* pixels;
+    if (!FXMEMDUP(&pixels, icon->getData(), FXColor, (size_t)width * height))
+    {
+        return icon;
+    }
+    const FXuint alpha = icon->getOptions() & (IMAGE_ALPHACOLOR | IMAGE_ALPHAGUESS | IMAGE_OPAQUE);
+    std::unique_ptr<FXIcon> scaled(new FXIcon(getApp(), pixels, icon->getTransparentColor(),
+                                              alpha | IMAGE_OWNED | IMAGE_KEEP, width, height));
+    scaled->scale(FXMAX(1, (int)round(width * zoom)), FXMAX(1, (int)round(height * zoom)), 1);
+    scaled->create();
+    return zoomIcons.emplace(icon, std::move(scaled)).first->second.get();
+}
+
+
+int IconList::unzoomedHeaderSize(int index) const
+{
+    const int width = header->getItemSize(index);
+    const auto saved = zoomHeaderWidths.find(getHeaderId(index));
+    if (saved != zoomHeaderWidths.end() && (int)round(saved->second * zoom) == width)
+    {
+        return saved->second;
+    }
+    return FXMAX(0, (int)round(width / zoom));
+}
+
+
+void IconList::setZoom(double value)
+{
+    if (zoom == value)
+    {
+        return;
+    }
+    if (!unzoomedFont)
+    {
+        unzoomedFont = font;
+        unzoomedHeaderFont = header->getFont();
+    }
+
+    for (int i = 0; i < getNumHeaders(); ++i)
+    {
+        zoomHeaderWidths[getHeaderId(i)] = unzoomedHeaderSize(i);
+    }
+
+    zoom = value;
+    zoomIcons.clear();
+    std::unique_ptr<FXFont> scaled;
+    if (zoom != 1.0)
+    {
+        FXFontDesc desc;
+        unzoomedFont->getFontDesc(desc);
+        desc.size = FXMAX(1, (int)round(desc.size * zoom));
+        scaled.reset(new FXFont(getApp(), desc));
+        scaled->create();
+    }
+    setFont(scaled ? scaled.get() : unzoomedFont);
+    header->setFont(scaled ? scaled.get() : unzoomedHeaderFont);
+    if (nameEditor)
+    {
+        nameEditor->setFont(font);
+    }
+    zoomFont = std::move(scaled);
+
+    for (int i = 0; i < getNumHeaders(); ++i)
+    {
+        const int size = (int)round(zoomHeaderWidths[getHeaderId(i)] * zoom);
+        header->setItemSize(i, size);
+        headerpct[i] = width > 0 ? (double)size / width : 0;
+    }
+    recalc();
+}
+
+
 // Set text color
 void IconList::setTextColor(FXColor clr)
 {
@@ -4783,7 +4906,7 @@ void IconList::setIgnoreCase(FXbool icase)
 
 // Get column id from header position
 // Return 0 when position is not valid
-FXuint IconList::getHeaderId(int index)
+FXuint IconList::getHeaderId(int index) const
 {
     int id = 0;
 

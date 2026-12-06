@@ -133,6 +133,7 @@ protected:
     ConnectDialog* connectdialog = NULL;
     PreferencesBox* prefsdialog = NULL;
     HelpWindow* helpwindow = NULL;
+    double panelZoom = 1.0;
     FXString message;
     FXuint panelfocus = 0;
     FXString startdir1;
@@ -207,6 +208,9 @@ public:
         ID_FILE_SEARCH,
         ID_CLEAR_ADDRESS,
         ID_GOTO_ADDRESS,
+        ID_PANEL_ZOOM_OUT,
+        ID_PANEL_ZOOM_RESET,
+        ID_PANEL_ZOOM_IN,
         ID_ADDRESS_CHOICE,
         ID_CHANGED,
         ID_RUN,
@@ -281,6 +285,8 @@ public:
     long onCmdRebuildBookmarksMenu(FXObject*, FXSelector, void*);
     long onCmdClearAddress(FXObject*, FXSelector, void*);
     long onCmdGotoAddress(FXObject*, FXSelector, void*);
+    long onCmdPanelZoom(FXObject*, FXSelector, void*);
+    long onUpdPanelZoom(FXObject*, FXSelector, void*);
     void completeAddress(bool listOnly = false);
     long onAddressChanged(FXObject*, FXSelector, void*);
     long onAddressChoice(FXObject*, FXSelector, void*);
