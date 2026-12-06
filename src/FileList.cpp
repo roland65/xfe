@@ -51,6 +51,13 @@
 #define HASH2(x, n)    (1 | (((FXuint)(x) * 17) % ((n) - 1)))   // Probe Distance [1..n-1]
 
 
+static bool videoThumbnailExtension(const FXString& extension)
+{
+    return extension == "mp4" || extension == "m4v" || extension == "mkv" ||
+           extension == "webm" || extension == "mov" || extension == "avi";
+}
+
+
 // Decode through an owned descriptor. A file replaced by a FIFO must not block
 // the thumbnail thread, and the opened file must still match the requested version.
 class ThumbnailStream : public FXFileStream
@@ -662,21 +669,18 @@ private:
         }
     }
 
+    static bool rendererAvailable(const char* executable)
+    {
+        gchar* path = g_find_program_in_path(executable);
+        const bool found = path != NULL;
+        g_free(path);
+        return found;
+    }
+
     std::unique_ptr<FXIcon> renderPdf(const ThumbnailStream& stream, FXint maximum)
     {
-        static const bool haveRenderer = [] {
-            gchar* path = g_find_program_in_path("pdftoppm");
-            const bool found = path != NULL;
-            g_free(path);
-            return found;
-        }();
+        static const bool haveRenderer = rendererAvailable("pdftoppm");
         if (!haveRenderer)
-        {
-            return nullptr;
-        }
-
-        const int input = stream.duplicateDescriptor();
-        if (input < 0)
         {
             return nullptr;
         }
@@ -684,6 +688,32 @@ private:
         const FXString size = FXStringVal(FXMIN(maximum, 1024));
         const gchar* args[] = {"pdftoppm", "-f", "1", "-l", "1", "-singlefile", "-scale-to",
                                size.text(), "-png", "-", NULL};
+        return renderThumbnail(stream, args);
+    }
+
+    std::unique_ptr<FXIcon> renderVideo(const ThumbnailStream& stream, FXint maximum)
+    {
+        static const bool haveRenderer = rendererAvailable("ffmpegthumbnailer");
+        if (!haveRenderer)
+        {
+            return nullptr;
+        }
+
+        // Open the validated file descriptor as a seekable input for frame selection.
+        const FXString size = FXStringVal(FXMIN(maximum, 1024));
+        const gchar* args[] = {"ffmpegthumbnailer", "-i", "/dev/fd/0", "-o", "-", "-c", "png",
+                               "-s", size.text(), NULL};
+        return renderThumbnail(stream, args);
+    }
+
+    std::unique_ptr<FXIcon> renderThumbnail(const ThumbnailStream& stream, const gchar* const* args)
+    {
+        const int input = stream.duplicateDescriptor();
+        if (input < 0)
+        {
+            return nullptr;
+        }
+
         const auto flags = static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDOUT_PIPE |
                                                         G_SUBPROCESS_FLAGS_STDERR_SILENCE);
         GSubprocessLauncher* launcher = g_subprocess_launcher_new(flags);
@@ -794,6 +824,10 @@ private:
             if (extension == "pdf")
             {
                 images.big = renderPdf(stream, key.bigSize);
+            }
+            else if (videoThumbnailExtension(extension))
+            {
+                images.big = renderVideo(stream, key.bigSize);
             }
             else
             {
@@ -1117,6 +1151,11 @@ static bool thumbnailExtension(const FXString& path)
         "png", "pnm", "ppm", "ras", "rgb", "tga", "tif", "tiff", "xbm", "xpm"
     };
     const FXString ext = FXPath::extension(path).lower();
+    if (videoThumbnailExtension(ext))
+    {
+        return true;
+    }
+
     for (const char* type : extensions)
     {
         if (ext == type)

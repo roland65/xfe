@@ -82,7 +82,8 @@
 
  
  PDF thumbnails use the optional pdftoppm tool, provided by poppler-utils on Debian.
- If the tool is unavailable, Xfe displays the normal PDF icon.
+ Video thumbnails for MP4, M4V, MKV, WebM, MOV, and AVI use the optional ffmpegthumbnailer tool.
+ If either tool is unavailable, Xfe displays the normal icon for the file.
 
   Build a Debian package
   =-=-=-=-=-=-=-=-=-=-=-=
