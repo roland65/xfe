@@ -1,4 +1,6 @@
 Version 2.3.0
+- add video thumbnails using ffmpegthumbnailer
+- add PDF thumbnails using pdftoppm
 - add a Network item to the Places list to allow discovering network servers and connecting to them
 - add tab completion (with a list of subdirectories) to the address bar
 - add a trailing / to ease keyboard navigation in the address bar
