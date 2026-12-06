@@ -220,6 +220,7 @@ public:
     long onCmdExtractToFolder(FXObject*, FXSelector, void*);
     long onCmdExtractHere(FXObject*, FXSelector, void*);
     void refreshAfterTransfer();
+    void refreshAfterRemoval(const FXString&, const FXString&, const FXString&, int);
     long onCmdRefresh(FXObject*, FXSelector, void*);
     long onCmdSelect(FXObject*, FXSelector, void*);
     long onCmdPopupMenu(FXObject*, FXSelector, void*);

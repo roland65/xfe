@@ -3510,7 +3510,7 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
     else if (num >= 1)
     {
         // Possibly deselect the '..' directory
-        if (current->list->isItemSelected(0))
+        if (current->list->isItemSelected(0) && current->list->getItemFilename(0) == "..")
         {
             current->list->deselectItem(0);
         }
@@ -3565,10 +3565,20 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
         FXString filename, pathname;
         // Selections and directories can change while a transfer is running.
         std::vector<std::pair<FXString, FXString>> selected;
+        int firstSelected = -1;
+        FXString preceding;
         for (int u = 0; u < current->list->getNumItems(); ++u)
         {
             if (current->list->isItemSelected(u))
             {
+                if (firstSelected < 0)
+                {
+                    firstSelected = u;
+                    if (u > 0)
+                    {
+                        preceding = current->list->getItemPathname(u - 1);
+                    }
+                }
                 selected.emplace_back(current->list->getItemFilename(u), current->list->getItemPathname(u));
             }
         }
@@ -3700,9 +3710,9 @@ long FilePanel::onCmdFileTrash(FXObject*, FXSelector, void*)
         }
 end:
         delete f;
+        current->refreshAfterRemoval(dir, selected.empty() ? FXString::null : selected.front().second,
+                                     preceding, firstSelected);
     }
-    // Force FilePanel and DirPanel refresh
-    current->refreshAfterTransfer();
 
     return 1;
 }
@@ -3974,7 +3984,7 @@ long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
     else if (num >= 1)
     {
         // Possibly deselect the '..' directory
-        if (current->list->isItemSelected(0))
+        if (current->list->isItemSelected(0) && current->list->getItemFilename(0) == "..")
         {
             current->list->deselectItem(0);
         }
@@ -4029,10 +4039,20 @@ long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
         FXString filename, pathname;
         // Selections and directories can change while a transfer is running.
         std::vector<std::pair<FXString, FXString>> selected;
+        int firstSelected = -1;
+        FXString preceding;
         for (int u = 0; u < current->list->getNumItems(); ++u)
         {
             if (current->list->isItemSelected(u))
             {
+                if (firstSelected < 0)
+                {
+                    firstSelected = u;
+                    if (u > 0)
+                    {
+                        preceding = current->list->getItemPathname(u - 1);
+                    }
+                }
                 selected.emplace_back(current->list->getItemFilename(u), current->list->getItemPathname(u));
             }
         }
@@ -4207,9 +4227,9 @@ long FilePanel::onCmdFileDelete(FXObject*, FXSelector, void*)
         }
 end:
         delete f;
+        current->refreshAfterRemoval(dir, selected.empty() ? FXString::null : selected.front().second,
+                                     preceding, firstSelected);
     }
-    // Force FilePanel and DirPanel refresh
-    current->refreshAfterTransfer();
 
     return 1;
 }
@@ -6741,6 +6761,39 @@ void FilePanel::refreshAfterTransfer()
 {
     list->scan(true);
     updatePath();
+}
+
+
+// Restore the keyboard location after removing items from the active listing.
+void FilePanel::refreshAfterRemoval(const FXString& directory, const FXString& firstRemoved,
+                                    const FXString& preceding, int firstSelected)
+{
+    refreshAfterTransfer();
+    const int count = list->getNumItems();
+    if (firstRemoved.empty() || !count || !isActive() || browsingNetwork() ||
+        list->getDirectory() != directory || list->isEditingName())
+    {
+        return;
+    }
+
+    int focus = FXCLAMP(0, firstSelected - 1, count - 1);
+    for (int i = 0; i < count; ++i)
+    {
+        const FXString path = list->getItemPathname(i);
+        if (path == firstRemoved)
+        {
+            // The first item was skipped, or deletion was canceled before it was removed.
+            return;
+        }
+        if (path == preceding)
+        {
+            focus = i;
+        }
+    }
+
+    list->setCurrentItem(focus);
+    list->deselectItem(focus);
+    list->makeItemVisible(focus);
 }
 
 
