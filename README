@@ -81,6 +81,9 @@
 
 
  
+ PDF thumbnails use the optional pdftoppm tool, provided by poppler-utils on Debian.
+ If the tool is unavailable, Xfe displays the normal PDF icon.
+
   Build a Debian package
   =-=-=-=-=-=-=-=-=-=-=-=
 

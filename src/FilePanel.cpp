@@ -8,8 +8,6 @@
 #include <sys/stat.h>
 #include <fcntl.h>
 #include <sys/time.h>
-#include <signal.h>
-#include <sys/wait.h>
 #include <algorithm>
 #include <gio/gio.h>
 
@@ -40,13 +38,6 @@
 #include "FilePanel.h"
 #include "ConnectDialog.h"
 
-
-static volatile sig_atomic_t secretToolChildren = 0;
-
-bool FilePanel::secretToolRunning()
-{
-    return secretToolChildren != 0;
-}
 
 // GIO callbacks run on the GUI thread, through the FOX timeout below.
 class FilePanel::NetworkRequest
@@ -150,7 +141,7 @@ private:
         const auto flags = static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDERR_SILENCE |
                            (store ? G_SUBPROCESS_FLAGS_STDIN_PIPE | G_SUBPROCESS_FLAGS_STDOUT_SILENCE :
                                     G_SUBPROCESS_FLAGS_STDOUT_PIPE));
-        ++secretToolChildren;
+        xf_begin_managed_child();
         secretTool = g_subprocess_newv(args.data(), flags, NULL);
         if (!secretTool)
         {
@@ -162,12 +153,7 @@ private:
     void releaseSecretTool()
     {
         g_clear_object(&secretTool);
-        if (--secretToolChildren == 0)
-        {
-            while (waitpid(-1, NULL, WNOHANG) > 0)
-            {
-            }
-        }
+        xf_end_managed_child();
     }
 
     static void passwordLookedUp(GObject* source, GAsyncResult* result, gpointer data)

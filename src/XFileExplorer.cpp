@@ -4301,14 +4301,7 @@ long XFileExplorer::onKeyRelease(FXObject* sender, FXSelector sel, void* ptr)
 // Harvest the zombies
 long XFileExplorer::onSigHarvest(FXObject*, FXSelector, void*)
 {
-    // Let GLib collect secret-tool's exit status before harvesting other children.
-    if (FilePanel::secretToolRunning())
-    {
-        return 1;
-    }
-    while (waitpid(-1, NULL, WNOHANG) > 0)
-    {
-    }
+    xf_harvest_children();
     return 1;
 }
 

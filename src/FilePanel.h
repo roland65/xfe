@@ -322,7 +322,6 @@ public:
     long onNetworkBack(FXObject*, FXSelector, void*);
 
     void showNetwork();
-    static bool secretToolRunning();
     bool browsingNetwork() const { return !networkLocation.empty(); }
     const FXString& getNetworkLocation() const { return networkLocation; }
 

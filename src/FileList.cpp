@@ -12,6 +12,7 @@
 #include <climits>
 #include <deque>
 #include <fcntl.h>
+#include <gio/gio.h>
 #include <sys/file.h>
 #include <list>
 #include <mutex>
@@ -69,6 +70,11 @@ public:
     {
         file.attach(fd, direction == FXStreamLoad ? FXIO::Reading : FXIO::Writing);
         return FXStream::open(direction);
+    }
+
+    int duplicateDescriptor() const
+    {
+        return fcntl(file.handle(), F_DUPFD_CLOEXEC, 3);
     }
 
     bool info(struct stat& value) const
@@ -656,6 +662,99 @@ private:
         }
     }
 
+    std::unique_ptr<FXIcon> renderPdf(const ThumbnailStream& stream, FXint maximum)
+    {
+        static const bool haveRenderer = [] {
+            gchar* path = g_find_program_in_path("pdftoppm");
+            const bool found = path != NULL;
+            g_free(path);
+            return found;
+        }();
+        if (!haveRenderer)
+        {
+            return nullptr;
+        }
+
+        const int input = stream.duplicateDescriptor();
+        if (input < 0)
+        {
+            return nullptr;
+        }
+
+        const FXString size = FXStringVal(FXMIN(maximum, 1024));
+        const gchar* args[] = {"pdftoppm", "-f", "1", "-l", "1", "-singlefile", "-scale-to",
+                               size.text(), "-png", "-", NULL};
+        const auto flags = static_cast<GSubprocessFlags>(G_SUBPROCESS_FLAGS_STDOUT_PIPE |
+                                                        G_SUBPROCESS_FLAGS_STDERR_SILENCE);
+        GSubprocessLauncher* launcher = g_subprocess_launcher_new(flags);
+        g_subprocess_launcher_take_stdin_fd(launcher, input);
+        xf_begin_managed_child();
+        GSubprocess* renderer = g_subprocess_launcher_spawnv(launcher, args, NULL);
+        g_object_unref(launcher);
+        if (!renderer)
+        {
+            xf_end_managed_child();
+            return nullptr;
+        }
+
+        // Dispatch only this render's I/O and deadline on the thumbnail worker.
+        GMainContext* context = g_main_context_new();
+        g_main_context_push_thread_default(context);
+        struct RenderResult
+        {
+            GBytes* pixels = NULL;
+            bool done = false;
+        } result;
+        GSource* deadline = g_timeout_source_new(3000);
+        g_source_set_callback(deadline, [](gpointer data) -> gboolean {
+            g_subprocess_force_exit(G_SUBPROCESS(data));
+            return G_SOURCE_REMOVE;
+        }, renderer, NULL);
+        g_source_attach(deadline, context);
+        g_subprocess_communicate_async(renderer, NULL, NULL,
+            [](GObject* object, GAsyncResult* completed, gpointer data) {
+                auto* result = static_cast<RenderResult*>(data);
+                auto* process = G_SUBPROCESS(object);
+                const bool ok = g_subprocess_communicate_finish(process, completed, &result->pixels, NULL, NULL);
+                if (!ok)
+                {
+                    g_subprocess_force_exit(process);
+                    g_subprocess_wait(process, NULL, NULL);
+                }
+                if (!ok || !g_subprocess_get_successful(process))
+                {
+                    g_clear_pointer(&result->pixels, g_bytes_unref);
+                }
+                result->done = true;
+            }, &result);
+        while (!result.done)
+        {
+            g_main_context_iteration(context, TRUE);
+        }
+        g_source_destroy(deadline);
+        g_source_unref(deadline);
+        g_main_context_pop_thread_default(context);
+        g_main_context_unref(context);
+        g_object_unref(renderer);
+        xf_end_managed_child();
+
+        std::unique_ptr<GBytes, decltype(&g_bytes_unref)> pixels(result.pixels, g_bytes_unref);
+        if (!pixels)
+        {
+            return nullptr;
+        }
+        gsize length = 0;
+        const auto* data = static_cast<const FXuchar*>(g_bytes_get_data(pixels.get(), &length));
+        FXMemoryStream png;
+        if (!length || !png.open(FXStreamLoad, length, const_cast<FXuchar*>(data)))
+        {
+            return nullptr;
+        }
+        std::unique_ptr<FXIcon> icon(new FXPNGIcon(application));
+        return icon->loadPixels(png) ? std::move(icon) : nullptr;
+    }
+
+
     Images decode(const Job& job)
     {
         const Key& key = job.key;
@@ -691,7 +790,15 @@ private:
 
             // FOX decoding and scaling operate on CPU-side pixels. Server resources
             // are allocated only when FileList installs a copy on its GUI thread.
-            images.big.reset(iconSource.loadIconStream(stream, FXPath::extension(job.path).lower()));
+            const FXString extension = FXPath::extension(job.path).lower();
+            if (extension == "pdf")
+            {
+                images.big = renderPdf(stream, key.bigSize);
+            }
+            else
+            {
+                images.big.reset(iconSource.loadIconStream(stream, extension));
+            }
             if (!images.big || !images.big->getData())
             {
                 return Images();
@@ -1006,7 +1113,7 @@ private:
 static bool thumbnailExtension(const FXString& path)
 {
     static const char* const extensions[] = {
-        "bmp", "cur", "gif", "ico", "iff", "jpeg", "jpg", "lbm", "pbm", "pcx", "pgm",
+        "bmp", "cur", "gif", "ico", "iff", "jpeg", "jpg", "lbm", "pbm", "pcx", "pdf", "pgm",
         "png", "pnm", "ppm", "ras", "rgb", "tga", "tif", "tiff", "xbm", "xpm"
     };
     const FXString ext = FXPath::extension(path).lower();

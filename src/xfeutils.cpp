@@ -12,6 +12,7 @@
 #include <sys/wait.h>
 #include <time.h>
 #include <libgen.h>
+#include <mutex>
 #include <glib.h>
 #include <sys/statvfs.h>
 
@@ -26,6 +27,39 @@
 
 
 thread_local bool xf_native_stat = false;
+
+
+static std::mutex childHarvestMutex;
+static unsigned int managedChildren = 0;
+
+static void harvestUnmanagedChildren()
+{
+    if (managedChildren == 0)
+    {
+        while (waitpid(-1, NULL, WNOHANG) > 0)
+        {
+        }
+    }
+}
+
+void xf_begin_managed_child()
+{
+    std::lock_guard<std::mutex> lock(childHarvestMutex);
+    ++managedChildren;
+}
+
+void xf_end_managed_child()
+{
+    std::lock_guard<std::mutex> lock(childHarvestMutex);
+    --managedChildren;
+    harvestUnmanagedChildren();
+}
+
+void xf_harvest_children()
+{
+    std::lock_guard<std::mutex> lock(childHarvestMutex);
+    harvestUnmanagedChildren();
+}
 
 
 void FilenameSortKey::set(const FXString& text, bool ignoreCase)

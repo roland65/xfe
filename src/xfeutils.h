@@ -58,6 +58,12 @@ private:
 };
 
 
+// Coordinate Xfe's child reaper with helpers whose exit status is collected by GLib.
+void xf_begin_managed_child();
+void xf_end_managed_child();
+void xf_harvest_children();
+
+
 // Latest modification or status change time, including subseconds where available.
 FXTime xf_stat_time(const struct stat& info);
 
