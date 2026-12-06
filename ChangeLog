@@ -1,4 +1,6 @@
 Version 2.3.0
+- fix file panel deletion regression where the preceding file losed the focus
+- improve help window with sections in bold and screenshots
 - add text formatting and images to the help window
 - add video thumbnails using ffmpegthumbnailer
 - add PDF thumbnails using pdftoppm
