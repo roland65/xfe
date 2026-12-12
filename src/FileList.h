@@ -225,6 +225,8 @@ public:
     long onExpandPress(FXObject*, FXSelector, void*);
     long onExpandRelease(FXObject*, FXSelector, void*);
     long onCmdView(FXObject*, FXSelector, void*);
+    long onCmdZoom(FXObject*, FXSelector, void*);
+    long onUpdZoom(FXObject*, FXSelector, void*);
     void toggleFolder(int index);
     void deselectDescendants();
     virtual void setListStyle(FXuint style);
@@ -440,6 +442,9 @@ public:
         ID_DRAG_LINK,
         ID_DRAG_REJECT,
         ID_CLOSE_FILTER,
+        ID_ZOOM_OUT,
+        ID_ZOOM_IN,
+        ID_ZOOM_RESET,
         ID_LAST
     };
 public:
@@ -454,6 +459,7 @@ public:
 
     // Scan the current directory and update the items if needed, or if force is true
     void scan(FXbool force = true);
+    void setZoom(double value) override;
 
     // Return natural sort flag
     FXbool getNaturalSort() const

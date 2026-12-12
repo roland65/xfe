@@ -139,6 +139,9 @@ public:
         ID_TEXT_CURSOR,
         ID_TEXT_NUMBACK,
         ID_TEXT_NUMFORE,
+        ID_ZOOM_OUT,
+        ID_ZOOM_IN,
+        ID_ZOOM_RESET,
         ID_LAST
     };
 public:
@@ -194,6 +197,8 @@ protected:
     FXMenuBar* menubar = NULL;                            // Menu bar
     FXToolBar* toolbar = NULL;                            // Tool bar
     FXStatusBar* statusbar = NULL;                        // Status bar
+    std::unique_ptr<FXFont> zoomFont;
+    int textZoom = 100;
     FXFont* font = NULL;                                  // Text window font
     FXRecentFiles mrufiles;                               // Recent files list
     FXString searchpath;                                  // To search for files
@@ -243,6 +248,8 @@ protected:
     void updateTab(Document& doc);
     void checkFileChanged();
     void applyEditorPreferences();
+    FXFont* baseTextFont() const;
+    void applyTextFont();
 
     int backwardByContext(int pos) const;
     int forwardByContext(int pos) const;
@@ -271,6 +278,7 @@ public:
     long onCmdCloseTab(FXObject*, FXSelector, void*);
     long onCmdSelectTab(FXObject*, FXSelector, void*);
     long onCmdCycleTab(FXObject*, FXSelector, void*);
+    long onKeyPress(FXObject*, FXSelector, void*);
     long onEditorKeyPress(FXObject*, FXSelector, void*);
     long onEditorCommand(FXObject*, FXSelector, void*);
     long onUndoCommand(FXObject*, FXSelector, void*);
@@ -316,6 +324,8 @@ public:
     long onCmdReplace(FXObject*, FXSelector, void*);
     long onCmdSearchSel(FXObject*, FXSelector, void*);
     long onCmdGotoLine(FXObject*, FXSelector, void*);
+    long onCmdZoom(FXObject*, FXSelector, void*);
+    long onUpdZoom(FXObject*, FXSelector, void*);
 
 public:
     enum
@@ -357,6 +367,9 @@ public:
         ID_EDITOR_LAST = ID_EDITOR_FIRST + FXText::ID_LAST - 1,
         ID_UNDO_FIRST,
         ID_UNDO_LAST = ID_UNDO_FIRST + FXUndoList::ID_LAST - 1,
+        ID_ZOOM_OUT,
+        ID_ZOOM_IN,
+        ID_ZOOM_RESET,
         ID_LAST
     };
 public:

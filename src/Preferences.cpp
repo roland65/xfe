@@ -1733,11 +1733,7 @@ long PreferencesBox::onCmdChangeKeyBindings(FXObject*, FXSelector, void*)
     str = _("View next image") + TAB + key;
     xfiBindingsDict->insert("view_next", str.text());
 
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_win", "Ctrl-F");
-    str = _("Zoom to fit window") + TAB + key;
-    xfiBindingsDict->insert("zoom_win", str.text());
-
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-I");
+    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-0");
     str = _("Zoom image to 100%") + TAB + key;
     xfiBindingsDict->insert("zoom_100", str.text());
 
@@ -1906,7 +1902,7 @@ long PreferencesBox::onCmdRestoreKeyBindings(FXObject*, FXSelector, void*)
     getApp()->reg().writeStringEntry("KEYBINDINGS", "new_tab", "Shift-F1");
 
     // Key bindings specific to X File Image (Xfi)
-    getApp()->reg().writeStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-I");
+    getApp()->reg().writeStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-0");
     getApp()->reg().writeStringEntry("KEYBINDINGS", "zoom_win", "Ctrl-F");
     getApp()->reg().writeStringEntry("KEYBINDINGS", "view_prev", "Ctrl-J");
     getApp()->reg().writeStringEntry("KEYBINDINGS", "view_next", "Ctrl-K");

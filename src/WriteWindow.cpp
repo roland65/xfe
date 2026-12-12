@@ -619,6 +619,20 @@ public:
     {
     }
 
+    long handle(FXObject* sender, FXSelector sel, void* ptr) override
+    {
+        if (FXSELTYPE(sel) == SEL_MOUSEWHEEL)
+        {
+            const auto* event = static_cast<const FXEvent*>(ptr);
+            if ((event->state & (CONTROLMASK | ALTMASK | METAMASK)) == CONTROLMASK && event->code)
+            {
+                const FXuint command = event->code > 0 ? WriteWindow::ID_ZOOM_IN : WriteWindow::ID_ZOOM_OUT;
+                return target->handle(this, FXSEL(SEL_COMMAND, command), NULL);
+            }
+        }
+        return FXText::handle(sender, sel, ptr);
+    }
+
     void resetLineNumbers()
     {
         lines = countLines(0, getLength()) + 1;
@@ -742,6 +756,8 @@ FXDEFMAP(WriteWindow) WriteWindowMap[] =
 {
     FXMAPFUNC(SEL_UPDATE, 0, WriteWindow::onUpdateTitle),
     FXMAPFUNC(SEL_FOCUSIN, 0, WriteWindow::onFocusIn),
+    FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_ZOOM_OUT, WriteWindow::ID_ZOOM_RESET, WriteWindow::onCmdZoom),
+    FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_ZOOM_OUT, WriteWindow::ID_ZOOM_RESET, WriteWindow::onUpdZoom),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_ABOUT, WriteWindow::onCmdAbout),
     FXMAPFUNC(SEL_SIGNAL, WriteWindow::ID_HARVEST, WriteWindow::onSigHarvest),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_NEW, WriteWindow::onCmdNew),
@@ -749,6 +765,7 @@ FXDEFMAP(WriteWindow) WriteWindowMap[] =
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_CLOSE_TAB, WriteWindow::onCmdCloseTab),
     FXMAPFUNC(SEL_COMMAND, WriteWindow::ID_SELECT_TAB, WriteWindow::onCmdSelectTab),
     FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_NEXT_TAB, WriteWindow::ID_PREVIOUS_TAB, WriteWindow::onCmdCycleTab),
+    FXMAPFUNC(SEL_KEYPRESS, 0, WriteWindow::onKeyPress),
     FXMAPFUNC(SEL_KEYPRESS, WriteWindow::ID_TEXT, WriteWindow::onEditorKeyPress),
     FXMAPFUNCS(SEL_COMMAND, WriteWindow::ID_EDITOR_FIRST, WriteWindow::ID_EDITOR_LAST, WriteWindow::onEditorCommand),
     FXMAPFUNCS(SEL_UPDATE, WriteWindow::ID_EDITOR_FIRST, WriteWindow::ID_EDITOR_LAST, WriteWindow::onEditorCommand),
@@ -1014,6 +1031,17 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
                        BUTTON_TOOLBAR | LAYOUT_LEFT | ICON_BEFORE_TEXT);
 
 
+    // Spacer
+    new FXSeparator(toolbar, SEPARATOR_GROOVE);
+
+    const FXuint zoomButtonStyle = BUTTON_TOOLBAR | LAYOUT_LEFT | ICON_BEFORE_TEXT;
+    new FXButton(toolbar, TAB + _("Zoom Out") + PARS("Ctrl-"), minizoomouticon, this,
+                 ID_ZOOM_OUT, zoomButtonStyle);
+    new FXButton(toolbar, TAB + _("Zoom In") + PARS("Ctrl+"), minizoominicon, this,
+                 ID_ZOOM_IN, zoomButtonStyle);
+    new FXButton(toolbar, TAB + _("Reset Zoom") + PARS("Ctrl-0"), minizoom100icon, this,
+                 ID_ZOOM_RESET, zoomButtonStyle);
+
     // File Menu entries
     FXMenuCommand* mc = NULL;
     FXString text;
@@ -1139,6 +1167,14 @@ WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _read
     // View Menu entries
     new FXMenuCheck(viewmenu, _("&Toolbar") + TAB2 + _("Display toolbar."), toolbar, FXWindow::ID_TOGGLESHOWN);
     new FXMenuCheck(viewmenu, _("&Status Line") + TAB2 + _("Display status line."), this, ID_TOGGLE_STATUS_BAR);
+
+    new FXMenuSeparator(viewmenu);
+    mc = new FXMenuCommand(viewmenu, _("Zoom &Out"), minizoomouticon, this, ID_ZOOM_OUT);
+    mc->setAccelText("Ctrl-");
+    mc = new FXMenuCommand(viewmenu, _("Zoom &In"), minizoominicon, this, ID_ZOOM_IN);
+    mc->setAccelText("Ctrl+");
+    mc = new FXMenuCommand(viewmenu, _("&Reset Zoom"), minizoom100icon, this, ID_ZOOM_RESET);
+    mc->setAccelText("Ctrl-0");
 
     // Search Menu entries
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "search", "Ctrl-F");
@@ -1892,7 +1928,7 @@ void WriteWindow::saveConfig()
     getApp()->reg().writeStringEntry("OPTIONS", "searchpath", searchpath.text());
 
     // Font
-    fontspec = editor->getFont()->getFont();
+    fontspec = baseTextFont()->getFont();
     getApp()->reg().writeStringEntry("OPTIONS", "textfont", fontspec.text());
 
     // Filter history
@@ -1950,13 +1986,88 @@ long WriteWindow::onCmdMorePrefs(FXObject*, FXSelector, void*)
 }
 
 
+namespace
+{
+constexpr int MIN_TEXT_ZOOM = 50;
+constexpr int MAX_TEXT_ZOOM = 200;
+constexpr int TEXT_ZOOM_STEP = 10;
+}
+
+
+FXFont* WriteWindow::baseTextFont() const
+{
+    return font ? font : getApp()->getNormalFont();
+}
+
+
+void WriteWindow::applyTextFont()
+{
+    FXFont* base = baseTextFont();
+    std::unique_ptr<FXFont> scaled;
+    if (textZoom != 100)
+    {
+        FXFontDesc desc;
+        base->getFontDesc(desc);
+        desc.size = FXMAX(1, (desc.size * textZoom + 50) / 100);
+        scaled.reset(new FXFont(getApp(), desc));
+        scaled->create();
+    }
+
+    for (const auto& doc : documents)
+    {
+        const FXint top = doc->text->getTopLine();
+        doc->text->setFont(scaled ? scaled.get() : base);
+        doc->text->setTopLine(top);
+    }
+    zoomFont = std::move(scaled);
+}
+
+
+long WriteWindow::onCmdZoom(FXObject*, FXSelector sel, void*)
+{
+    if (!tabbook->shown())
+    {
+        return 0;
+    }
+
+    int value = 100;
+    switch (FXSELID(sel))
+    {
+    case ID_ZOOM_IN:
+        value = FXMIN(MAX_TEXT_ZOOM, textZoom + TEXT_ZOOM_STEP);
+        break;
+    case ID_ZOOM_OUT:
+        value = FXMAX(MIN_TEXT_ZOOM, textZoom - TEXT_ZOOM_STEP);
+        break;
+    }
+    if (value != textZoom)
+    {
+        textZoom = value;
+        applyTextFont();
+    }
+    editor->setFocus();
+    return 1;
+}
+
+
+long WriteWindow::onUpdZoom(FXObject* sender, FXSelector sel, void*)
+{
+    const FXuint command = FXSELID(sel);
+    const bool enabled = tabbook->shown() &&
+                         (command == ID_ZOOM_IN ? textZoom < MAX_TEXT_ZOOM :
+                          command == ID_ZOOM_OUT ? textZoom > MIN_TEXT_ZOOM : textZoom != 100);
+    sender->handle(this, FXSEL(SEL_COMMAND, enabled ? ID_ENABLE : ID_DISABLE), NULL);
+    return 1;
+}
+
+
 // Change text font
 long WriteWindow::onCmdFont(FXObject*, FXSelector, void*)
 {
     FontDialog fontdlg(this, _("Change Font"), DECOR_BORDER | DECOR_TITLE);
     FXFontDesc fontdesc;
 
-    editor->getFont()->getFontDesc(fontdesc);
+    baseTextFont()->getFontDesc(fontdesc);
     fontdlg.setFontSelection(fontdesc);
     if (fontdlg.execute())
     {
@@ -1964,8 +2075,7 @@ long WriteWindow::onCmdFont(FXObject*, FXSelector, void*)
         fontdlg.getFontSelection(fontdesc);
         font = new FXFont(getApp(), fontdesc);
         font->create();
-        editor->setFont(font);
-        applyEditorPreferences();
+        applyTextFont();
         delete oldfont;
     }
     saveConfig();
@@ -2346,6 +2456,30 @@ long WriteWindow::onCmdCycleTab(FXObject*, FXSelector sel, void*)
     selectDocument((tabbook->getCurrent() + step + count) % count);
     checkFileChanged();
     return 1;
+}
+
+
+long WriteWindow::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
+{
+    const auto* event = static_cast<const FXEvent*>(ptr);
+    const FXuint modifiers = event->state & (CONTROLMASK | ALTMASK | METAMASK);
+    if (modifiers == CONTROLMASK)
+    {
+        switch (event->code)
+        {
+        case KEY_plus:
+        case KEY_equal:
+        case KEY_KP_Add:
+            return onCmdZoom(sender, FXSEL(SEL_COMMAND, ID_ZOOM_IN), NULL);
+        case KEY_minus:
+        case KEY_KP_Subtract:
+            return onCmdZoom(sender, FXSEL(SEL_COMMAND, ID_ZOOM_OUT), NULL);
+        case KEY_0:
+        case KEY_KP_0:
+            return onCmdZoom(sender, FXSEL(SEL_COMMAND, ID_ZOOM_RESET), NULL);
+        }
+    }
+    return FXMainWindow::onKeyPress(sender, sel, ptr);
 }
 
 

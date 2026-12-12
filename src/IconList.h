@@ -2,6 +2,7 @@
 #define ICONLIST_H
 
 #include "xfeutils.h"
+#include <functional>
 #include <map>
 #include <memory>
 
@@ -243,6 +244,8 @@ protected:
     mutable std::map<FXIcon*, std::unique_ptr<FXIcon>> zoomIcons;
     std::map<FXuint, int> zoomHeaderWidths;
     double zoom = 1.0;
+    bool zoomEnabled = false;
+    std::function<void(double)> zoomHandler;
     IconListSortFunc sortfunc = NULL;               // Item sort function
     FXColor textColor = FXRGB(0, 0, 0);             // Text color
     FXColor selbackColor = FXRGB(0, 0, 0);          // Selected back color
@@ -703,7 +706,13 @@ public:
 
     // Change text font
     void setFont(FXFont* fnt);
-    void setZoom(double value);
+    enum class ZoomAction { Out, Reset, In };
+    void enableZoom() { zoomEnabled = true; }
+    void setZoomHandler(const std::function<void(double)>& handler) { zoomHandler = handler; }
+    bool handleZoomKey(const FXEvent& event);
+    bool canZoom(ZoomAction action) const;
+    void changeZoom(ZoomAction action);
+    virtual void setZoom(double value);
     double getZoom() const { return zoom; }
     FXIcon* zoomedIcon(FXIcon* icon) const;
     int unzoomedHeaderSize(int index) const;

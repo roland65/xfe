@@ -133,7 +133,6 @@ protected:
     ConnectDialog* connectdialog = NULL;
     PreferencesBox* prefsdialog = NULL;
     HelpWindow* helpwindow = NULL;
-    double panelZoom = 1.0;
     FXString message;
     FXuint panelfocus = 0;
     FXString startdir1;

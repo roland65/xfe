@@ -21,6 +21,9 @@
 #define FILESTYLEMASK    (ICONLIST_DETAILED | ICONLIST_MINI_ICONS | ICONLIST_BIG_ICONS | ICONLIST_ROWS | \
                           ICONLIST_COLUMNS | ICONLIST_AUTOSIZE)
 
+// Button separator margins and height
+#define SEP_SPACE     5
+#define SEP_HEIGHT    20
 
 // Filter history
 extern char FilterHistory[FILTER_HIST_SIZE][MAX_PATTERN_SIZE];
@@ -281,6 +284,12 @@ FileSelector::FileSelector(FXComposite* p, FXObject* tgt, FXSelector sel, FXuint
     hotkey = xf_parseaccel(key);
     btn->addHotKey(hotkey);
 
+    // Folders
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+    new FXVerticalSeparator(buttons, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_GROOVE | LAYOUT_FIX_HEIGHT, 0, 0, 0,
+                            SEP_HEIGHT);
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "go_home", "Ctrl-H");
     btn = new FXButton(buttons, TAB + _("Go to Home Folder") + PARS(key), minihomeicon, this, ID_HOME,
                        BUTTON_TOOLBAR | LAYOUT_CENTER_Y | FRAME_GROOVE, 0, 0, 0, 0, 3, 3, 3, 3);
@@ -298,6 +307,12 @@ FileSelector::FileSelector(FXComposite* p, FXObject* tgt, FXSelector sel, FXuint
                        BUTTON_TOOLBAR | LAYOUT_CENTER_Y | FRAME_GROOVE, 0, 0, 0, 0, 3, 3, 3, 3);
     hotkey = xf_parseaccel(key);
     btn->addHotKey(hotkey);
+
+    // View modes
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+    new FXVerticalSeparator(buttons, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_GROOVE | LAYOUT_FIX_HEIGHT, 0, 0, 0,
+                            SEP_HEIGHT);
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "big_icons", "F10");
     btn = new FXButton(buttons, TAB + _("Big Icon List") + PARS(key), minibigiconsicon, list,
@@ -319,6 +334,25 @@ FileSelector::FileSelector(FXComposite* p, FXObject* tgt, FXSelector sel, FXuint
                        3);
     hotkey = xf_parseaccel(key);
     btn->addHotKey(hotkey);
+
+    // Zooming
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+    new FXVerticalSeparator(buttons, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_GROOVE | LAYOUT_FIX_HEIGHT, 0, 0, 0,
+                            SEP_HEIGHT);
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+
+    new FXButton(buttons, TAB + _("Zoom Out") + PARS("Ctrl-"), minizoomouticon, list,
+                 FileList::ID_ZOOM_OUT, BUTTON_TOOLBAR, 0, 0, 0, 0, 3, 3, 3, 3);
+    new FXButton(buttons, TAB + _("Zoom In") + PARS("Ctrl+"), minizoominicon, list,
+                 FileList::ID_ZOOM_IN, BUTTON_TOOLBAR, 0, 0, 0, 0, 3, 3, 3, 3);
+    new FXButton(buttons, TAB + _("Reset Zoom") + PARS("Ctrl-0"), minizoom100icon, list,
+                 FileList::ID_ZOOM_RESET, BUTTON_TOOLBAR, 0, 0, 0, 0, 3, 3, 3, 3);
+
+    // Filters
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+    new FXVerticalSeparator(buttons, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_GROOVE | LAYOUT_FIX_HEIGHT, 0, 0, 0,
+                            SEP_HEIGHT);
+    new FXFrame(buttons, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
 
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "hidden_files", "Ctrl-F6");
     tglbtn = new FXToggleButton(buttons, TAB + _("Show hidden files") + PARS(key),
@@ -344,6 +378,7 @@ FileSelector::FileSelector(FXComposite* p, FXObject* tgt, FXSelector sel, FXuint
     closefilter = new FXButton(buttons, TAB + _("Close Filter"), miniclosefiltericon, this->list,
                                FileList::ID_CLOSE_FILTER,
                                BUTTON_TOOLBAR | LAYOUT_LEFT | LAYOUT_CENTER_Y | ICON_BEFORE_TEXT | FRAME_NONE);
+
 
     // Path text
     pathtext = new TextLabel(pathframe, 0, this, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y);

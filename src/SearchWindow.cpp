@@ -1196,6 +1196,12 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
             searchpanel->setSearchPath(wheredir->getText());  // To autosize, if enabled
             searchpanel->setAllowRefresh(true);
             searchpanel->onCmdRefresh(0, 0, 0);
+
+            // Let keyboard shortcuts act on the results after a search.
+            if (count > 0 && (findfile->hasFocus() || startbutton->hasFocus()))
+            {
+                searchpanel->getFileList()->setFocus();
+            }
         }
         // Input / Output error
         else
@@ -1356,6 +1362,12 @@ void SearchWindow::show(FXuint placement)
 long SearchWindow::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
 {
     FXEvent* event = (FXEvent*)ptr;
+
+    // The results are the zoom target even while the search field has focus.
+    if (searchpanel->getFileList()->handleZoomKey(*event))
+    {
+        return 1;
+    }
 
     if (event->code == KEY_Escape)
     {

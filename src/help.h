@@ -167,7 +167,7 @@
     * Zoom to fit window                - Ctrl-F\n \
     * Zoom to fit window                - Ctrl-F\n \
     * Mirror image horizontally         - Ctrl-H\n \
-    * Zoom image to 100%                - Ctrl-I\n \
+    * Zoom image to 100%                - Ctrl-0\n \
     * Rotate image to left              - Ctrl-L\n \
     * Rotate image to right             - Ctrl-R\n \
     * Mirror image vertically           - Ctrl-V\n \
@@ -192,7 +192,7 @@
  Note that all the default key bindings listed above can be customized in the Xfe Preferences dialog. However,\n \
  some key actions are hardcoded an cannot be changed. These include:\n \
 \n \
-    * Ctrl-+ and Ctrl--                 - zoom in and zoom out image in Xfi\n \
+    * Ctrl+ and Ctrl-                   - zoom in and zoom out image in Xfi\n \
     * Ctrl-Shift-F10                    - display context menus in Xfe\n \
     * Space                             - select an item in file list\n \
     * Return                            - enter folders in file lists, open files, select button actions, etc.\n \

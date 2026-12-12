@@ -36,6 +36,7 @@
 #include "foxhacks.cpp"
 #include "moderncontrols.cpp"
 
+
 // Handle zoom gestures in the image pane before FOX handles scrolling.
 class ZoomImageView : public FXImageView
 {
@@ -605,6 +606,25 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     // Separator
     hframeSeparator(buttons);
 
+    // Vertical panels
+    key = getApp()->reg().readStringEntry("KEYBINDINGS", "vert_panels", "Ctrl-Shift-F1");
+    btn = new FXButton(buttons, TAB + _("Vertical Panels") + PARS(key), minivertpanelsicon, this,
+                       XFileImage::ID_VERT_PANELS,
+                       BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT);
+    hotkey = xf_parseaccel(key);
+    btn->addHotKey(hotkey);
+
+    // Horizontal panels
+    key = getApp()->reg().readStringEntry("KEYBINDINGS", "horz_panels", "Ctrl-Shift-F2");
+    btn = new FXButton(buttons, TAB + _("Horizontal Panels") + PARS(key), minihorzpanelsicon, this,
+                       XFileImage::ID_HORZ_PANELS,
+                       BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT);
+    hotkey = xf_parseaccel(key);
+    btn->addHotKey(hotkey);
+
+    // Separator
+    hframeSeparator(buttons);
+
     // Switch display modes
     key = getApp()->reg().readStringEntry("KEYBINDINGS", "big_icons", "F10");
     btn = new FXButton(buttons, TAB + _("Big Icon List") + PARS(key), minibigiconsicon, this, ID_SHOW_BIG_ICONS,
@@ -627,21 +647,14 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     // Separator
     hframeSeparator(buttons);
 
-    // Vertical panels
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "vert_panels", "Ctrl-Shift-F1");
-    btn = new FXButton(buttons, TAB + _("Vertical Panels") + PARS(key), minivertpanelsicon, this,
-                       XFileImage::ID_VERT_PANELS,
-                       BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT);
-    hotkey = xf_parseaccel(key);
-    btn->addHotKey(hotkey);
-
-    // Horizontal panels
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "horz_panels", "Ctrl-Shift-F2");
-    btn = new FXButton(buttons, TAB + _("Horizontal Panels") + PARS(key), minihorzpanelsicon, this,
-                       XFileImage::ID_HORZ_PANELS,
-                       BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT | ICON_BEFORE_TEXT);
-    hotkey = xf_parseaccel(key);
-    btn->addHotKey(hotkey);
+    // Zooming
+    const FXuint zoomButtonStyle = BUTTON_TOOLBAR | FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT;
+    new FXButton(buttons, TAB + _("Zoom Out") + PARS("Ctrl-"), minizoomouticon, filelist,
+                 FileList::ID_ZOOM_OUT, zoomButtonStyle);
+    new FXButton(buttons, TAB + _("Zoom In") + PARS("Ctrl+"), minizoominicon, filelist,
+                 FileList::ID_ZOOM_IN, zoomButtonStyle);
+    new FXButton(buttons, TAB + _("Reset Zoom") + PARS("Ctrl-0"), minizoom100icon, filelist,
+                 FileList::ID_ZOOM_RESET, zoomButtonStyle);
 
     // Panel title
     pathtext = new TextLabel(pathframe, 0, this, 0, LAYOUT_FILL_X | LAYOUT_FILL_Y);
@@ -938,7 +951,7 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     btn->addHotKey(hotkey);
 
     // Toolbar button: Zoom 100%
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-I");
+    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-0");
     new FXButton(toolbar, TAB + _("Zoom 100%") + PARS(key) + TAB + _("Zoom image to 100%.") + PARS(key),
                  minizoom100icon, this, ID_ZOOM_100, ICON_ABOVE_TEXT | BUTTON_TOOLBAR | FRAME_GROOVE);
 
@@ -1028,7 +1041,7 @@ XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
     new FXMenuCommand(imagemenu, _("Zoom &out") + TAB + (FXString)"Ctrl-" + TAB + _("Zoom out image.") + PARS("Ctrl-"),
                       minizoomouticon, this, ID_ZOOM_OUT);
 
-    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-I");
+    key = getApp()->reg().readStringEntry("KEYBINDINGS", "zoom_100", "Ctrl-0");
     text = _("Zoo&m 100%") + TABS(key) + _("Zoom image to 100%.") + PARS(key);
     mc = new FXMenuCommand(imagemenu, text, minizoom100icon, this, ID_ZOOM_100);
     hotkey = xf_parseaccel(key);
@@ -1258,6 +1271,11 @@ long XFileImage::onCmdPopupMenu(FXObject* sender, FXSelector sel, void* ptr)
 long XFileImage::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
 {
     FXEvent* event = (FXEvent*)ptr;
+
+    if (filelist->hasFocus() && filelist->handleZoomKey(*event))
+    {
+        return 1;
+    }
 
     // Shift-F10 or Menu was pressed : open popup menu
     if ((event->state & SHIFTMASK && event->code == KEY_F10) || event->code == KEY_Menu)

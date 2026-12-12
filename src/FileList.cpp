@@ -1204,6 +1204,8 @@ FXDEFMAP(FileList) FileListMap[] =
     FXMAPFUNC(SEL_COMMAND, IconList::ID_SHOW_DETAILS, FileList::onCmdView),
     FXMAPFUNC(SEL_COMMAND, IconList::ID_SHOW_BIG_ICONS, FileList::onCmdView),
     FXMAPFUNC(SEL_COMMAND, IconList::ID_SHOW_MINI_ICONS, FileList::onCmdView),
+    FXMAPFUNCS(SEL_COMMAND, FileList::ID_ZOOM_OUT, FileList::ID_ZOOM_RESET, FileList::onCmdZoom),
+    FXMAPFUNCS(SEL_UPDATE, FileList::ID_ZOOM_OUT, FileList::ID_ZOOM_RESET, FileList::onUpdZoom),
     FXMAPFUNC(SEL_DRAGGED, 0, FileList::onDragged),
     FXMAPFUNC(SEL_TIMEOUT, FileList::ID_REFRESH_TIMER, FileList::onCmdRefreshTimer),
     FXMAPFUNC(SEL_TIMEOUT, FileList::ID_THUMBNAILS_READY, FileList::onThumbnailsReady),
@@ -1284,6 +1286,7 @@ FileList::FileList(FXWindow* focuswin, FXComposite* p, FXuint* ic, FXuint nc,
     IconList(p, ic, nc, tgt, sel, opts | ICONLIST_FILELIST, x, y, w, h),
     directory(ROOTDIR), orgdirectory(ROOTDIR), pattern("*")
 {
+    enableZoom();
     flags |= FLAG_ENABLED | FLAG_DROPTARGET;
     associations = NULL;
     deldate_size = ds;
@@ -6907,6 +6910,33 @@ long FileList::onExpandRelease(FXObject* sender, FXSelector sel, void* ptr)
 }
 
 
+static IconList::ZoomAction fileListZoomAction(FXSelector sel)
+{
+    switch (FXSELID(sel))
+    {
+    case FileList::ID_ZOOM_OUT: return IconList::ZoomAction::Out;
+    case FileList::ID_ZOOM_IN: return IconList::ZoomAction::In;
+    default: return IconList::ZoomAction::Reset;
+    }
+}
+
+
+long FileList::onCmdZoom(FXObject*, FXSelector sel, void*)
+{
+    changeZoom(fileListZoomAction(sel));
+    setFocus();
+    return 1;
+}
+
+
+long FileList::onUpdZoom(FXObject* sender, FXSelector sel, void*)
+{
+    const bool enabled = canZoom(fileListZoomAction(sel));
+    sender->handle(this, FXSEL(SEL_COMMAND, enabled ? FXWindow::ID_ENABLE : FXWindow::ID_DISABLE), NULL);
+    return 1;
+}
+
+
 // Only detailed lists display descendants.
 long FileList::onCmdView(FXObject*, FXSelector sel, void*)
 {
@@ -6920,6 +6950,8 @@ long FileList::onCmdView(FXObject*, FXSelector sel, void*)
         style |= ICONLIST_MINI_ICONS;
     }
     setListStyle(style);
+    // Keep list shortcuts available after a view button takes focus.
+    setFocus();
     return 1;
 }
 
@@ -6929,6 +6961,17 @@ void FileList::setListStyle(FXuint style)
     FXuint oldstyle = getListStyle();
     IconList::setListStyle(style);
     if ((oldstyle ^ style) & (ICONLIST_BIG_ICONS | ICONLIST_MINI_ICONS))
+    {
+        scan(true);
+    }
+}
+
+
+void FileList::setZoom(double value)
+{
+    const double previous = getZoom();
+    IconList::setZoom(value);
+    if (getZoom() != previous && shownThumbnails())
     {
         scan(true);
     }

@@ -29,7 +29,7 @@ protected:
     std::vector<NetworkRequest*> networkRequests;
     FXVerticalFrame* networkView = NULL;
     FXLabel* networkStatus = NULL;
-    FXIconList* networkList = NULL;
+    IconList* networkList = NULL;
     FXString networkLocation;
     FXString networkSource;
     std::vector<FXString> networkUris;
@@ -318,10 +318,11 @@ public:
 
     // Set current directory
     void setDirectory(FXString pathname, FXbool notify = false);
+    IconList* getVisibleList() const { return browsingNetwork() ? networkList : list; }
+    void setZoomHandler(const std::function<void(double)>& handler);
     void setZoom(double value);
     long onNetworkReady(FXObject*, FXSelector, void*);
     long onNetworkOpen(FXObject*, FXSelector, void*);
-    long onListMouseWheel(FXObject*, FXSelector, void*);
     long onNetworkBack(FXObject*, FXSelector, void*);
 
     void showNetwork();

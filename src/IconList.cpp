@@ -3496,7 +3496,8 @@ long IconList::onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
     {
         return 0;
     }
-    if (target && target->tryHandle(this, FXSEL(SEL_KEYPRESS, message), ptr))
+    if ((hasFocus() && handleZoomKey(*event)) ||
+        (target && target->tryHandle(this, FXSEL(SEL_KEYPRESS, message), ptr)))
     {
         return 1;
     }
@@ -3833,8 +3834,10 @@ long IconList::onAutoScroll(FXObject* sender, FXSelector sel, void* ptr)
 long IconList::onMouseWheel(FXObject* sender, FXSelector sel, void* ptr)
 {
     const FXEvent* event = static_cast<const FXEvent*>(ptr);
-    if ((event->state & CONTROLMASK) && target && target->tryHandle(this, FXSEL(SEL_MOUSEWHEEL, message), ptr))
+    if (zoomEnabled && (hasFocus() || zoomHandler || (options & ICONLIST_SEARCH)) && !isEditingName() &&
+        (event->state & CONTROLMASK) && event->code)
     {
+        changeZoom(event->code > 0 ? ZoomAction::In : ZoomAction::Out);
         return 1;
     }
     return FXScrollArea::handle(sender, sel, ptr);
@@ -4766,6 +4769,90 @@ int IconList::unzoomedHeaderSize(int index) const
         return saved->second;
     }
     return FXMAX(0, (int)round(width / zoom));
+}
+
+
+bool IconList::handleZoomKey(const FXEvent& event)
+{
+    if (!zoomEnabled || !isEnabled() || isEditingName() ||
+        !(event.state & CONTROLMASK) || (event.state & (ALTMASK | METAMASK)))
+    {
+        return false;
+    }
+
+    switch (event.code)
+    {
+    case KEY_plus:
+    case KEY_equal:
+    case KEY_KP_Add:
+        changeZoom(ZoomAction::In);
+        return true;
+    case KEY_minus:
+    case KEY_KP_Subtract:
+        changeZoom(ZoomAction::Out);
+        return true;
+    case KEY_0:
+    case KEY_KP_0:
+        changeZoom(ZoomAction::Reset);
+        return true;
+    default:
+        return false;
+    }
+}
+
+
+bool IconList::canZoom(ZoomAction action) const
+{
+    if (!zoomEnabled || isEditingName())
+    {
+        return false;
+    }
+
+    switch (action)
+    {
+    case ZoomAction::In: return zoom < FILE_PANEL_ZOOM_MAX;
+    case ZoomAction::Out: return zoom > FILE_PANEL_ZOOM_MIN;
+    case ZoomAction::Reset: return zoom != 1.0;
+    }
+    return false;
+}
+
+
+void IconList::changeZoom(ZoomAction action)
+{
+    if (!canZoom(action))
+    {
+        return;
+    }
+
+    double value = 1.0;
+    switch (action)
+    {
+    case ZoomAction::In:
+        value = FXMIN(FILE_PANEL_ZOOM_MAX, zoom * FILE_PANEL_ZOOM_FACTOR);
+        break;
+    case ZoomAction::Out:
+        value = FXMAX(FILE_PANEL_ZOOM_MIN, zoom / FILE_PANEL_ZOOM_FACTOR);
+        break;
+    case ZoomAction::Reset:
+        break;
+    }
+    if (fabs(value - 1.0) < 0.000001)
+    {
+        value = 1.0;
+    }
+    if (zoomHandler)
+    {
+        zoomHandler(value);
+    }
+    else
+    {
+        setZoom(value);
+    }
+    if (getCurrentItem() >= 0)
+    {
+        makeItemVisible(getCurrentItem());
+    }
 }
 
 

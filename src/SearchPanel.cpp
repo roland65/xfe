@@ -315,6 +315,21 @@ SearchPanel::SearchPanel(FXComposite* p, FXuint* ic, FXuint nc, FXuint name_size
     hotkey = xf_parseaccel(key);
     detailsbtn->addHotKey(hotkey);
 
+    // Separator
+    new FXFrame(toolbar, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+    new FXVerticalSeparator(toolbar, LAYOUT_SIDE_TOP | LAYOUT_CENTER_Y | SEPARATOR_GROOVE | LAYOUT_FIX_HEIGHT, 0, 0, 0,
+                            SEP_HEIGHT);
+    new FXFrame(toolbar, LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FIX_WIDTH | LAYOUT_FIX_HEIGHT, 0, 0, SEP_SPACE);
+
+    // Zoom buttons
+    const FXuint zoomButtonStyle = BUTTON_TOOLBAR | LAYOUT_CENTER_Y | LAYOUT_LEFT | FRAME_GROOVE;
+    new FXButton(toolbar, TAB + _("Zoom Out") + PARS("Ctrl-"), minizoomouticon, list,
+                 FileList::ID_ZOOM_OUT, zoomButtonStyle);
+    new FXButton(toolbar, TAB + _("Zoom In") + PARS("Ctrl+"), minizoominicon, list,
+                 FileList::ID_ZOOM_IN, zoomButtonStyle);
+    new FXButton(toolbar, TAB + _("Reset Zoom") + PARS("Ctrl-0"), minizoom100icon, list,
+                 FileList::ID_ZOOM_RESET, zoomButtonStyle);
+
     // Status bar
     statusbar = new FXHorizontalFrame(cont, LAYOUT_LEFT | JUSTIFY_LEFT | LAYOUT_FILL_X | FRAME_NONE, 0, 0, 0, 0, 3, 3,
                                       3, 3);
