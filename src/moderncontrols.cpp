@@ -106,27 +106,57 @@ static void drawGradientRectangle(FXDC& dc, FXColor upper, FXColor lower, int x,
 }
 
 
+// Bring each end one eighth of the way toward the other, keeping the midpoint color.
+static FXColor softenGradientEnd(FXColor end, FXColor opposite)
+{
+    return FXRGB((7 * FXREDVAL(end) + FXREDVAL(opposite) + 4) / 8,
+                 (7 * FXGREENVAL(end) + FXGREENVAL(opposite) + 4) / 8,
+                 (7 * FXBLUEVAL(end) + FXBLUEVAL(opposite) + 4) / 8);
+}
+
+
 // These macros are used to simplify the code
 // They draw a button with gradient effect in up or down state
 
-#define DRAW_MODERN_BUTTON_UP                                                                              \
-        dc.setForeground(backColor);                                                                       \
-        dc.drawPoints(basebackground, 4);                                                                  \
+#define DRAW_MODERN_BUTTON_FACE(top, bottom)                                                               \
+        {                                                                                                  \
+            const FXColor faceTop = softenGradientEnd((top), (bottom));                                    \
+            const FXColor faceBottom = softenGradientEnd((bottom), (top));                                 \
+            dc.setForeground(backColor);                                                                   \
+            dc.drawPoints(basebackground, 4);                                                              \
                                                                                                            \
-        dc.setForeground(bordercolor);                                                                     \
-        dc.drawRectangle(2, 0, width - 5, 0);                                                              \
-        dc.drawRectangle(2, height - 1, width - 5, height - 1);                                            \
-        dc.drawRectangle(0, 2, 0, height - 5);                                                             \
-        dc.drawRectangle(width - 1, 2, 0, height - 5);                                                     \
-        dc.drawPoints(bordercorners, 4);                                                                   \
-        dc.setForeground(shadecolor);                                                                      \
-        dc.drawPoints(bordershade, 16);                                                                    \
+            dc.setForeground(bordercolor);                                                                 \
+            dc.drawRectangle(2, 0, width - 5, 0);                                                          \
+            dc.drawRectangle(2, height - 1, width - 5, height - 1);                                        \
+            dc.drawRectangle(0, 2, 0, height - 5);                                                         \
+            dc.drawRectangle(width - 1, 2, 0, height - 5);                                                 \
+            dc.drawPoints(bordercorners, 4);                                                               \
+            dc.setForeground(shadecolor);                                                                  \
+            dc.drawPoints(bordershade, 16);                                                                \
                                                                                                            \
-        drawGradientRectangle(dc, topcolor, bottomcolor, 2, 1, width - 4, height - 2);                     \
-        dc.setForeground(topcolor);                                                                        \
-        dc.drawRectangle(1, 3, 0, height - 7);                                                             \
-        dc.setForeground(bottomcolor);                                                                     \
-        dc.drawRectangle(width - 2, 3, 0, height - 7);
+            drawGradientRectangle(dc, faceTop, faceBottom, 2, 1, width - 4, height - 2);                   \
+            dc.setForeground(faceTop);                                                                     \
+            dc.drawRectangle(1, 3, 0, height - 7);                                                         \
+            dc.setForeground(faceBottom);                                                                  \
+            dc.drawRectangle(width - 2, 3, 0, height - 7);                                                 \
+        }
+
+
+#define DRAW_MODERN_BUTTON_UP DRAW_MODERN_BUTTON_FACE(topcolor, bottomcolor)
+
+
+static FXColor lightenControlHover(FXColor color)
+{
+    // Move each channel slightly toward white without adding a theme accent.
+    const FXuint r = FXREDVAL(color);
+    const FXuint g = FXGREENVAL(color);
+    const FXuint b = FXBLUEVAL(color);
+    return FXRGB(r + (255 - r + 2) / 5, g + (255 - g + 2) / 5, b + (255 - b + 2) / 5);
+}
+
+
+#define DRAW_MODERN_BUTTON_HOVER \
+    DRAW_MODERN_BUTTON_FACE(lightenControlHover(topcolor), lightenControlHover(bottomcolor))
 
 
 #define DRAW_MODERN_BUTTON_DOWN                                                                            \
@@ -199,6 +229,37 @@ static void drawGradientRectangle(FXDC& dc, FXColor upper, FXColor lower, int x,
 //
 
 
+// Regular buttons also need to repaint when the pointer enters or leaves.
+long FXButton::onEnter(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXWindow::onEnter(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if ((flags & FLAG_PRESSED) && state != STATE_ENGAGED)
+        {
+            setState(STATE_DOWN);
+        }
+        update();
+    }
+    return 1;
+}
+
+
+long FXButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXWindow::onLeave(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if ((flags & FLAG_PRESSED) && state != STATE_ENGAGED)
+        {
+            setState(STATE_UP);
+        }
+        update();
+    }
+    return 1;
+}
+
+
 // Handle repaint
 long FXButton::onPaint(FXObject*, FXSelector, void* ptr)
 {
@@ -216,7 +277,7 @@ long FXButton::onPaint(FXObject*, FXSelector, void* ptr)
         // Enabled and cursor inside, and up
         if (isEnabled() && underCursor() && (state == STATE_UP))
         {
-            DRAW_MODERN_BUTTON_UP
+            DRAW_MODERN_BUTTON_HOVER
         }
         // Enabled and cursor inside and down
         else if (isEnabled() && underCursor() && (state == STATE_DOWN))
@@ -247,7 +308,11 @@ long FXButton::onPaint(FXObject*, FXSelector, void* ptr)
     else
     {
         // Draw in up state if disabled or up
-        if (!isEnabled() || (state == STATE_UP))
+        if (isEnabled() && underCursor() && state == STATE_UP)
+        {
+            DRAW_MODERN_BUTTON_HOVER
+        }
+        else if (!isEnabled() || (state == STATE_UP))
         {
             DRAW_MODERN_BUTTON_UP
         }
@@ -619,6 +684,36 @@ long FXTextField::onPaint(FXObject*, FXSelector, void* ptr)
 //
 
 // Handle repaint
+long FXToggleButton::onEnter(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXWindow::onEnter(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if (flags & FLAG_PRESSED)
+        {
+            press(true);
+        }
+        update();
+    }
+    return 1;
+}
+
+
+long FXToggleButton::onLeave(FXObject* sender, FXSelector sel, void* ptr)
+{
+    FXWindow::onLeave(sender, sel, ptr);
+    if (isEnabled())
+    {
+        if (flags & FLAG_PRESSED)
+        {
+            press(false);
+        }
+        update();
+    }
+    return 1;
+}
+
+
 long FXToggleButton::onPaint(FXObject*, FXSelector, void* ptr)
 {
     // Initialize modern controls
@@ -640,7 +735,7 @@ long FXToggleButton::onPaint(FXObject*, FXSelector, void* ptr)
         // Enabled and cursor inside but button not down
         else if (isEnabled() && underCursor())
         {
-            DRAW_MODERN_BUTTON_UP
+            DRAW_MODERN_BUTTON_HOVER
         }
         // Disabled or unchecked or not under cursor
         else
@@ -656,6 +751,10 @@ long FXToggleButton::onPaint(FXObject*, FXSelector, void* ptr)
         if (down || ((options & TOGGLEBUTTON_KEEPSTATE) && state))
         {
             DRAW_MODERN_BUTTON_DOWN
+        }
+        else if (isEnabled() && underCursor())
+        {
+            DRAW_MODERN_BUTTON_HOVER
         }
         // Button up
         else
@@ -772,7 +871,8 @@ static void drawGradientScrollButton(FXDCWindow& dc, FXColor topcolor, FXColor b
     // Fill rectangle with gradient in the right direction (vertical or horizontal)
     FXbool vertical = ((options & SCROLLBAR_HORIZONTAL) ? true : false);
 
-    drawGradientRectangle(dc, topcolor, bottomcolor, x, y, w, h, vertical);
+    drawGradientRectangle(dc, softenGradientEnd(topcolor, bottomcolor), softenGradientEnd(bottomcolor, topcolor),
+                          x, y, w, h, vertical);
 
     // Draw button borders
     dc.setForeground(shadecolor);
@@ -1021,7 +1121,8 @@ static void drawGradientArrowButton(FXDCWindow& dc, FXColor backcolor, FXColor t
     {
         // Fill rectangle with gradient in the right direction (vertical or horizontal)
         FXbool vertical = ((options & SCROLLBAR_HORIZONTAL) ? true : false);
-        drawGradientRectangle(dc, topcolor, bottomcolor, x, y, w, h, vertical);
+        drawGradientRectangle(dc, softenGradientEnd(topcolor, bottomcolor), softenGradientEnd(bottomcolor, topcolor),
+                              x, y, w, h, vertical);
 
         // Button borders
         dc.setForeground(shadecolor);
@@ -1136,13 +1237,18 @@ long FXScrollBar::onPaint(FXObject*, FXSelector, void* ptr)
         init = false;
     }
 
+    // Brighten the existing thumb gradient while the pointer is over the scrollbar.
+    const bool hovered = isEnabled() && underCursor();
+    const FXColor thumbTop = hovered ? lightenControlHover(sb_topcolor) : sb_topcolor;
+    const FXColor thumbBottom = hovered ? lightenControlHover(sb_bottomcolor) : sb_bottomcolor;
+
     // Nice scrollbar with gradient and rounded corners
     if (options & SCROLLBAR_HORIZONTAL)
     {
         total = width - height - height;
         if (thumbsize < total)                            // Scrollable
         {
-            drawGradientScrollButton(dc, sb_topcolor, sb_bottomcolor, sb_shadecolor, sb_lightcolor, gripcolor, options,
+            drawGradientScrollButton(dc, thumbTop, thumbBottom, sb_shadecolor, sb_lightcolor, gripcolor, options,
                                      thumbpos, 0, thumbsize, height);
             dc.setForeground(bg_bordercolor);
             dc.setBackground(backColor);
@@ -1166,7 +1272,7 @@ long FXScrollBar::onPaint(FXObject*, FXSelector, void* ptr)
         total = height - width - width;
         if (thumbsize < total)                            // Scrollable
         {
-            drawGradientScrollButton(dc, sb_topcolor, sb_bottomcolor, sb_shadecolor, sb_lightcolor, gripcolor, options,
+            drawGradientScrollButton(dc, thumbTop, thumbBottom, sb_shadecolor, sb_lightcolor, gripcolor, options,
                                      0, thumbpos, width, thumbsize);
             dc.setForeground(bg_bordercolor);
             dc.setBackground(backColor);
@@ -4352,6 +4458,12 @@ long FXOptionMenu::onPaint(FXObject*, FXSelector, void* ptr)
     {
         topcolor = FXRGB(FXMIN(1.1 * r, 255), FXMIN(1.1 * g, 255), FXMIN(1.1 * b, 255));
         bottomcolor = FXRGB(0.9 * r, 0.9 * g, 0.9 * b);
+    }
+
+    if (isEnabled() && underCursor() && (!getMenu() || !getMenu()->shown()))
+    {
+        topcolor = lightenControlHover(topcolor);
+        bottomcolor = lightenControlHover(bottomcolor);
     }
 
     // Draw background and frame

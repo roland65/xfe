@@ -95,6 +95,10 @@ public:
                                                                                                                      5);
     static FXuint information(FXApp* app, FXuint opts, const char* caption, const char* message, ...) FX_PRINTF(4, 5);
 
+    static void openLink(FXWindow* owner, const FXString& uri);
+    static void about(FXWindow* owner, const FXString& title, const FXString& description, FXIcon* icon,
+                      const FXString& credits = FXString::null, bool projectLinks = false);
+
     // Get message text
     FXString getText(void)
     {

@@ -344,7 +344,7 @@ FXIMPLEMENT(XFileImage, FXMainWindow, XFileImageMap, ARRAYNUMBER(XFileImageMap))
 XFileImage::XFileImage(FXApp* a, FXbool smoothscroll, FXColor listbackcolor,
                        FXColor listforecolor, FXColor highlightcolor) :
                        FXMainWindow(a, "Xfi ", NULL, NULL, DECOR_TITLE | DECOR_MINIMIZE | DECOR_MAXIMIZE |
-                                    DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE)
+                                    DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MENU)
 {
     setIcon(xfiicon);
 
@@ -1729,11 +1729,7 @@ long XFileImage::onCmdAbout(FXObject*, FXSelector, void*)
     FXString msg;
 
     msg.format(_("X File Image Version %s is a simple image viewer.\n\n"), VERSION);
-    msg += COPYRIGHT;
-    MessageBox about(this, _("About X File Image"), msg.text(), xfiicon, BOX_OK | DECOR_TITLE | DECOR_BORDER,
-                     JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X |
-                     LAYOUT_FILL_Y);
-    about.execute(PLACEMENT_OWNER);
+    MessageBox::about(this, _("About X File Image"), msg.trimEnd(), xfiicon);
 
     filelist->setFocus();
 

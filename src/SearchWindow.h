@@ -1,6 +1,8 @@
 #ifndef SEARCHWINDOW_H
 #define SEARCHWINDOW_H
 
+#include <vector>
+
 #include "ComboBox.h"
 #include "SearchPanel.h"
 
@@ -17,11 +19,12 @@ public:
         ID_BROWSE_PATH,
         ID_READ_DATA,
         ID_CLOSE,
-        ID_MORE_OPTIONS,
         ID_SIZE,
         ID_PERMS,
         ID_RESET_OPTIONS,
-        ID_ROTATING_CURSOR,
+        ID_ADD_EXCLUDED_FOLDER,
+        ID_REMOVE_EXCLUDED_FOLDER,
+        ID_SEARCH_PATH_CHANGED,
         ID_LAST
     };
     SearchWindow(FXApp* app, const FXString& name, int x = 0, int y = 0, int w = 0, int h = 0,
@@ -49,14 +52,13 @@ protected:
     FXbool firstcall = true;
     FXString strprev;
     FXString searchcommand;
+    FXString searchRoot;
     FXString uid;
     FXString gid;
-    FXGroupBox* moregroup = NULL;
     FXVerticalFrame* searchframe = NULL;
     FXCheckButton* grepigncase = NULL;
     FXCheckButton* findigncase = NULL;
     FXCheckButton* findhidden = NULL;
-    FXCheckButton* moreoptions = NULL;
     FXSpinner* minsize = NULL;
     FXSpinner* maxsize = NULL;
     FXSpinner* mindays = NULL;
@@ -74,7 +76,8 @@ protected:
     FXCheckButton* norecbtn = NULL;
     FXCheckButton* nofsbtn = NULL;
     FXButton* resetoptions = NULL;
-    FXString rotcur = "—"; // Em dash
+    FXList* excludedFolders = NULL;
+    std::vector<FXString> excludedPaths;
 
     SearchWindow()
     {
@@ -96,13 +99,16 @@ public:
     long onReadData(FXObject*, FXSelector, void*);
     long onCmdStop(FXObject*, FXSelector, void*);
     long onPermsVerify(FXObject*, FXSelector, void*);
-    long onCmdMoreOptions(FXObject*, FXSelector, void*);
     long onCmdResetOptions(FXObject*, FXSelector, void*);
+    long onCmdAddExcludedFolder(FXObject*, FXSelector, void*);
+    long onCmdRemoveExcludedFolder(FXObject*, FXSelector, void*);
+    long onUpdExcludedFolderButton(FXObject*, FXSelector, void*);
+    long onSearchPathChanged(FXObject*, FXSelector, void*);
     long onUpdStart(FXObject*, FXSelector, void*);
     long onUpdStop(FXObject*, FXSelector, void*);
     long onUpdPerms(FXObject*, FXSelector, void*);
     long onUpdSize(FXObject*, FXSelector, void*);
-    long onRotatingCursorRefresh(FXObject*, FXSelector, void*);
+    void updateMatchCount(const char* status);
 public:
     // Change sort function
     void setSortFunc(IconListSortFunc func)
@@ -114,12 +120,6 @@ public:
     IconListSortFunc getSortFunc() const
     {
         return searchpanel->getSortFunc();
-    }
-
-    // More option dialog shown ?
-    FXbool shownMoreOptions(void) const
-    {
-        return moreoptions->getCheck();
     }
 
     // Get ignore case in find
@@ -231,10 +231,7 @@ public:
     }
 
     // Set search directory
-    void setSearchPath(const FXString dir)
-    {
-        wheredir->setText(dir);
-    }
+    void setSearchPath(const FXString& dir);
 
     // Deselect all items
     void deselectAll(void)

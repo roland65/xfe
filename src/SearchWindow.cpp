@@ -2,6 +2,7 @@
 #include "config.h"
 #include "i18n.h"
 
+#include <algorithm>
 #include <unistd.h>
 #include <sys/wait.h>
 #include <signal.h>
@@ -28,7 +29,6 @@
 
 
 // Rotating cursor refresh delay
-#define ROTATING_CURSOR_REFRESH_DELAY    500
 
 // Search history
 extern int FindNum;
@@ -47,14 +47,17 @@ FXDEFMAP(SearchWindow) SearchWindowMap[] =
     FXMAPFUNC(SEL_CLOSE, 0, SearchWindow::onCmdClose),
     FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_CLOSE, SearchWindow::onCmdClose),
     FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_RESET_OPTIONS, SearchWindow::onCmdResetOptions),
+    FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_ADD_EXCLUDED_FOLDER, SearchWindow::onCmdAddExcludedFolder),
+    FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_REMOVE_EXCLUDED_FOLDER, SearchWindow::onCmdRemoveExcludedFolder),
+    FXMAPFUNCS(SEL_UPDATE, SearchWindow::ID_ADD_EXCLUDED_FOLDER, SearchWindow::ID_REMOVE_EXCLUDED_FOLDER,
+               SearchWindow::onUpdExcludedFolderButton),
     FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_BROWSE_PATH, SearchWindow::onCmdBrowsePath),
+    FXMAPFUNC(SEL_CHANGED, SearchWindow::ID_SEARCH_PATH_CHANGED, SearchWindow::onSearchPathChanged),
     FXMAPFUNC(SEL_VERIFY, SearchWindow::ID_PERMS, SearchWindow::onPermsVerify),
-    FXMAPFUNC(SEL_COMMAND, SearchWindow::ID_MORE_OPTIONS, SearchWindow::onCmdMoreOptions),
     FXMAPFUNC(SEL_UPDATE, SearchWindow::ID_STOP, SearchWindow::onUpdStop),
     FXMAPFUNC(SEL_UPDATE, SearchWindow::ID_START, SearchWindow::onUpdStart),
     FXMAPFUNC(SEL_UPDATE, SearchWindow::ID_PERMS, SearchWindow::onUpdPerms),
     FXMAPFUNC(SEL_UPDATE, SearchWindow::ID_SIZE, SearchWindow::onUpdSize),
-    FXMAPFUNC(SEL_TIMEOUT, SearchWindow::ID_ROTATING_CURSOR, SearchWindow::onRotatingCursorRefresh),
 };
 
 
@@ -67,8 +70,8 @@ FXIMPLEMENT(SearchWindow, FXTopWindow, SearchWindowMap, ARRAYNUMBER(SearchWindow
 SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w, int h, int pl, int pr, int pt, int pb,
                            int hs, int vs) :
     FXTopWindow(app, name, NULL, NULL,
-                DECOR_TITLE | DECOR_MINIMIZE | DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE, x, y, w,
-                h, pl, pr, pt, pb, hs, vs)
+                DECOR_TITLE | DECOR_MINIMIZE | DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MENU,
+                x, y, w, h, pl, pr, pt, pb, hs, vs)
 {
     setIcon(minisearchicon);
 
@@ -106,7 +109,7 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
     FXMatrix* matrix2 = new FXMatrix(searchframe, 3,
                                      MATRIX_BY_COLUMNS | LAYOUT_SIDE_TOP | LAYOUT_FILL_X | LAYOUT_FILL_Y);
     new FXLabel(matrix2, _("In folder:"), NULL, LAYOUT_LEFT | LAYOUT_CENTER_Y | LAYOUT_FILL_ROW);
-    wheredir = new FXTextField(matrix2, 40, 0, 0,
+    wheredir = new FXTextField(matrix2, 40, this, ID_SEARCH_PATH_CHANGED,
                                LAYOUT_CENTER_Y | LAYOUT_CENTER_X | TEXTFIELD_NORMAL | LAYOUT_FILL_COLUMN |
                                LAYOUT_FILL_ROW | LAYOUT_FILL_X);
     dirbutton = new FXButton(matrix2, _("\tIn folder..."), minifiledialogicon, this, ID_BROWSE_PATH,
@@ -124,58 +127,52 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
     ignorecase = getApp()->reg().readUnsignedEntry("SEARCH PANEL", "grep_ignorecase", 0);
     grepigncase->setCheck(ignorecase);
 
-    // Search options
-    moreoptions = new FXCheckButton(searchframe, _("More options") + FXString(" "), this, ID_MORE_OPTIONS,
-                                    CHECKBUTTON_PLUS | JUSTIFY_NORMAL | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y);
-    moregroup = new FXGroupBox(searchframe, _("Search options"), GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
-    resetoptions = new FXButton(moregroup, _("Reset\tReset search options"), NULL, this, SearchWindow::ID_RESET_OPTIONS,
-                                FRAME_GROOVE | LAYOUT_CENTER_Y | LAYOUT_LEFT);
+    // Place the advanced filters and search controls beside the results.
+    auto* resultsFrame = new FXHorizontalFrame(frame1, LAYOUT_FILL_X | LAYOUT_FILL_Y,
+                                               0, 0, 0, 0, 0, 0, 0, 0);
+    auto* sidebar = new FXVerticalFrame(resultsFrame, LAYOUT_SIDE_LEFT | LAYOUT_FILL_Y,
+                                        0, 0, 0, 0, 0, 0, 0, 0);
+    auto* optionsScroll = new FXScrollWindow(sidebar, LAYOUT_FILL_X | LAYOUT_FILL_Y | HSCROLLING_OFF);
+    auto* moregroup = new FXGroupBox(optionsScroll, _("Search options"),
+                                     GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X | LAYOUT_FILL_Y);
 
-    FXbool moreopts = getApp()->reg().readUnsignedEntry("SEARCH PANEL", "moreoptions", 0);
-    if (moreopts)
-    {
-        moreoptions->setCheck(true);
-        moregroup->show();
-    }
-    else
-    {
-        moreoptions->setCheck(false);
-        moregroup->hide();
-    }
+    auto spinnerWithUnit = [this](FXMatrix* matrix, const FXString& label, const FXString& unit,
+                                           const FXString& tip, FXSelector selector = 0) {
+        new FXLabel(matrix, label, NULL, JUSTIFY_LEFT);
+        auto* row = new FXHorizontalFrame(matrix, LAYOUT_CENTER_Y, 0, 0, 0, 0, 0, 0, 0, 0, 4, 0);
+        auto* spinner = new FXSpinner(row, 6, selector ? this : NULL, selector,
+                                      SPIN_NOMAX | JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+        spinner->setTipText(tip);
+        new FXLabel(row, unit, NULL, JUSTIFY_LEFT | LAYOUT_CENTER_Y, 0, 0, 0, 0, 0, 0, 0, 0);
+        return spinner;
+    };
 
-    // File size
-    FXMatrix* matrix4 = new FXMatrix(moregroup, 6, MATRIX_BY_COLUMNS | LAYOUT_SIDE_TOP | PACK_UNIFORM_WIDTH, 0, 0, 0, 0,
-                                     4, 4, 4, 8, 4, 8);
-    new FXLabel(matrix4, _("Min size:"), NULL, JUSTIFY_LEFT);
-    minsize = new FXSpinner(matrix4, 10, this, SearchWindow::ID_SIZE, SPIN_NOMAX | JUSTIFY_LEFT);
-    minsize->setTipText(_("Filter by minimum file size (kBytes)"));
-    new FXLabel(matrix4, _("kB"), NULL, JUSTIFY_LEFT);
+    auto* sizeGroup = new FXGroupBox(moregroup, _("Size"), GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
+    auto* sizeFields = new FXMatrix(sizeGroup, 2, MATRIX_BY_COLUMNS | LAYOUT_FILL_X,
+                                    0, 0, 0, 0, 4, 4, 4, 4);
+    minsize = spinnerWithUnit(sizeFields, _("Min"), FXString(" ") + _("kB"), _("Filter by minimum file size (kBytes)"), ID_SIZE);
+    maxsize = spinnerWithUnit(sizeFields, _("Max"), FXString(" ") + _("kB"), _("Filter by maximum file size (kBytes)"), ID_SIZE);
 
-    new FXLabel(matrix4, _("Max size:"), NULL, JUSTIFY_LEFT);
-    maxsize = new FXSpinner(matrix4, 10, this, SearchWindow::ID_SIZE, SPIN_NOMAX | JUSTIFY_LEFT);
-    maxsize->setTipText(_("Filter by maximum file size (kBytes)"));
-    new FXLabel(matrix4, _("kB"), NULL, JUSTIFY_LEFT);
+    auto* modifiedGroup = new FXGroupBox(moregroup, _("Last modified"),
+                                         GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
+    auto* modifiedFields = new FXMatrix(modifiedGroup, 2, MATRIX_BY_COLUMNS | LAYOUT_FILL_X,
+                                        0, 0, 0, 0, 4, 4, 4, 4);
+    mindays = spinnerWithUnit(modifiedFields, _("Before"), FXString(" ") + _("Days"), _("Filter by maximum modification date (days)"));
+    maxdays = spinnerWithUnit(modifiedFields, _("After"), FXString(" ") + _("Days"), _("Filter by minimum modification date (days)"));
 
-    // Modification date
-    new FXLabel(matrix4, _("Last modified before:"), NULL, JUSTIFY_LEFT);
-    mindays = new FXSpinner(matrix4, 10, NULL, 0, SPIN_NOMAX | JUSTIFY_LEFT);
-    mindays->setTipText(_("Filter by maximum modification date (days)"));
-    new FXLabel(matrix4, _("Days"), NULL, JUSTIFY_LEFT);
-
-    new FXLabel(matrix4, _("Last modified after:"), NULL, JUSTIFY_LEFT);
-    maxdays = new FXSpinner(matrix4, 10, NULL, 0, SPIN_NOMAX | JUSTIFY_LEFT);
-    maxdays->setTipText(_("Filter by minimum modification date (days)"));
-    new FXLabel(matrix4, _("Days"), NULL, JUSTIFY_LEFT);
-
+    auto* permissionsGroup = new FXGroupBox(moregroup, _("Permissions"),
+                                            GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
+    FXMatrix* matrix4 = new FXMatrix(permissionsGroup, 3, MATRIX_BY_COLUMNS | LAYOUT_FILL_X, 0, 0, 0, 0,
+                                     4, 4, 4, 4);
     // User and group
-    new FXLabel(matrix4, _("User:"), NULL, JUSTIFY_LEFT);
-    user = new ComboBox(matrix4, 15,false, false, NULL, 0, COMBOBOX_STATIC);
+    new FXLabel(matrix4, _("User"), NULL, JUSTIFY_LEFT);
+    user = new ComboBox(matrix4, 10,false, false, NULL, 0, COMBOBOX_STATIC);
     user->setNumVisible(5);
     userbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tFilter by user name"), NULL, 0,
                                 JUSTIFY_LEFT | LAYOUT_CENTER_Y);
 
-    new FXLabel(matrix4, _("Group:"), NULL, JUSTIFY_LEFT);
-    grp = new ComboBox(matrix4, 15, false, false, NULL, 0, COMBOBOX_STATIC);
+    new FXLabel(matrix4, _("Group"), NULL, JUSTIFY_LEFT);
+    grp = new ComboBox(matrix4, 10, false, false, NULL, 0, COMBOBOX_STATIC);
     grp->setNumVisible(5);
     grpbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tFilter by group name"), NULL, 0,
                                JUSTIFY_LEFT | LAYOUT_CENTER_Y);
@@ -211,8 +208,8 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
     }
 
     // File type
-    new FXLabel(matrix4, _("File type:"), NULL, JUSTIFY_LEFT);
-    type = new ComboBox(matrix4, 15, false, false, NULL, 0, COMBOBOX_STATIC);
+    new FXLabel(matrix4, _("File type"), NULL, JUSTIFY_LEFT);
+    type = new ComboBox(matrix4, 10, false, false, NULL, 0, COMBOBOX_STATIC);
     type->setNumVisible(5);
     type->appendItem(_("File"));
     type->appendItem(_("Folder"));
@@ -224,7 +221,7 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
                                 JUSTIFY_LEFT | LAYOUT_CENTER_Y);
 
     // Permissions (in octal)
-    new FXLabel(matrix4, _("Permissions:"), NULL, JUSTIFY_LEFT);
+    new FXLabel(matrix4, _("Permissions"), NULL, JUSTIFY_LEFT);
     perms = new FXTextField(matrix4, 4, this, SearchWindow::ID_PERMS,
                             TEXTFIELD_NORMAL | TEXTFIELD_INTEGER | TEXTFIELD_LIMITED | TEXTFIELD_OVERSTRIKE);
     perms->setText("0644");
@@ -232,47 +229,47 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
     permsbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tFilter by permissions (octal)"), NULL, 0,
                                  JUSTIFY_LEFT | LAYOUT_CENTER_Y);
 
-    // Empty files
-    new FXLabel(matrix4, _("Empty files:"), NULL, JUSTIFY_LEFT);
-    emptybtn = new FXCheckButton(matrix4, FXString(" ") + _("\tEmpty files only"), NULL, 0,
-                                 JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+    auto* miscGroup = new FXGroupBox(moregroup, _("Misc"), GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
+    emptybtn = new FXCheckButton(miscGroup, FXString(_("Empty files")) + _("\tEmpty files only"), NULL, 0,
+                                 JUSTIFY_NORMAL | ICON_BEFORE_TEXT | LAYOUT_LEFT);
+    linkbtn = new FXCheckButton(miscGroup, FXString(_("Don't follow symbolic links")) +
+                                _("\tSearch without following symbolic links"), NULL, 0,
+                                JUSTIFY_NORMAL | ICON_BEFORE_TEXT | LAYOUT_LEFT);
+    norecbtn = new FXCheckButton(miscGroup, FXString(_("Non recursive")) + _("\tDon't search folders recursively"), NULL, 0,
+                                 JUSTIFY_NORMAL | ICON_BEFORE_TEXT | LAYOUT_LEFT);
+    nofsbtn = new FXCheckButton(miscGroup, FXString(_("Other file systems")) + _("\tSearch also in other file systems"), NULL, 0,
+                                JUSTIFY_NORMAL | ICON_BEFORE_TEXT | LAYOUT_LEFT);
 
-    // Don't follow symlinks
-    new FXLabel(matrix4, "", NULL, JUSTIFY_LEFT);
-    new FXLabel(matrix4, _("Don't follow symbolic links:"), NULL, JUSTIFY_LEFT);
-    linkbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tSearch without following symbolic links"), NULL, 0,
-                                JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+    auto* exclusionGroup = new FXGroupBox(moregroup, _("Excluded folders"),
+                                          GROUPBOX_TITLE_LEFT | FRAME_GROOVE | LAYOUT_FILL_X);
+    excludedFolders = new FXList(exclusionGroup, NULL, 0,
+                                  LIST_BROWSESELECT | FRAME_SUNKEN | FRAME_THICK | LAYOUT_FILL_X);
+    excludedFolders->setNumVisible(3);
+    auto* exclusionButtons = new FXHorizontalFrame(exclusionGroup, LAYOUT_FILL_X,
+                                                   0, 0, 0, 0, 0, 0, 0, 0);
+    new FXButton(exclusionButtons, _("Add…"), NULL, this, ID_ADD_EXCLUDED_FOLDER, FRAME_GROOVE);
+    new FXButton(exclusionButtons, _("Remove"), NULL, this, ID_REMOVE_EXCLUDED_FOLDER, FRAME_GROOVE);
 
-    // Non recursive
-    new FXLabel(matrix4, "", NULL, JUSTIFY_LEFT);
-    new FXLabel(matrix4, _("Non recursive:"), NULL, JUSTIFY_LEFT);
-    norecbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tDon't search folders recursively"), NULL, 0,
-                                 JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+    new FXFrame(moregroup, LAYOUT_FILL_X | LAYOUT_FIX_HEIGHT, 0, 0, 0, 8);
+    resetoptions = new FXButton(moregroup, _("Reset\tReset search options"), NULL, this, ID_RESET_OPTIONS,
+                                FRAME_GROOVE | LAYOUT_LEFT);
 
-    // Don't search in other file systems
-    new FXLabel(matrix4, "", NULL, JUSTIFY_LEFT);
-    new FXLabel(matrix4, _("Other file systems:"), NULL, JUSTIFY_LEFT);
-    nofsbtn = new FXCheckButton(matrix4, FXString(" ") + _("\tSearch also in other file systems"), NULL, 0,
-                                JUSTIFY_LEFT | LAYOUT_CENTER_Y);
+    searchresults = new FXLabel(sidebar, "", NULL, JUSTIFY_LEFT | LAYOUT_FILL_X);
 
-    // Search results
-    FXHorizontalFrame* frame2 = new FXHorizontalFrame(frame1, LAYOUT_SIDE_TOP | FRAME_NONE | LAYOUT_FILL_X, 0, 0, 0, 0,
-                                                      0, 0, 0, 0);
-    searchresults = new FXLabel(frame2, "", NULL, LAYOUT_CENTER_Y | LAYOUT_FILL_X);
-
-    // Buttons
-    FXHorizontalFrame* buttons = new FXHorizontalFrame(frame2, PACK_UNIFORM_WIDTH, 0, 0, 0, 0, 10, 10, 5, 5);
+    // Keep the buttons below the scrollable filters.
+    FXHorizontalFrame* buttons = new FXHorizontalFrame(sidebar, LAYOUT_FILL_X | PACK_UNIFORM_WIDTH,
+                                                      0, 0, 0, 0, 10, 10, 5, 5);
 
     // Start
     startbutton = new FXButton(buttons, _("&Start\tStart Search (F3)"), NULL, this, ID_START,
-                               FRAME_GROOVE | LAYOUT_RIGHT, 0, 0, 0, 0, 20, 20);
+                               FRAME_GROOVE | LAYOUT_LEFT, 0, 0, 0, 0, 20, 20);
 
     // Stop
     stopbutton = new FXButton(buttons, _("&Stop\tStop Search (Esc)"), NULL, this, ID_STOP,
-                              FRAME_GROOVE | LAYOUT_RIGHT, 0, 0, 0, 0, 20, 20);
+                              FRAME_GROOVE | LAYOUT_LEFT, 0, 0, 0, 0, 20, 20);
 
     // Quit
-    new FXButton(buttons, _("&Quit"), NULL, this, ID_CLOSE, FRAME_GROOVE | LAYOUT_RIGHT, 0, 0, 0, 0, 20, 20);
+    new FXButton(buttons, _("&Quit"), NULL, this, ID_CLOSE, FRAME_GROOVE | LAYOUT_LEFT, 0, 0, 0, 0, 20, 20);
 
     // Read file list columns order and shown status
     FXbool colShown[FileList::ID_COL_NAME + NMAX_COLS] = { 0 };
@@ -355,7 +352,7 @@ SearchWindow::SearchWindow(FXApp* app, const FXString& name, int x, int y, int w
     FXColor listbackcolor = getApp()->reg().readColorEntry("SETTINGS", "listbackcolor", FXRGB(255, 255, 255));
     FXColor listforecolor = getApp()->reg().readColorEntry("SETTINGS", "listforecolor", FXRGB(0, 0, 0));
 
-    searchpanel = new SearchPanel(frame1, idColSearch, nbColsSearch,
+    searchpanel = new SearchPanel(resultsFrame, idColSearch, nbColsSearch,
                                   getApp()->reg().readUnsignedEntry("SEARCH PANEL", "name_size", MIN_NAME_SIZE),
                                   getApp()->reg().readUnsignedEntry("SEARCH PANEL", "dir_size", 150),
                                   getApp()->reg().readUnsignedEntry("SEARCH PANEL", "size_size", 60),
@@ -757,43 +754,6 @@ long SearchWindow::onPermsVerify(FXObject* sender, FXSelector sel, void* ptr)
 }
 
 
-// Display or hide the more options dialog
-long SearchWindow::onCmdMoreOptions(FXObject* sender, FXSelector sel, void*)
-{
-    if (moreoptions->getCheck())
-    {
-        moregroup->show();
-
-        // Reset search options
-        minsize->setValue(0);
-        maxsize->setValue(0);
-        mindays->setValue(0);
-        maxdays->setValue(0);
-        userbtn->setCheck(false);
-        grpbtn->setCheck(false);
-        typebtn->setCheck(false);
-        permsbtn->setCheck(false);
-        emptybtn->setCheck(false);
-        linkbtn->setCheck(false);
-        perms->setText("0644");
-        type->setCurrentItem(0);
-        user->setText(uid);
-        grp->setText(gid);
-        norecbtn->setCheck(false);
-        nofsbtn->setCheck(false);
-    }
-    else
-    {
-        moregroup->hide();
-    }
-
-    // Refresh layout
-    searchframe->recalc();
-
-    return 1;
-}
-
-
 // Close window
 long SearchWindow::onCmdClose(FXObject*, FXSelector, void*)
 {
@@ -819,6 +779,8 @@ long SearchWindow::onCmdClose(FXObject*, FXSelector, void*)
     grp->setText(gid);
     norecbtn->setCheck(false);
     nofsbtn->setCheck(false);
+    excludedFolders->clearItems();
+    excludedPaths.clear();
 
     running = false;
     searchresults->setText("");
@@ -856,6 +818,40 @@ long SearchWindow::onCmdClose(FXObject*, FXSelector, void*)
 }
 
 
+static FXString absoluteSearchPath(const FXString& path)
+{
+    FXString result = FXPath::absolute(path);
+    while (result.length() > 1 && result[result.length() - 1] == '/')
+    {
+        result.trunc(result.length() - 1);
+    }
+    return result;
+}
+
+
+static bool isSearchSubfolder(const FXString& root, const FXString& path)
+{
+    const FXString prefix = root == "/" ? root : root + "/";
+    return path.length() > prefix.length() && path.left(prefix.length()) == prefix;
+}
+
+
+static FXString quoteFindPath(const FXString& path)
+{
+    FXString literal;
+    for (FXint i = 0; i < path.length(); ++i)
+    {
+        const char c = path[i];
+        if (c == '*' || c == '?' || c == '[' || c == ']' || c == '\\')
+        {
+            literal += '\\';
+        }
+        literal += c;
+    }
+    return xf_quote(literal);
+}
+
+
 // Start the file search
 long SearchWindow::onCmdStart(FXObject*, FXSelector, void*)
 {
@@ -876,19 +872,35 @@ long SearchWindow::onCmdStart(FXObject*, FXSelector, void*)
         searchpattern = "*" + findfile->getText() + "*";
     }
 
-    // Set search path in search panel
-    searchpanel->setSearchPath(wheredir->getText());
+    // Use the same path spelling for find's starting point and the exact exclusions.
+    searchRoot = !excludedPaths.empty() ? absoluteSearchPath(wheredir->getText()) : wheredir->getText();
+    searchpanel->setSearchPath(searchRoot);
+    searchcommand = (linkbtn->getCheck() ? FXString("find -P ") : FXString("find -L ")) + xf_quote(searchRoot);
 
-    // Compose the find and grep command according to the selected options
-
-    // Don't follow symlinks
-    if (linkbtn->getCheck())
+    if (norecbtn->getCheck())
     {
-        searchcommand = "find -P " + xf_quote(wheredir->getText());
+        searchcommand += " -maxdepth 1";
     }
-    else
+    if (!nofsbtn->getCheck())
     {
-        searchcommand = "find -L " + xf_quote(wheredir->getText());
+        searchcommand += " -mount";
+    }
+
+    FXString exclusions;
+    for (const FXString& path : excludedPaths)
+    {
+        if (isSearchSubfolder(searchRoot, path))
+        {
+            if (!exclusions.empty())
+            {
+                exclusions += " -o";
+            }
+            exclusions += " -path " + quoteFindPath(path);
+        }
+    }
+    if (!exclusions.empty())
+    {
+        searchcommand += " \\( " + exclusions + " \\) -prune -o";
     }
 
     // Ignore case
@@ -936,18 +948,6 @@ long SearchWindow::onCmdStart(FXObject*, FXSelector, void*)
     if (grpbtn->getCheck())
     {
         searchcommand += " -group " + grp->getText();
-    }
-
-    // Non recursive
-    if (norecbtn->getCheck())
-    {
-        searchcommand += " -maxdepth 1 ";
-    }
-
-    // Search other file systems
-    if (!nofsbtn->getCheck())
-    {
-        searchcommand += " -mount ";
     }
 
     // File type
@@ -1018,19 +1018,11 @@ long SearchWindow::onCmdStart(FXObject*, FXSelector, void*)
     // Don't use standard cursor wait function
     xf_setwaitcursor(getApp(), BEGIN_CURSOR);
 
-    // Search message
-    searchresults->setText(FXString(">>>> ") + _("Search started - Please wait...") + FXString(" <<<<"));
-
-    // Running flag and rotating cursor
     running = true;
-    rotcur = "-";
-
-    // Execute command
     count = 0;
+    updateMatchCount(_("Searching…"));
     strprev = "";
     warnwindow->setText("");
-
-    getApp()->addTimeout(this, SearchWindow::ID_ROTATING_CURSOR, ROTATING_CURSOR_REFRESH_DELAY);
 
     execCmd(searchcommand.text());
 
@@ -1116,6 +1108,7 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
         nread = read(out[0], buf, 4095);
         if (nread > 0)
         {
+            const FXuint previousCount = count;
             buf[nread] = '\0';
 
             // Caution : string strprev is initialized in onCmdStart()
@@ -1140,7 +1133,7 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
 
                 // Append item to the file panel
                 // Only process valid file paths and paths different from the search directory
-                if ((pathname != searchcommand) && (pathname != wheredir->getText()))
+                if ((pathname != searchcommand) && (pathname != searchRoot))
                 {
                     if (pathname.find(PATHSEPSTRING) == 0)
                     {
@@ -1174,6 +1167,10 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
                     }
                 }
             }
+            if (count != previousCount)
+            {
+                updateMatchCount(_("Searching…"));
+            }
         }
         // Nothing to read
         else if (nread == 0)
@@ -1181,7 +1178,7 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
             waitpid(pid, &status, 0);
             application->removeInput(out[0], INPUT_READ);
 
-            searchresults->setText(FXString(">>>> ") + _("Search results") + FXString(" <<<<"));
+            updateMatchCount(_("Search completed"));
 
             running = false;
 
@@ -1193,7 +1190,7 @@ long SearchWindow::onReadData(FXObject*, FXSelector, void*)
             getApp()->repaint();
 
             // Force file list refresh
-            searchpanel->setSearchPath(wheredir->getText());  // To autosize, if enabled
+            searchpanel->setSearchPath(searchRoot);  // To autosize, if enabled
             searchpanel->setAllowRefresh(true);
             searchpanel->onCmdRefresh(0, 0, 0);
 
@@ -1223,7 +1220,7 @@ long SearchWindow::onCmdStop(FXObject*, FXSelector, void*)
     {
         xf_setwaitcursor(getApp(), END_CURSOR);
         running = false;
-        searchresults->setText(FXString(">>>> ") + _("Search stopped...") + FXString(" <<<<"));
+        updateMatchCount(_("Search stopped"));
 
         if (pid != -1)
         {
@@ -1231,9 +1228,6 @@ long SearchWindow::onCmdStop(FXObject*, FXSelector, void*)
         }
         application->removeInput(out[0], INPUT_READ);
         searchpanel->setAllowRefresh(true);
-
-
-        getApp()->removeTimeout(this, SearchWindow::ID_ROTATING_CURSOR);
     }
 
     return 1;
@@ -1257,7 +1251,6 @@ long SearchWindow::onUpdStop(FXObject*, FXSelector, void*)
         dirbutton->disable();
         greptext->disable();
         grepigncase->disable();
-        moreoptions->disable();
         resetoptions->disable();
         minsize->disable();
         maxsize->disable();
@@ -1290,7 +1283,6 @@ long SearchWindow::onUpdStop(FXObject*, FXSelector, void*)
         dirbutton->enable();
         greptext->enable();
         grepigncase->enable();
-        moreoptions->enable();
         resetoptions->enable();
         minsize->enable();
         maxsize->enable();
@@ -1324,8 +1316,6 @@ long SearchWindow::onUpdStart(FXObject*, FXSelector, void*)
     else
     {
         startbutton->enable();
-
-        getApp()->removeTimeout(this, SearchWindow::ID_ROTATING_CURSOR);
     }
 
     return 1;
@@ -1438,8 +1428,82 @@ long SearchWindow::onCmdBrowsePath(FXObject* sender, FXSelector sel, void* ptr)
     if (browse.execute())
     {
         FXString path = browse.getFilename();
-        wheredir->setText(path);
+        setSearchPath(path);
     }
+    return 1;
+}
+
+
+void SearchWindow::setSearchPath(const FXString& dir)
+{
+    wheredir->setText(dir);
+    onSearchPathChanged(NULL, 0, NULL);
+}
+
+
+long SearchWindow::onSearchPathChanged(FXObject*, FXSelector, void*)
+{
+    const FXString root = absoluteSearchPath(wheredir->getText());
+    for (FXint i = 0; i < excludedFolders->getNumItems(); ++i)
+    {
+        const FXString& path = excludedPaths[i];
+        excludedFolders->setItemText(i, isSearchSubfolder(root, path) ? FXPath::relative(root, path) : path);
+    }
+    return 1;
+}
+
+
+long SearchWindow::onCmdAddExcludedFolder(FXObject*, FXSelector, void*)
+{
+    if (running)
+    {
+        return 1;
+    }
+
+    const FXString root = absoluteSearchPath(wheredir->getText());
+    FileDialog browse(this, _("Select folder to exclude"), 0, 0, 0, 650, 480);
+    browse.setSelectMode(SELECT_FILE_DIRECTORY);
+    browse.setDirectory(root);
+    if (browse.execute())
+    {
+        const FXString path = absoluteSearchPath(browse.getFilename());
+        if (!isSearchSubfolder(root, path))
+        {
+            MessageBox::warning(this, BOX_OK, _("Excluded folders"), _("Select a subfolder of the search folder."));
+            return 1;
+        }
+
+        const auto existing = std::find(excludedPaths.begin(), excludedPaths.end(), path);
+        FXint item = existing - excludedPaths.begin();
+        if (existing == excludedPaths.end())
+        {
+            excludedPaths.push_back(path);
+            item = excludedFolders->appendItem(FXPath::relative(root, path));
+        }
+        excludedFolders->setCurrentItem(item);
+        excludedFolders->makeItemVisible(item);
+    }
+    return 1;
+}
+
+
+long SearchWindow::onCmdRemoveExcludedFolder(FXObject*, FXSelector, void*)
+{
+    const FXint item = excludedFolders->getCurrentItem();
+    if (!running && item >= 0)
+    {
+        excludedPaths.erase(excludedPaths.begin() + item);
+        excludedFolders->removeItem(item);
+    }
+    return 1;
+}
+
+
+long SearchWindow::onUpdExcludedFolderButton(FXObject* sender, FXSelector sel, void*)
+{
+    const bool enabled = !running &&
+                         (FXSELID(sel) == ID_ADD_EXCLUDED_FOLDER || excludedFolders->getCurrentItem() >= 0);
+    sender->handle(this, FXSEL(SEL_COMMAND, enabled ? ID_ENABLE : ID_DISABLE), NULL);
     return 1;
 }
 
@@ -1516,42 +1580,15 @@ long SearchWindow::onCmdResetOptions(FXObject* sender, FXSelector sel, void*)
     grp->setText(gid);
     norecbtn->setCheck(false);
     nofsbtn->setCheck(false);
+    excludedFolders->clearItems();
+    excludedPaths.clear();
 
     return 1;
 }
 
-
-// Refresh rotating cursor
-long SearchWindow::onRotatingCursorRefresh(FXObject*, FXSelector, void*)
+void SearchWindow::updateMatchCount(const char* status)
 {
-    FXString msg = _("Search started - Please wait...");
-    FXString gt = ">>>> ";
-    FXString lt = " <<<<";
-
-
-    // Show a rotating cursor
-    if (rotcur == "—") // Em dash
-    {
-        searchresults->setText(gt + msg + FXString(" \\") + lt);
-        rotcur = "\\";
-    }
-    else if (rotcur == "\\")
-    {
-        searchresults->setText(gt + msg + FXString(" |") + lt);
-        rotcur = "|";
-    }
-    else if (rotcur == "|")
-    {
-        searchresults->setText(gt + msg + FXString(" /") + lt);
-        rotcur = "/";
-    }
-    else
-    {
-        searchresults->setText(gt + msg + FXString(" —") + lt);
-        rotcur = "—"; // Em dash
-    }
-
-    getApp()->addTimeout(this, SearchWindow::ID_ROTATING_CURSOR, ROTATING_CURSOR_REFRESH_DELAY);
-
-    return 1;
+    FXString text;
+    text.format(_("%s — Matches found: %u"), status, count);
+    searchresults->setText(text);
 }

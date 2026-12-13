@@ -15,8 +15,10 @@ enum
 #endif
 
 
+#define COPYRIGHT_EMAIL "roland65@free.fr"
+
 #ifndef COPYRIGHT
-#define COPYRIGHT    "Copyright (C) 2002-2026 Roland Baudin (roland65@free.fr)"
+#define COPYRIGHT    "Copyright (C) 2002-2026 Roland Baudin (" COPYRIGHT_EMAIL ")"
 #endif
 
 // Default normal font

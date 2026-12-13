@@ -360,7 +360,7 @@
  have selected a Unicode font that supports your character set. To select a suitable font, use the\n \
  Edit / Preferences / Font menu item.\n \
 \n \
- Multilingual Unicode TrueType fonts can be found at this address: http:    //www.slovo.info/unifonts.htm\n \
+ Multilingual Unicode TrueType fonts can be found at this address: http://www.slovo.info/unifonts.htm\n \
 \n \
 \n \
 \n \

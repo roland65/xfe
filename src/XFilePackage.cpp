@@ -175,7 +175,7 @@ FXIMPLEMENT(XFilePackage, FXMainWindow, XFilePackageMap, ARRAYNUMBER(XFilePackag
 // Construct
 XFilePackage::XFilePackage(FXApp* a) : FXMainWindow(a, "Xfp", NULL, NULL,
                                                     DECOR_TITLE | DECOR_MINIMIZE | DECOR_MAXIMIZE | DECOR_CLOSE |
-                                                    DECOR_BORDER | DECOR_STRETCHABLE)
+                                                    DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MENU)
 {
     FXString key;
     FXHotKey hotkey;
@@ -334,11 +334,7 @@ long XFilePackage::onCmdAbout(FXObject*, FXSelector, void*)
     FXString msg;
 
     msg.format(_("X File Package Version %s is a simple rpm or deb package manager.\n\n"), VERSION);
-    msg += COPYRIGHT;
-    MessageBox about(this, _("About X File Package"), msg.text(), xfpicon, BOX_OK | DECOR_TITLE | DECOR_BORDER,
-                     JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X |
-                     LAYOUT_FILL_Y);
-    about.execute(PLACEMENT_OWNER);
+    MessageBox::about(this, _("About X File Package"), msg.trimEnd(), xfpicon);
     return 1;
 }
 

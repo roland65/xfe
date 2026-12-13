@@ -7,6 +7,7 @@
 #include <fx.h>
 #include <fxkeys.h>
 #include <FXPNGIcon.h>
+#include <gio/gio.h>
 
 #include "icons.h"
 #include "xfedefs.h"
@@ -14,6 +15,99 @@
 #include "startupnotification.h"
 #include "XFileExplorer.h"
 #include "MessageBox.h"
+
+
+void MessageBox::openLink(FXWindow* owner, const FXString& url)
+{
+    GError* error = NULL;
+    if (!g_app_info_launch_default_for_uri(url.text(), NULL, &error))
+    {
+        MessageBox::warning(owner, BOX_OK, _("Open Link"), _("Unable to open %s.\n\n%s"),
+                            url.text(), error->message);
+        g_error_free(error);
+    }
+}
+
+
+class DesktopLinkButton : public FXButton
+{
+public:
+    DesktopLinkButton(FXComposite* parent, const FXString& label, const FXString& uri, FXuint layout) :
+        FXButton(parent, label, NULL, this, ID_LINK, BUTTON_TOOLBAR | layout), uri(uri)
+    {
+        setTextColor(getApp()->getSelbackColor());
+        setDefaultCursor(getApp()->getDefaultCursor(DEF_HAND_CURSOR));
+    }
+
+    long handle(FXObject* sender, FXSelector selector, void* data) override
+    {
+        if (selector == FXSEL(SEL_COMMAND, ID_LINK))
+        {
+            MessageBox::openLink(getShell(), uri);
+            return 1;
+        }
+        const long result = FXButton::handle(sender, selector, data);
+        if (FXSELTYPE(selector) == SEL_PAINT)
+        {
+            FXDCWindow dc(this, static_cast<FXEvent*>(data));
+            const FXint textWidth = labelWidth(label);
+            FXint x, y, iconX, iconY;
+            just_x(x, iconX, textWidth, 0);
+            just_y(y, iconY, labelHeight(label), 0);
+            dc.setForeground(getTextColor());
+            dc.fillRectangle(x, y + getFont()->getFontAscent() + 1, textWidth, 1);
+        }
+        return result;
+    }
+
+private:
+    enum { ID_LINK = FXButton::ID_LAST };
+    FXString uri;
+};
+
+
+void MessageBox::about(FXWindow* owner, const FXString& title, const FXString& description, FXIcon* icon,
+                       const FXString& credits, bool projectLinks)
+{
+    DialogBox dialog(owner, title, DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MAXIMIZE | DECOR_CLOSE);
+    auto* info = new FXHorizontalFrame(&dialog, LAYOUT_FILL_X | LAYOUT_FILL_Y);
+    new FXLabel(info, FXString::null, icon, LAYOUT_CENTER_Y);
+    auto* details = new FXVerticalFrame(info, LAYOUT_FILL_X | LAYOUT_FILL_Y);
+    new FXLabel(details, description, NULL, JUSTIFY_CENTER_X | LAYOUT_FILL_X);
+    if (projectLinks)
+    {
+        new DesktopLinkButton(details, "http://roland65.free.fr/xfe", "http://roland65.free.fr/xfe", LAYOUT_CENTER_X);
+        new DesktopLinkButton(details, "http://sourceforge.net/projects/xfe",
+                              "http://sourceforge.net/projects/xfe", LAYOUT_CENTER_X);
+    }
+
+    const FXString copyright = COPYRIGHT;
+    const FXint address = copyright.find(COPYRIGHT_EMAIL);
+    if (address >= 0)
+    {
+        auto* line = new FXHorizontalFrame(details, LAYOUT_CENTER_X, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        new FXLabel(line, copyright.left(address), NULL, LAYOUT_CENTER_Y, 0, 0, 0, 0, 0, 0, 0, 0);
+        auto* mail = new DesktopLinkButton(line, COPYRIGHT_EMAIL, "mailto:" COPYRIGHT_EMAIL, LAYOUT_CENTER_Y);
+        mail->setPadLeft(0);
+        mail->setPadRight(0);
+        new FXLabel(line, copyright.mid(address + sizeof(COPYRIGHT_EMAIL) - 1, copyright.length()), NULL,
+                    LAYOUT_CENTER_Y, 0, 0, 0, 0, 0, 0, 0, 0);
+    }
+    else
+    {
+        new FXLabel(details, copyright, NULL, JUSTIFY_CENTER_X | LAYOUT_FILL_X);
+    }
+    if (!credits.empty())
+    {
+        new FXLabel(details, credits, NULL, JUSTIFY_CENTER_X | LAYOUT_FILL_X);
+    }
+    auto* buttons = new FXHorizontalFrame(&dialog, LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X);
+    auto* ok = new FXButton(buttons, _("&OK"), NULL, &dialog, DialogBox::ID_ACCEPT,
+                            BUTTON_INITIAL | BUTTON_DEFAULT | FRAME_GROOVE | LAYOUT_CENTER_X,
+                            0, 0, 0, 0, 30, 30, 2, 2);
+    ok->setFocus();
+    dialog.execute(PLACEMENT_OWNER);
+}
 
 
 // Main window

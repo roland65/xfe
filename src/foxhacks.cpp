@@ -727,8 +727,9 @@ FXStatusLine::FXStatusLine(FXComposite* p, FXObject* tgt, FXSelector sel) :
 // File Open Dialog
 FXReplaceDialog::FXReplaceDialog(FXWindow* owner, const FXString& caption, FXIcon* ic, FXuint opts, int x, int y, int w,
                                  int h) :
-    FXDialogBox(owner, caption, opts | DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE, x, y, w, h, 10, 10, 10, 10, 10,
-                10)
+    FXDialogBox(owner, caption, opts | DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE |
+                DECOR_MENU | DECOR_MINIMIZE | DECOR_MAXIMIZE,
+                x, y, w, h, 10, 10, 10, 10, 10, 10)
 {
     FXHorizontalFrame* buttons = new FXHorizontalFrame(this,
                                                        LAYOUT_SIDE_BOTTOM | LAYOUT_FILL_X | PACK_UNIFORM_WIDTH |
@@ -1546,6 +1547,15 @@ static FXuint keysym(FXRawEvent& event)
 // This hack for XWayland fixes popup not closing when clicking outside
 // The bug is not fixed yet in FOX 1.6.50
 
+static void repaintHoverControl(FXWindow* window)
+{
+    if (dynamic_cast<FXScrollBar*>(window) || dynamic_cast<FXOptionMenu*>(window))
+    {
+        window->update();
+    }
+}
+
+
 // Dispatch event to widget
 bool FXApp::dispatchEvent(FXRawEvent& ev)
 {
@@ -1868,6 +1878,10 @@ bool FXApp::dispatchEvent(FXRawEvent& ev)
             // Mouse Wheel
             if ((ev.xbutton.button == Button4) || (ev.xbutton.button == Button5))
             {
+                if (ev.xbutton.type == ButtonRelease)
+                {
+                    return true;
+                }
                 event.type = SEL_MOUSEWHEEL;
                 event.code = ((ev.xbutton.button == Button4) ? 120 : -120) * ev.xbutton.subwindow;
 
@@ -1879,6 +1893,17 @@ bool FXApp::dispatchEvent(FXRawEvent& ev)
                     {
                         refresh();
                     }
+                    return true;
+                }
+
+                // Give a window-wide Ctrl+wheel shortcut priority over its child scrollbars.
+                FXWindow* shell = window->getShell();
+                if ((event.state & CONTROLMASK) && shell != window &&
+                    (!invocation || invocation->modality == MODAL_FOR_NONE ||
+                     (invocation->window && invocation->window->isOwnerOf(window)) || shell->doesSaveUnder()) &&
+                    shell->handle(this, FXSEL(SEL_MOUSEWHEEL, 0), &event))
+                {
+                    refresh();
                     return true;
                 }
 
@@ -2004,6 +2029,8 @@ bool FXApp::dispatchEvent(FXRawEvent& ev)
                     event.root_x = ev.xcrossing.x_root;
                     event.root_y = ev.xcrossing.y_root;
                     event.code = ev.xcrossing.mode;
+                    repaintHoverControl(cursorWindow);
+                    repaintHoverControl(window);
                     leaveWindow(cursorWindow, ancestor);
                     enterWindow(window, ancestor);
                 }
@@ -2022,6 +2049,7 @@ bool FXApp::dispatchEvent(FXRawEvent& ev)
                     event.root_y = ev.xcrossing.y_root;
                     event.code = ev.xcrossing.mode;
                     FXASSERT(cursorWindow == window);
+                    repaintHoverControl(window);
                     leaveWindow(window, window->getParent());
                 }
             }
@@ -2976,12 +3004,17 @@ bool FXApp::getNextEvent(FXRawEvent& ev, bool blocking)
         {
             XPeekEvent((Display*)display, &e);
             if ((e.xany.type != ButtonPress && e.xany.type != ButtonRelease) || (ev.xany.window != e.xany.window) ||
-                (ev.xbutton.button != e.xbutton.button))
+                (ev.xbutton.button != e.xbutton.button) ||
+                ((ev.xbutton.state ^ e.xbutton.state) & ~(Button4Mask | Button5Mask)))
             {
                 break;
             }
             ticks += (e.xany.type == ButtonPress);
-            XNextEvent((Display*)display, &ev);
+            XNextEvent((Display*)display, &e);
+            if (e.xany.type == ButtonPress)
+            {
+                ev = e;
+            }
         }
         ev.xbutton.subwindow = (Window)ticks;   // Stick it here for later
     }

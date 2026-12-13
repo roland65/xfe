@@ -27,10 +27,17 @@ FXDEFMAP(DialogBox) DialogBoxMap[] =
 FXIMPLEMENT(DialogBox, FXTopWindow, DialogBoxMap, ARRAYNUMBER(DialogBoxMap))
 
 
+// Request the standard title-bar controls on Windows X servers.
+static FXuint dialogDecorations(FXuint opts)
+{
+    return opts & DECOR_TITLE ? opts | DECOR_MENU | DECOR_MINIMIZE | DECOR_MAXIMIZE : opts;
+}
+
+
 // Contruct dialog which will stay on top of owner
 DialogBox::DialogBox(FXWindow* win, const FXString& name, FXuint opts, int x, int y, int w, int h,
                      int pl, int pr, int pt, int pb, int hs, int vs) :
-    FXTopWindow(win, name, NULL, NULL, opts, x, y, w, h, pl, pr, pt, pb, hs, vs)
+    FXTopWindow(win, name, NULL, NULL, dialogDecorations(opts), x, y, w, h, pl, pr, pt, pb, hs, vs)
 {
     _option = 0;
 }
@@ -39,7 +46,7 @@ DialogBox::DialogBox(FXWindow* win, const FXString& name, FXuint opts, int x, in
 // Contruct free floating dialog
 DialogBox::DialogBox(FXApp* a, const FXString& name, FXuint opts, int x, int y, int w, int h,
                      int pl, int pr, int pt, int pb, int hs, int vs) :
-    FXTopWindow(a, name, NULL, NULL, opts, x, y, w, h, pl, pr, pt, pb, hs, vs)
+    FXTopWindow(a, name, NULL, NULL, dialogDecorations(opts), x, y, w, h, pl, pr, pt, pb, hs, vs)
 {
     _option = 0;
 }

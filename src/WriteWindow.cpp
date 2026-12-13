@@ -819,7 +819,7 @@ FXIMPLEMENT(WriteWindow, FXMainWindow, WriteWindowMap, ARRAYNUMBER(WriteWindowMa
 // Construct the editor window
 WriteWindow::WriteWindow(XFileWrite* a, const FXString& file, const FXbool _readonly) :
     FXMainWindow(a, "XFileWrite", NULL, NULL, DECOR_TITLE | DECOR_MINIMIZE |
-                 DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE), mrufiles(a)
+                 DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MENU), mrufiles(a)
 {
     FXHotKey hotkey;
     FXString key;
@@ -1964,11 +1964,7 @@ long WriteWindow::onCmdAbout(FXObject*, FXSelector, void*)
     FXString msg;
 
     msg.format(_("X File Write Version %s is a simple text editor.\n\n"), VERSION);
-    msg += COPYRIGHT;
-    MessageBox about(this, _("About X File Write"), msg.text(), xfwicon, BOX_OK | DECOR_TITLE | DECOR_BORDER,
-                     JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X |
-                     LAYOUT_FILL_Y);
-    about.execute(PLACEMENT_OWNER);
+    MessageBox::about(this, _("About X File Write"), msg.trimEnd(), xfwicon);
     return 1;
 }
 
@@ -2866,7 +2862,7 @@ long WriteWindow::onCmdSearch(FXObject*, FXSelector, void*)
 
     if (searchdialog == NULL)
     {
-        searchdialog = new FXSearchDialog(this, _("Search"), bigsearchicon, options | DECOR_CLOSE);
+        searchdialog = new FXSearchDialog(this, _("Search"), bigsearchicon, options | DECOR_CLOSE | DECOR_MENU);
     }
     searchdialog->setSearchMode(SEARCH_IGNORECASE);
 

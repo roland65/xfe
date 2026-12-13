@@ -1884,7 +1884,8 @@ FXIMPLEMENT(ColorDialog, FXDialogBox, ColorDialogMap, ARRAYNUMBER(ColorDialogMap
 
 // Color dialog
 ColorDialog::ColorDialog(FXWindow* owner, const FXString& name, FXuint opts, FXint x, FXint y, FXint w, FXint h) :
-    FXDialogBox(owner, name, opts | DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_CLOSE,
+    FXDialogBox(owner, name, opts | DECOR_TITLE | DECOR_BORDER | DECOR_STRETCHABLE |
+                DECOR_CLOSE | DECOR_MENU | DECOR_MINIMIZE | DECOR_MAXIMIZE,
                 x, y, w, h, 0, 0, 0, 0, 4, 4)
 {
     colorbox = new ColorSelector(this, this, ID_COLORSELECTOR, LAYOUT_FILL_X | LAYOUT_FILL_Y);

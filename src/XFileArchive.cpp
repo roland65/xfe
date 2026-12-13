@@ -193,7 +193,7 @@ FXIMPLEMENT(XFileArchive, FXMainWindow, XFileArchiveMap, ARRAYNUMBER(XFileArchiv
 
 // Construct
 XFileArchive::XFileArchive(FXApp* a) : FXMainWindow(a, "Xfa", NULL, NULL, DECOR_TITLE | DECOR_MINIMIZE |
-                                                    DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE)
+                                                    DECOR_MAXIMIZE | DECOR_CLOSE | DECOR_BORDER | DECOR_STRETCHABLE | DECOR_MENU)
 {
     FXString key;
     FXHotKey hotkey;
@@ -380,11 +380,7 @@ long XFileArchive::onCmdAbout(FXObject*, FXSelector, void*)
     FXString msg;
 
     msg.format(_("X File Archive Version %s is a simple archive viewer and extractor.\n\n"), VERSION);
-    msg += COPYRIGHT;
-    MessageBox about(this, _("About X File Archive"), msg.text(), xfaicon, BOX_OK | DECOR_TITLE | DECOR_BORDER,
-                     JUSTIFY_CENTER_X | ICON_BEFORE_TEXT | LAYOUT_CENTER_Y | LAYOUT_LEFT | LAYOUT_FILL_X |
-                     LAYOUT_FILL_Y);
-    about.execute(PLACEMENT_OWNER);
+    MessageBox::about(this, _("About X File Archive"), msg.trimEnd(), xfaicon);
     return 1;
 }
 

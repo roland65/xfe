@@ -63,7 +63,8 @@ public:
 
     long onKeyPress(FXObject* sender, FXSelector sel, void* ptr)
     {
-        if (((FXEvent*)ptr)->code == KEY_Escape)
+        const FXuint key = static_cast<const FXEvent*>(ptr)->code;
+        if (key == KEY_Escape || key == KEY_Up || key == KEY_Down || key == KEY_KP_Up || key == KEY_KP_Down)
         {
             hide();
             getParent()->setFocus();

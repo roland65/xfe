@@ -25,6 +25,7 @@ xfe_SOURCES = ../st/x.c \
 			  FileList.cpp \
 			  FilePanel.cpp \
 			  FontDialog.cpp \
+			  HelpWindow.cpp \
 			  HistInputDialog.cpp \
 			  IconList.cpp \
 			  InputDialog.cpp \
@@ -261,6 +262,7 @@ EXTRA_DIST =  ../libsn/sn-common.h	\
 			  FileList.h \
 			  FilePanel.h \
 			  FontDialog.h \
+			  HelpWindow.h \
 			  HistInputDialog.h \
 			  IconList.h \
 			  InputDialog.h \

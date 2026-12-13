@@ -191,15 +191,15 @@ am__xfe_SOURCES_DIST = ../st/x.c ../st/st.c icons.cpp \
 	ComboBox.cpp CommandWindow.cpp ConnectDialog.cpp DialogBox.cpp \
 	DirHistBox.cpp DirList.cpp DirPanel.cpp ExecuteBox.cpp \
 	File.cpp FileDialog.cpp FileDict.cpp FileList.cpp \
-	FilePanel.cpp FontDialog.cpp HistInputDialog.cpp IconList.cpp \
-	InputDialog.cpp KeyBindings.cpp KeyBindingsDialog.cpp \
-	MessageBox.cpp OverwriteBox.cpp PathLinker.cpp Places.cpp \
-	Preferences.cpp Properties.cpp RenameDialog.cpp \
-	SearchPanel.cpp SearchWindow.cpp StringList.cpp TabButtons.cpp \
-	TextLabel.cpp TextWindow.cpp XFileExplorer.cpp main.cpp \
-	../libsn/sn-common.c ../libsn/sn-launchee.c \
-	../libsn/sn-launcher.c ../libsn/sn-list.c \
-	../libsn/sn-monitor.c ../libsn/sn-util.c \
+	FilePanel.cpp FontDialog.cpp HelpWindow.cpp \
+	HistInputDialog.cpp IconList.cpp InputDialog.cpp \
+	KeyBindings.cpp KeyBindingsDialog.cpp MessageBox.cpp \
+	OverwriteBox.cpp PathLinker.cpp Places.cpp Preferences.cpp \
+	Properties.cpp RenameDialog.cpp SearchPanel.cpp \
+	SearchWindow.cpp StringList.cpp TabButtons.cpp TextLabel.cpp \
+	TextWindow.cpp XFileExplorer.cpp main.cpp ../libsn/sn-common.c \
+	../libsn/sn-launchee.c ../libsn/sn-launcher.c \
+	../libsn/sn-list.c ../libsn/sn-monitor.c ../libsn/sn-util.c \
 	../libsn/sn-xmessages.c ../libsn/sn-xutils.c
 am_xfe_OBJECTS = ../st/x.$(OBJEXT) ../st/st.$(OBJEXT) icons.$(OBJEXT) \
 	startupnotification.$(OBJEXT) xfeutils.$(OBJEXT) \
@@ -210,8 +210,9 @@ am_xfe_OBJECTS = ../st/x.$(OBJEXT) ../st/st.$(OBJEXT) icons.$(OBJEXT) \
 	DirHistBox.$(OBJEXT) DirList.$(OBJEXT) DirPanel.$(OBJEXT) \
 	ExecuteBox.$(OBJEXT) File.$(OBJEXT) FileDialog.$(OBJEXT) \
 	FileDict.$(OBJEXT) FileList.$(OBJEXT) FilePanel.$(OBJEXT) \
-	FontDialog.$(OBJEXT) HistInputDialog.$(OBJEXT) \
-	IconList.$(OBJEXT) InputDialog.$(OBJEXT) KeyBindings.$(OBJEXT) \
+	FontDialog.$(OBJEXT) HelpWindow.$(OBJEXT) \
+	HistInputDialog.$(OBJEXT) IconList.$(OBJEXT) \
+	InputDialog.$(OBJEXT) KeyBindings.$(OBJEXT) \
 	KeyBindingsDialog.$(OBJEXT) MessageBox.$(OBJEXT) \
 	OverwriteBox.$(OBJEXT) PathLinker.$(OBJEXT) Places.$(OBJEXT) \
 	Preferences.$(OBJEXT) Properties.$(OBJEXT) \
@@ -320,21 +321,21 @@ am__depfiles_remade = ../libsn/$(DEPDIR)/sn-common.Po \
 	./$(DEPDIR)/ExecuteBox.Po ./$(DEPDIR)/File.Po \
 	./$(DEPDIR)/FileDialog.Po ./$(DEPDIR)/FileDict.Po \
 	./$(DEPDIR)/FileList.Po ./$(DEPDIR)/FilePanel.Po \
-	./$(DEPDIR)/FontDialog.Po ./$(DEPDIR)/HistInputDialog.Po \
-	./$(DEPDIR)/IconList.Po ./$(DEPDIR)/InputDialog.Po \
-	./$(DEPDIR)/KeyBindings.Po ./$(DEPDIR)/KeyBindingsDialog.Po \
-	./$(DEPDIR)/MessageBox.Po ./$(DEPDIR)/OverwriteBox.Po \
-	./$(DEPDIR)/PathLinker.Po ./$(DEPDIR)/Places.Po \
-	./$(DEPDIR)/Preferences.Po ./$(DEPDIR)/Properties.Po \
-	./$(DEPDIR)/RenameDialog.Po ./$(DEPDIR)/SearchPanel.Po \
-	./$(DEPDIR)/SearchWindow.Po ./$(DEPDIR)/StringList.Po \
-	./$(DEPDIR)/TabButtons.Po ./$(DEPDIR)/TextLabel.Po \
-	./$(DEPDIR)/TextWindow.Po ./$(DEPDIR)/WriteWindow.Po \
-	./$(DEPDIR)/XFileArchive.Po ./$(DEPDIR)/XFileExplorer.Po \
-	./$(DEPDIR)/XFileImage.Po ./$(DEPDIR)/XFilePackage.Po \
-	./$(DEPDIR)/XFileWrite.Po ./$(DEPDIR)/icons.Po \
-	./$(DEPDIR)/main.Po ./$(DEPDIR)/startupnotification.Po \
-	./$(DEPDIR)/xfeutils.Po
+	./$(DEPDIR)/FontDialog.Po ./$(DEPDIR)/HelpWindow.Po \
+	./$(DEPDIR)/HistInputDialog.Po ./$(DEPDIR)/IconList.Po \
+	./$(DEPDIR)/InputDialog.Po ./$(DEPDIR)/KeyBindings.Po \
+	./$(DEPDIR)/KeyBindingsDialog.Po ./$(DEPDIR)/MessageBox.Po \
+	./$(DEPDIR)/OverwriteBox.Po ./$(DEPDIR)/PathLinker.Po \
+	./$(DEPDIR)/Places.Po ./$(DEPDIR)/Preferences.Po \
+	./$(DEPDIR)/Properties.Po ./$(DEPDIR)/RenameDialog.Po \
+	./$(DEPDIR)/SearchPanel.Po ./$(DEPDIR)/SearchWindow.Po \
+	./$(DEPDIR)/StringList.Po ./$(DEPDIR)/TabButtons.Po \
+	./$(DEPDIR)/TextLabel.Po ./$(DEPDIR)/TextWindow.Po \
+	./$(DEPDIR)/WriteWindow.Po ./$(DEPDIR)/XFileArchive.Po \
+	./$(DEPDIR)/XFileExplorer.Po ./$(DEPDIR)/XFileImage.Po \
+	./$(DEPDIR)/XFilePackage.Po ./$(DEPDIR)/XFileWrite.Po \
+	./$(DEPDIR)/icons.Po ./$(DEPDIR)/main.Po \
+	./$(DEPDIR)/startupnotification.Po ./$(DEPDIR)/xfeutils.Po
 am__mv = mv -f
 COMPILE = $(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) \
 	$(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS)
@@ -549,13 +550,13 @@ xfe_SOURCES = ../st/x.c ../st/st.c icons.cpp startupnotification.cpp \
 	CommandWindow.cpp ConnectDialog.cpp DialogBox.cpp \
 	DirHistBox.cpp DirList.cpp DirPanel.cpp ExecuteBox.cpp \
 	File.cpp FileDialog.cpp FileDict.cpp FileList.cpp \
-	FilePanel.cpp FontDialog.cpp HistInputDialog.cpp IconList.cpp \
-	InputDialog.cpp KeyBindings.cpp KeyBindingsDialog.cpp \
-	MessageBox.cpp OverwriteBox.cpp PathLinker.cpp Places.cpp \
-	Preferences.cpp Properties.cpp RenameDialog.cpp \
-	SearchPanel.cpp SearchWindow.cpp StringList.cpp TabButtons.cpp \
-	TextLabel.cpp TextWindow.cpp XFileExplorer.cpp main.cpp \
-	$(am__append_1)
+	FilePanel.cpp FontDialog.cpp HelpWindow.cpp \
+	HistInputDialog.cpp IconList.cpp InputDialog.cpp \
+	KeyBindings.cpp KeyBindingsDialog.cpp MessageBox.cpp \
+	OverwriteBox.cpp PathLinker.cpp Places.cpp Preferences.cpp \
+	Properties.cpp RenameDialog.cpp SearchPanel.cpp \
+	SearchWindow.cpp StringList.cpp TabButtons.cpp TextLabel.cpp \
+	TextWindow.cpp XFileExplorer.cpp main.cpp $(am__append_1)
 xfe_LDADD = @LIBINTL@ -lutil
 xfa_SOURCES = ../st/x.c ../st/st.c icons.cpp startupnotification.cpp \
 	xfeutils.cpp ComboBox.cpp CommandWindow.cpp DialogBox.cpp \
@@ -629,6 +630,7 @@ EXTRA_DIST = ../libsn/sn-common.h	\
 			  FileList.h \
 			  FilePanel.h \
 			  FontDialog.h \
+			  HelpWindow.h \
 			  HistInputDialog.h \
 			  IconList.h \
 			  InputDialog.h \
@@ -818,6 +820,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/FileList.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/FilePanel.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/FontDialog.Po@am__quote@ # am--include-marker
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/HelpWindow.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/HistInputDialog.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/IconList.Po@am__quote@ # am--include-marker
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/InputDialog.Po@am__quote@ # am--include-marker
@@ -1044,6 +1047,7 @@ distclean: distclean-am
 	-rm -f ./$(DEPDIR)/FileList.Po
 	-rm -f ./$(DEPDIR)/FilePanel.Po
 	-rm -f ./$(DEPDIR)/FontDialog.Po
+	-rm -f ./$(DEPDIR)/HelpWindow.Po
 	-rm -f ./$(DEPDIR)/HistInputDialog.Po
 	-rm -f ./$(DEPDIR)/IconList.Po
 	-rm -f ./$(DEPDIR)/InputDialog.Po
@@ -1145,6 +1149,7 @@ maintainer-clean: maintainer-clean-am
 	-rm -f ./$(DEPDIR)/FileList.Po
 	-rm -f ./$(DEPDIR)/FilePanel.Po
 	-rm -f ./$(DEPDIR)/FontDialog.Po
+	-rm -f ./$(DEPDIR)/HelpWindow.Po
 	-rm -f ./$(DEPDIR)/HistInputDialog.Po
 	-rm -f ./$(DEPDIR)/IconList.Po
 	-rm -f ./$(DEPDIR)/InputDialog.Po
