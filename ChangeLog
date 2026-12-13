@@ -1,4 +1,11 @@
 Version 2.3.0
+- add zoom in/out in Xfe help window (with Ctrl+, Ctrl- and Ctrl-Wheel keyboard shortcuts)
+- fix missing WM decorations when running Xfe and friends from a MobaXterm session in Windows
+- add an Exclude folders filter to the search dialog
+- redesign the search window with a side bar to regain some space in small screens
+- add clicking links to Help window and About dialog
+- fix Up and Down navigation blocked in file panels when cursor is within the inline rename editor
+- hovering on buttons now increases their brightness
 - add zoom in/out in Xfw text window (with Ctrl+, Ctrl- and Ctrl-Wheel keyboard shortcuts)
 - add zoom in/out in all application file lists (with Ctrl+, Ctrl- and Ctrl-Wheel keyboard shortcuts)
 - fix file panel deletion regression where the preceding file losed the focus
