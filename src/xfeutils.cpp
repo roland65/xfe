@@ -1398,45 +1398,24 @@ FXString xf_execpath(char* path)
         buffer.resize(buffer.size() * 2);
     }
 #else
-    char abs_exe_path[MAXPATHLEN] = "";
-    int ret;
-    char path_save[MAXPATHLEN];
-    char *p1, *p2;
-
-    if(!(p1 = strrchr(path, '/')))
+    // There is no /proc/self/exe here, so rebuild the executable's absolute
+    // path from argv[0]. Callers use FXPath::directory() on the result to find
+    // ../share/xfe, so it must name the executable itself, not its directory.
     {
-        p2 = getcwd(abs_exe_path, sizeof(abs_exe_path));
+        FXString exe = path;
+        if (exe.find(PATHSEPCHAR) < 0)
+        {
+            // Started through $PATH
+            exe = FXPath::search(FXSystem::getExecPath(), exe);
+            if (exe.empty())
+            {
+                errno = ENOENT;
+                goto err;
+            }
+        }
+        execpath = xf_realpath(FXPath::absolute(exe));
+        return execpath;
     }
-    else
-    {
-        *p1 = '\0';
-        p2 = getcwd(path_save, sizeof(path_save));
-        if (p2 == NULL)
-        {
-            goto err;
-        }
-
-        ret = chdir(path);
-        if (ret < 0)
-        {
-            goto err;
-        }
-
-        p2 = getcwd(abs_exe_path, sizeof(abs_exe_path));
-        if (p2 == NULL)
-        {
-            goto err;
-        }
-    
-        ret = chdir(path_save);
-        if (ret < 0)
-        {
-            goto err;
-        }
-    }
-    
-    execpath = abs_exe_path;
-    return execpath;
 #endif
 
 err:
