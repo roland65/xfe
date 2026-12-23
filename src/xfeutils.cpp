@@ -705,6 +705,16 @@ int xf_mkpath(const char* s, mode_t mode)
         return 0;
     }
 
+    // An existing directory is done. Checking first matters where mkdir() on
+    // an existing directory inside a non-writable parent fails with EACCES
+    // rather than EEXIST (POSIX allows either), as on MINIX 3: creating
+    // ~/.local/share/Trash then failed on the existing ~/.local.
+    struct stat st;
+    if ((stat(s, &st) == 0) && S_ISDIR(st.st_mode))
+    {
+        return 0;
+    }
+
     if ((path = strdup(s)) == NULL)
     {
         exit(EXIT_FAILURE);
