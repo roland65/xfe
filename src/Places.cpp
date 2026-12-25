@@ -38,7 +38,8 @@ public:
         FXString directory = xdgconfighome + PATHSEPSTRING XFECONFIGPATH;
         if (!xf_isdirectory(directory))
         {
-            FXDir::create(directory);
+            // Also create missing parents (e.g. ~/.config on a fresh account)
+            xf_mkpath(directory.text(), 0755);
         }
         FXString pathname = directory + PATHSEPSTRING "bookmarks.lock";
         fd = open(pathname.text(), O_CREAT | O_RDWR, 0600);
